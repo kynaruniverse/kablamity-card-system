@@ -193,7 +193,9 @@ var FX = {
   ember: { n: "Ember drift", d: "Warm floating sparks for battle-scarred or fiery cards" },
   scan: { n: "Cyber scanlines", d: "Animated scanlines and a scanning beam" },
   chrome: { n: "Liquid chrome", d: "Glossy metallic flow that pools toward the pointer" },
-  xray: { n: "X-ray lens", d: "Reveal a cool alternate lens around the pointer" }
+  xray: { n: "X-ray lens", d: "Reveal a cool alternate lens around the pointer" },
+  breakout: { n: "2.5D breakout", d: "Push the artwork layer forward for extra parallax depth" },
+  busted: { n: "BUSTED strobe", d: "Red and blue police strobe for heat or defeat testing" }
 };
 
 var G = {
@@ -688,7 +690,7 @@ function renderCard() {
     r.hl +
     ";--foil:" +
     r.f +
-    '><div class="card ' +
+    '"><div class="card ' +
     d.rar +
     ' effect-' +
     esc(fx) +
@@ -879,6 +881,14 @@ function buildEditor() {
   var cr = crew(d.type);
   var loc = d.type === "location";
 
+  /* High-use controls stay together at the top of the editor. */
+  o +=
+    '<div class="quick-hub"><div class="quick-row"><label class="up-btn">Upload card art<input type="file" accept="image/*" id="f_img" hidden></label><button id="b_rm" class="sub-btn" type="button">Remove art</button><button id="b_exp" class="exp-btn" type="button">Export PNG</button></div><div class="quick-row"><div class="quick-field">' +
+    fld("Visual effect", '<select id="f_effect">' + opts(Object.keys(FX), d.effect || "auto", function (x) { return FX[x].n; }) + "</select>") +
+    '</div><div class="quick-field">' +
+    fld("Art focus", '<input id="f_pos" type="range" min="0" max="100" value="' + (parseFloat((d.pos || "50% 35%").split(" ")[1]) || 35) + '">') +
+    '</div></div></div><hr class="editor-divider">';
+
   o += fld("Card name", '<input id="f_name" value="' + esc(d.name) + '">', "full");
   o += fld(
     "Card type",
@@ -911,15 +921,6 @@ function buildEditor() {
     '<select id="f_art">' +
       opts(["None", "Screenshot", "Draft", "Restyled", "Final"], d.art || "None") +
       "</select>"
-  );
-  o += fld(
-    "Visual effect",
-    '<select id="f_effect">' +
-      opts(Object.keys(FX), d.effect || "auto", function (x) {
-        return FX[x].n;
-      }) +
-      "</select>",
-    "full"
   );
 
   if (cr) {
@@ -959,23 +960,14 @@ function buildEditor() {
   o += fld("Special description", '<textarea id="f_spt">' + esc(d.spt) + "</textarea>", "full");
   o += fld("Flavour text (shown when you tap the card)", '<textarea id="f_fl">' + esc(d.fl) + "</textarea>", "full");
   o += fld("Cards in set", '<input id="f_tot" type="number" min="1" value="' + esc(S.total) + '">');
-  o += fld(
-    "Art focus",
-    '<input id="f_pos" type="range" min="0" max="100" value="' +
-      (parseFloat((d.pos || "50% 35%").split(" ")[1]) || 35) +
-      '">'
-  );
   o +=
-    '<div class="full acts"><label class="up">Use my own art<input type="file" accept="image/*" id="f_img" hidden></label><button id="b_rm" style="--b:#888">Remove art</button></div>';
-  o +=
-    '<div class="full acts"><button id="b_exp" style="--b:#ff4fa8">Export PNG</button><button id="b_dup" style="--b:#4ff0ff">Duplicate</button><button id="b_del" style="--b:#ff3b4a">Delete</button><button id="b_rst" style="--b:#888">Reset all</button><span class="msg" id="msg"></span></div>';
+    '<div class="full acts"><button id="b_dup" style="--b:#4ff0ff" type="button">Duplicate</button><button id="b_del" style="--b:#ff3b4a" type="button">Delete</button><button id="b_rst" style="--b:#888" type="button">Reset all</button><span class="msg" id="msg"></span></div>';
 
   document.getElementById("ed").innerHTML = o;
 
   function bind(id, fn) {
     var e = document.getElementById(id);
     if (!e) return;
-
     e.oninput = function () {
       fn(e.value);
       save();
@@ -984,63 +976,25 @@ function buildEditor() {
     };
   }
 
-  bind("f_name", function (v) {
-    d.name = v;
-  });
-  bind("f_cost", function (v) {
-    d.cost = v;
-  });
-  bind("f_lim", function (v) {
-    d.limit = v;
-  });
-  bind("f_sub", function (v) {
-    d.sub = v;
-  });
-  bind("f_var", function (v) {
-    d.variant = v;
-  });
-  bind("f_heat", function (v) {
-    d.heat = +v;
-  });
-  bind("f_no", function (v) {
-    d.no = v;
-  });
-  bind("f_spk", function (v) {
-    d.spk = v;
-  });
-  bind("f_spn", function (v) {
-    d.spn = v;
-  });
-  bind("f_spt", function (v) {
-    d.spt = v;
-  });
-  bind("f_fl", function (v) {
-    d.fl = v;
-  });
-  bind("f_tot", function (v) {
-    S.total = +v || 15;
-  });
-  bind("f_tags", function (v) {
-    d.tags = v;
-  });
-  bind("f_pos", function (v) {
-    d.pos = "50% " + v + "%";
-  });
+  bind("f_name", function (v) { d.name = v; });
+  bind("f_cost", function (v) { d.cost = v; });
+  bind("f_lim", function (v) { d.limit = v; });
+  bind("f_sub", function (v) { d.sub = v; });
+  bind("f_var", function (v) { d.variant = v; });
+  bind("f_heat", function (v) { d.heat = +v; });
+  bind("f_no", function (v) { d.no = v; });
+  bind("f_spk", function (v) { d.spk = v; });
+  bind("f_spn", function (v) { d.spn = v; });
+  bind("f_spt", function (v) { d.spt = v; });
+  bind("f_fl", function (v) { d.fl = v; });
+  bind("f_tot", function (v) { S.total = +v || 15; });
+  bind("f_tags", function (v) { d.tags = v; });
+  bind("f_pos", function (v) { d.pos = "50% " + v + "%"; });
 
   [0, 1, 2].forEach(function (i) {
-    bind("f_sl" + i, function (v) {
-      d.st[i][0] = v;
-    });
-    bind("f_sv" + i, function (v) {
-      d.st[i][1] = v;
-    });
+    bind("f_sl" + i, function (v) { d.st[i][0] = v; });
+    bind("f_sv" + i, function (v) { d.st[i][1] = v; });
   });
-
-  document.getElementById("f_art").onchange = function () {
-    d.art = this.value;
-    save();
-    renderSel();
-  };
 
   document.getElementById("f_effect").onchange = function () {
     d.effect = this.value;
@@ -1048,17 +1002,20 @@ function buildEditor() {
     renderCard();
   };
 
+  document.getElementById("f_art").onchange = function () {
+    d.art = this.value;
+    save();
+    renderSel();
+  };
+
   document.getElementById("f_type").onchange = function () {
     d.type = this.value;
     var df = TY[d.type].d;
-
     d.st = df.map(function (l, i) {
       return [l, (d.st && d.st[i] && +d.st[i][1]) || 5];
     });
-
     if (!d.limit) d.limit = 6;
     if (!df.length) d.heat = 0;
-
     save();
     renderAll();
   };
@@ -1075,6 +1032,8 @@ function buildEditor() {
     renderCard();
   };
 
+  document.getElementById("b_exp").onclick = exportPng;
+
   document.getElementById("b_dup").onclick = function () {
     var c = JSON.parse(JSON.stringify(d));
     S.cards.splice(S.sel + 1, 0, c);
@@ -1088,7 +1047,6 @@ function buildEditor() {
       msg("Keep at least one card");
       return;
     }
-
     S.cards.splice(S.sel, 1);
     S.sel = Math.max(0, S.sel - 1);
     save();
@@ -1101,10 +1059,7 @@ function buildEditor() {
     } catch (e) {}
     location.reload();
   };
-
-  document.getElementById("b_exp").onclick = exportPng;
 }
-
 function loadImg(file) {
   var fr = new FileReader();
 

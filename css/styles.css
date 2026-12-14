@@ -756,7 +756,7 @@ button:focus-visible {
 .effect-layer {
   position: absolute;
   inset: 0;
-  z-index: 7;
+  z-index: 2;
   pointer-events: none;
   overflow: hidden;
   border-radius: inherit;
@@ -836,6 +836,87 @@ button:focus-visible {
 @keyframes scan-pulse {
   from { background-position: 0 calc(var(--py, .5) * 100%), 0 0; }
   to { background-position: 0 calc(var(--py, .5) * 100% + 12cqw), 0 6cqw; }
+}
+
+
+.card.effect-breakout .artl {
+  transform: translate(
+    calc((var(--px, .5) - .5) * -5cqw),
+    calc((var(--py, .5) - .5) * -4cqw)
+  ) scale(1.04);
+  filter: drop-shadow(0 1cqw 1cqw #0009);
+}
+
+.card.effect-busted {
+  animation: police-strobe .8s infinite alternate;
+}
+
+@keyframes police-strobe {
+  0% { box-shadow: 0 0 3cqw #ff1744cc; }
+  100% { box-shadow: 0 0 3cqw #00f0ffcc; }
+}
+
+
+.quick-hub {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--ac, #4ff0ff) 32%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--btn) 78%, transparent);
+}
+
+.quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+
+.quick-field {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+
+.quick-field label {
+  width: 100%;
+}
+
+.up-btn,
+.sub-btn,
+.exp-btn {
+  font: 700 15px "Source Sans 3", Arial, sans-serif;
+  padding: 7px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.up-btn {
+  border: 2px solid #ff4fa8;
+  background: var(--btn);
+  color: var(--ink);
+}
+
+.sub-btn {
+  border: 2px solid #888;
+  background: var(--btn);
+  color: var(--ink);
+}
+
+.exp-btn {
+  border: 2px solid #4ff0ff;
+  background: #4ff0ff;
+  color: #0c0414;
+}
+
+.editor-divider {
+  grid-column: 1 / -1;
+  width: 100%;
+  border: 0;
+  border-top: 1px dashed var(--line);
+  margin: 2px 0;
 }
 
 .cs {

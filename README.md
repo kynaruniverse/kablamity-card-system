@@ -53,11 +53,12 @@ The project has no build command and does not require npm, Node.js, or any frame
 ## Using the page
 
 - Use **‹ / ›** or the dropdown to switch cards; **+ New** adds a card.
-- The **Edit card** panel changes card details, stats, rarity, tags, and art settings. Changes are saved in browser local storage.
+- The **Edit card** panel contains a Quick Action Hub for uploading/removing art, exporting PNGs, changing visual effects, and adjusting art focus. It also preserves card details, stats, rarity, tags, card count, and art settings. Changes are saved in browser local storage.
 - The **Visual effect** dropdown in the editor lets you compare the rarity default with Prism foil, Geometric holo, Fractured glass, Ember drift, Cyber scanlines, Liquid chrome, and X-ray lens treatments. The selected effect is saved per card.
 
 - Click or tap the card to open the inspection view.
 - **Export PNG** renders the current card; **Download card data (JSON)** exports the set.
+- The Visual effect menu includes Rarity default, Prism foil, Geometric holo, Fractured glass, Ember drift, Cyber scanlines, Liquid chrome, X-ray lens, 2.5D Parallax, and BUSTED Strobe.
 - On phones, enable tilt to control the holo lighting with the gyroscope. On desktop, move the pointer over the card.
 
 The set, characters, and names are fan-made and not affiliated with Rockstar Games.
