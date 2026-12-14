@@ -1,0 +1,669 @@
+/* kablamity editor v2
+   Replaces card-lab.js. Loads after app.js and takes over the editor,
+   the toolbar, undo history, the light loop and the PNG export assets. */
+(function () {
+  "use strict";
+
+  var baseRenderCard = window.renderCard;
+  var ed = document.getElementById("ed");
+  var bar = document.getElementById("labbar");
+  var dock = document.getElementById("dock");
+  var body = document.body;
+
+  function q(s, r) { return (r || document).querySelector(s); }
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function read(k, d) {
+    try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; }
+  }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var prefs = Object.assign(
+    { pin: true, ambient: true, saver: false, reduce: matchMedia("(prefers-reduced-motion: reduce)").matches, contrast: false },
+    read("kbl_ui", {})
+  );
+  var presets = read("kbl_effect_presets", []);
+  var tab = "art";
+  var viewMode = "front";
+
+  /* ---------- Preferences ---------- */
+
+  function applyPrefs() {
+    var c = body.classList;
+    c.toggle("pin", !!prefs.pin);
+    c.toggle("saver", !!prefs.saver);
+    c.toggle("reduce-motion", !!prefs.reduce);
+    c.toggle("high-contrast", !!prefs.contrast);
+    write("kbl_ui", prefs);
+    kick();
+    syncDock();
+    drawBar();
+  }
+
+  function syncDock() {
+    var pinned = body.classList.contains("pin") && !matchMedia("(min-width: 900px)").matches;
+    document.documentElement.style.setProperty("--dockh", pinned ? Math.round(dock.getBoundingClientRect().height) + "px" : "0px");
+  }
+
+  /* ---------- Saving and undo history ---------- */
+
+  var history = [JSON.stringify({ cards: S.cards, sel: S.sel, total: S.total })];
+  var hi = 0;
+  var hTimer = null;
+  var warned = false;
+
+  function persist() {
+    try {
+      localStorage.setItem("kbl_v4", JSON.stringify(S));
+      if (warned) { warned = false; msg(""); }
+    } catch (e) {
+      warned = true;
+      msg("Storage is full, so the latest changes are not saved. Remove art from some cards.");
+    }
+  }
+
+  function pushHistory() {
+    hTimer = null;
+    var j = JSON.stringify({ cards: S.cards, sel: S.sel, total: S.total });
+    if (history[hi] === j) return;
+    history = history.slice(0, hi + 1);
+    history.push(j);
+    if (history.length > 40) history.shift();
+    hi = history.length - 1;
+    syncBar();
+  }
+
+  function flush() { if (hTimer) { clearTimeout(hTimer); pushHistory(); } }
+
+  window.save = function () {
+    persist();
+    clearTimeout(hTimer);
+    hTimer = setTimeout(pushHistory, 500);
+    syncBar();
+  };
+
+  function go(step) {
+    flush();
+    var n = hi + step;
+    if (n < 0 || n >= history.length) return;
+    hi = n;
+    var s = JSON.parse(history[hi]);
+    S.cards = s.cards;
+    S.sel = Math.max(0, Math.min(s.sel, s.cards.length - 1));
+    S.total = s.total;
+    persist();
+    renderAll();
+    syncBar();
+  }
+
+  /* ---------- Card rendering hook ---------- */
+
+  var BACK =
+    '<div class="face back"><div class="bk"><b>K</b><strong>KABLAMITY</strong>' +
+    "<span>VICE CITY CARD SYSTEM</span><i>FAN-MADE · UNOFFICIAL</i></div></div>";
+
+  window.renderCard = function () {
+    baseRenderCard();
+    var w = st.querySelector(".wrap");
+    if (!w) return;
+    var d = cc();
+    w.style.setProperty("--fi", ((d.intensity == null ? 75 : +d.intensity) / 100).toFixed(2));
+    if (viewMode === "back") {
+      var c = w.querySelector(".card");
+      if (c) c.innerHTML = BACK;
+    }
+    kick();
+  };
+
+  /* ---------- Light loop: pointer, gyro, or a slow ambient sweep ---------- */
+
+  var lastIn = 0;
+  var asleep = false;
+  var lastG = null;
+
+  function ambient() { return prefs.ambient && !prefs.saver && !prefs.reduce; }
+
+  function kick() {
+    if (asleep) { asleep = false; requestAnimationFrame(window.tick); }
+  }
+
+  function touched() { lastIn = performance.now(); kick(); }
+
+  window.tick = function () {
+    var now = performance.now();
+    var amb = ambient();
+
+    if (amb && now - lastIn > 2200) {
+      tg.x = 0.5 + 0.3 * Math.sin(now / 2300);
+      tg.y = 0.5 + 0.22 * Math.sin(now / 3100 + 1.3);
+    }
+
+    cu.x += (tg.x - cu.x) * 0.12;
+    cu.y += (tg.y - cu.y) * 0.12;
+
+    var w = st.querySelector(".wrap");
+    if (w) {
+      w.style.setProperty("--px", cu.x.toFixed(3));
+      w.style.setProperty("--py", cu.y.toFixed(3));
+      w.style.setProperty("--rx", ((0.5 - cu.y) * 16).toFixed(2) + "deg");
+      w.style.setProperty("--ry", ((cu.x - 0.5) * 20).toFixed(2) + "deg");
+      w.style.setProperty("--spark", cl((Math.abs(cu.x - 0.5) - 0.22) * 6).toFixed(2));
+    }
+
+    var moving = Math.abs(tg.x - cu.x) + Math.abs(tg.y - cu.y) > 0.0008;
+    if (amb || moving || now - lastIn < 1500) requestAnimationFrame(window.tick);
+    else asleep = true;
+  };
+
+  st.addEventListener("pointermove", touched);
+  st.addEventListener("pointerdown", touched);
+  st.addEventListener("pointerleave", kick);
+  window.addEventListener("deviceorientation", function (e) {
+    if (e.gamma == null) return;
+    if (!lastG) { lastG = [e.gamma, e.beta]; return; }
+    if (Math.abs(e.gamma - lastG[0]) > 1.2 || Math.abs(e.beta - lastG[1]) > 1.2) {
+      lastG = [e.gamma, e.beta];
+      touched();
+    }
+  });
+
+  /* ---------- Image import ---------- */
+
+  window.loadImg = function (file) {
+    var fr = new FileReader();
+    fr.onerror = function () { msg("Couldn't read that file"); };
+    fr.onload = function () {
+      var im = new Image();
+      im.onerror = function () { msg("That file isn't a readable image"); };
+      im.onload = function () {
+        var s = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight));
+        var c = document.createElement("canvas");
+        c.width = Math.round(im.naturalWidth * s);
+        c.height = Math.round(im.naturalHeight * s);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        var d = cc();
+        d.img = c.toDataURL("image/jpeg", 0.82);
+        d.fit = im.naturalWidth / im.naturalHeight > 0.9 ? 1 : 0;
+        save();
+        renderCard();
+        renderPanel();
+        msg("Art added");
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  };
+
+  st.addEventListener("dragover", function (e) { e.preventDefault(); });
+  st.addEventListener("drop", function (e) {
+    e.preventDefault();
+    var f = e.dataTransfer && e.dataTransfer.files[0];
+    if (f && /^image\//.test(f.type)) loadImg(f);
+  });
+
+  /* ---------- PNG export: inline fonts, textures and art ---------- */
+
+  var cache = {};
+
+  function toData(url) {
+    if (!cache[url]) {
+      cache[url] = fetch(url)
+        .then(function (r) { return r.blob(); })
+        .then(function (b) {
+          return new Promise(function (res, rej) {
+            var f = new FileReader();
+            f.onload = function () { res(f.result); };
+            f.onerror = rej;
+            f.readAsDataURL(b);
+          });
+        });
+    }
+    return cache[url];
+  }
+
+  var URL_RE = /url\(\s*(['"]?)([^)'"]+)\1\s*\)/g;
+
+  window.exportAssets = function (wrap) {
+    wrap.classList.add("exporting");
+
+    var sheets = ["css/styles.css", "css/effects.css"].map(function (file) {
+      return fetch(file)
+        .then(function (r) { return r.text(); })
+        .then(function (css) {
+          var base = new URL(file, location.href);
+          var jobs = [];
+          css.replace(URL_RE, function (m, qt, u) {
+            if (!/^(data:|#)/.test(u)) jobs.push(toData(new URL(u, base).href));
+            return m;
+          });
+          return Promise.all(jobs).then(function (datas) {
+            var i = 0;
+            return css.replace(URL_RE, function (m, qt, u) {
+              return /^(data:|#)/.test(u) ? m : 'url("' + datas[i++] + '")';
+            });
+          });
+        });
+    });
+
+    var pics = [].slice.call(wrap.querySelectorAll("img")).filter(function (im) {
+      return !/^data:/.test(im.getAttribute("src"));
+    }).map(function (im) {
+      return toData(new URL(im.getAttribute("src"), location.href).href).then(function (d) {
+        im.setAttribute("src", d);
+      });
+    });
+
+    return Promise.all(sheets.concat(pics)).then(function (parts) {
+      return new Response(parts.slice(0, sheets.length).join("\n"));
+    });
+  };
+
+  /* ---------- Small HTML helpers ---------- */
+
+  function field(label, html, cls) {
+    return '<label class="f ' + (cls || "") + '"><span>' + label + "</span>" + html + "</label>";
+  }
+
+  function text(id, val, ph) {
+    return '<input id="' + id + '" value="' + esc(val) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : "") + ' autocomplete="off">';
+  }
+
+  function stepper(id, val, min, max) {
+    return (
+      '<div class="step"><button type="button" data-st="-1" aria-label="Decrease">\u2212</button>' +
+      '<input id="' + id + '" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" value="' + esc(val) + '">' +
+      '<button type="button" data-st="1" aria-label="Increase">+</button></div>'
+    );
+  }
+
+  function slider(id, label, val) {
+    return (
+      '<label class="rng"><span>' + label + " <output>" + val + '%</output></span>' +
+      '<input id="' + id + '" type="range" min="0" max="100" step="1" value="' + val + '"></label>'
+    );
+  }
+
+  function seg(id, items, cur) {
+    return (
+      '<div class="seg" id="' + id + '" style="--b:#4ff0ff">' +
+      items.map(function (it) {
+        return '<button type="button" data-v="' + esc(it[0]) + '" aria-pressed="' + (String(cur) === String(it[0])) + '">' + it[1] + "</button>";
+      }).join("") + "</div>"
+    );
+  }
+
+  function check(id, label, on) {
+    return '<label class="chk"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "><span>" + label + "</span></label>";
+  }
+
+  /* ---------- Tabs ---------- */
+
+  var TABS = [["art", "Art"], ["look", "Look"], ["info", "Info"], ["stats", "Stats"], ["text", "Text"], ["more", "More"]];
+
+  var panels = {
+    art: function (d) {
+      var pos = (d.pos || "50% 35%").split(" ");
+      var x = parseFloat(pos[0]) || 50;
+      var y = parseFloat(pos[1]) || 35;
+      var h = '<label class="pick">Upload image<input type="file" accept="image/*" id="f_img" hidden></label>';
+      h += '<p class="hint">' + (d.img
+        ? "Image added. Upload another to replace it, or drop one onto the card."
+        : "No image yet, so this card shows generated art. You can also drop an image onto the card.") + "</p>";
+      if (d.img) {
+        h += seg("fit", [["0", "Fill card"], ["1", "Fit with blur"]], d.fit ? 1 : 0);
+        h += slider("f_py", "Move art up and down", y);
+        if (!d.fit) h += slider("f_px", "Move art left and right", x);
+        h += '<button type="button" id="b_rm" class="danger">Remove image</button>';
+      }
+      return h;
+    },
+
+    look: function (d) {
+      var cur = d.effect || "auto";
+      var inten = d.intensity == null ? 75 : +d.intensity;
+      var h = '<div class="chips" id="chips">' + Object.keys(FX).map(function (k) {
+        return '<button type="button" class="chip" data-fx="' + k + '" aria-pressed="' + (k === cur) + '"><i></i><span>' + esc(FX[k].n) + "</span></button>";
+      }).join("") + "</div>";
+      h += '<p class="hint" id="fxd">' + esc(FX[cur].d) + "</p>";
+      h += slider("f_int", "Effect strength", inten);
+      h += '<div class="sec">Saved looks</div><div class="pres">';
+      h += presets.map(function (p, i) {
+        return '<span class="pr"><button type="button" data-pi="' + i + '">' + esc(p.name) + '</button><button type="button" data-pd="' + i + '" aria-label="Delete ' + esc(p.name) + '">\u00d7</button></span>';
+      }).join("");
+      h += '<button type="button" id="b_prs" class="ghost">Save this look</button></div>';
+      return h;
+    },
+
+    info: function (d) {
+      var cr = crew(d.type);
+      var loc = d.type === "location";
+      var h = field("Card name", text("f_name", d.name), "wide");
+      h += '<div class="g2">';
+      h += field("Card type", '<select id="f_type">' + opts(Object.keys(TY), d.type, function (x) { return TY[x].l; }) + "</select>");
+      h += field("Card number", text("f_no", d.no));
+      h += loc
+        ? field("Heat limit", stepper("f_lim", d.limit, 3, 9))
+        : field("Cost", stepper("f_cost", d.cost, 0, 9));
+      if (cr) h += field("Heat pips", stepper("f_heat", d.heat, 0, 4));
+      h += "</div>";
+      h += field("Subtype", text("f_sub", d.sub, "Driver, Long Gun, Heist"), "wide");
+      h += field("Variant", text("f_var", d.variant, "Leave blank for the base card"), "wide");
+      h += field("Tags", text("f_tags", d.tags, "Comma separated, used by Specials"), "wide");
+      return h;
+    },
+
+    stats: function (d) {
+      var h = '<p class="hint">The highest value is the card\u2019s Power and glows gold.</p>';
+      [0, 1, 2].forEach(function (i) {
+        h += '<div class="stat"><input id="f_sl' + i + '" maxlength="6" aria-label="Stat ' + (i + 1) + ' label" value="' + esc(d.st[i][0]) + '">' +
+          stepper("f_sv" + i, d.st[i][1], 0, 10) + "</div>";
+      });
+      return h;
+    },
+
+    text: function (d) {
+      return (
+        '<div class="sec">Special timing</div>' +
+        seg("spk", [["", "None"], ["When played", "When played"], ["Ongoing", "Ongoing"]], d.spk || "") +
+        field("Special name", text("f_spn", d.spn), "wide") +
+        field("What it does", '<textarea id="f_spt" rows="4">' + esc(d.spt) + "</textarea>", "wide") +
+        field("Flavour text (shown when you tap the card)", '<textarea id="f_fl" rows="3">' + esc(d.fl) + "</textarea>", "wide")
+      );
+    },
+
+    more: function (d) {
+      var rd = [["Name", d.name], ["Number", d.no], ["Ability", d.spn || d.spt], ["Art", d.img], ["Tags", d.tags]]
+        .map(function (x) { return '<span class="rd ' + (x[1] ? "yes" : "no") + '">' + (x[1] ? "\u2713 " : "\u25cb ") + x[0] + "</span>"; }).join("");
+      return (
+        '<div class="sec">Set</div><div class="g2">' +
+        field("Cards in set", stepper("f_tot", S.total, 1, 999)) +
+        field("Art status", '<select id="f_art">' + opts(["None", "Screenshot", "Draft", "Restyled", "Final"], d.art || "None") + "</select>") +
+        '</div><div class="sec">Card</div><div class="g2"><button type="button" id="b_dup" style="--b:#4ff0ff">Duplicate</button>' +
+        '<button type="button" id="b_del" style="--b:#ff3b4a">Delete</button></div>' +
+        '<div class="sec">Preview</div><div class="g3"><button type="button" id="b_cmp" style="--b:#888">Before and after</button>' +
+        '<button type="button" id="b_back" style="--b:#888">' + (viewMode === "back" ? "Show front" : "Show back") + "</button>" +
+        '<button type="button" id="b_full" style="--b:#888">Fullscreen</button></div>' +
+        '<div class="sec">Apply one effect to every card of a rarity</div><div class="g3 apply">' +
+        '<select id="ba_r" aria-label="Rarity">' + opts(Object.keys(R), "common", function (x) { return R[x].n; }) + "</select>" +
+        '<select id="ba_e" aria-label="Effect">' + opts(Object.keys(FX), d.effect || "auto", function (x) { return FX[x].n; }) + "</select>" +
+        '<button type="button" id="b_ba" style="--b:#4ff0ff">Apply</button></div>' +
+        '<div class="sec">Display</div>' +
+        check("p_ambient", "Ambient light (the card shimmers when idle)", prefs.ambient) +
+        check("p_saver", "Battery saver (less motion and blur)", prefs.saver) +
+        check("p_reduce", "Reduce motion", prefs.reduce) +
+        check("p_contrast", "High contrast", prefs.contrast) +
+        '<div class="sec">Checklist</div><div class="rds">' + rd + "</div>" +
+        '<button type="button" id="b_rst" class="danger">Reset everything</button>'
+      );
+    }
+  };
+
+  function renderPanel() {
+    var tp = q("#tp");
+    if (tp) tp.innerHTML = panels[tab](cc());
+  }
+
+  window.buildEditor = function () {
+    var cr = crew(cc().type);
+    if (tab === "stats" && !cr) tab = "info";
+    ed.innerHTML =
+      '<div class="tabs" role="tablist">' +
+      TABS.filter(function (t) { return t[0] !== "stats" || cr; }).map(function (t) {
+        return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + "</button>";
+      }).join("") + '</div><div class="tp" id="tp"></div>';
+    renderPanel();
+  };
+
+  /* ---------- Editor events (delegated, so they survive rebuilds) ---------- */
+
+  var SETTERS = {
+    f_name: function (d, v) { d.name = v; },
+    f_no: function (d, v) { d.no = v; },
+    f_cost: function (d, v) { d.cost = v; },
+    f_lim: function (d, v) { d.limit = v; },
+    f_heat: function (d, v) { d.heat = +v; },
+    f_sub: function (d, v) { d.sub = v; },
+    f_var: function (d, v) { d.variant = v; },
+    f_tags: function (d, v) { d.tags = v; },
+    f_spn: function (d, v) { d.spn = v; },
+    f_spt: function (d, v) { d.spt = v; },
+    f_fl: function (d, v) { d.fl = v; },
+    f_art: function (d, v) { d.art = v; },
+    f_int: function (d, v) { d.intensity = +v; },
+    f_tot: function () { S.total = +q("#f_tot").value || 15; },
+    f_px: function (d) { setPos(d); },
+    f_py: function (d) { setPos(d); }
+  };
+
+  function setPos(d) {
+    var x = q("#f_px");
+    var y = q("#f_py");
+    var old = (d.pos || "50% 35%").split(" ");
+    d.pos = (x ? x.value : parseFloat(old[0]) || 50) + "% " + (y ? y.value : parseFloat(old[1]) || 35) + "%";
+  }
+
+  function commit() { save(); renderCard(); renderSel(); }
+
+  ed.addEventListener("input", function (e) {
+    var t = e.target;
+    var id = t.id;
+    var d = cc();
+
+    if (t.type === "range") {
+      var o = q("output", t.parentNode);
+      if (o) o.textContent = t.value + "%";
+    }
+    if (id === "f_img") { if (t.files[0]) loadImg(t.files[0]); t.value = ""; return; }
+    if (/^p_/.test(id)) { prefs[id.slice(2)] = t.checked; applyPrefs(); return; }
+
+    var m = id.match(/^f_s([lv])(\d)$/);
+    if (m) { d.st[+m[2]][m[1] === "l" ? 0 : 1] = t.value; commit(); return; }
+
+    if (id === "f_type") {
+      d.type = t.value;
+      var df = TY[d.type].d;
+      d.st = df.map(function (l, i) { return [l, (d.st && d.st[i] && +d.st[i][1]) || 5]; });
+      if (!d.limit) d.limit = 6;
+      if (!df.length) d.heat = 0;
+      save();
+      renderAll();
+      return;
+    }
+
+    if (SETTERS[id]) { SETTERS[id](d, t.value); commit(); }
+  });
+
+  ed.addEventListener("change", function (e) {
+    if (e.target.id === "f_img" && e.target.files[0]) { loadImg(e.target.files[0]); e.target.value = ""; }
+  });
+
+  ed.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b || !ed.contains(b)) return;
+    var d = cc();
+
+    if (b.dataset.tab) {
+      tab = b.dataset.tab;
+      [].forEach.call(ed.querySelectorAll(".tabs button"), function (x) { x.setAttribute("aria-selected", x === b); });
+      renderPanel();
+      return;
+    }
+
+    if (b.dataset.st) {
+      var i = b.parentNode.querySelector("input");
+      i.value = Math.max(+i.min, Math.min(+i.max, (+i.value || 0) + +b.dataset.st));
+      i.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
+    }
+
+    if (b.classList.contains("chip")) {
+      d.effect = b.dataset.fx;
+      [].forEach.call(ed.querySelectorAll(".chip"), function (x) { x.setAttribute("aria-pressed", x === b); });
+      q("#fxd").textContent = FX[d.effect].d;
+      commit();
+      return;
+    }
+
+    if (b.dataset.pi != null) {
+      var p = presets[+b.dataset.pi];
+      if (p) { d.effect = p.effect; d.intensity = p.intensity; commit(); renderPanel(); }
+      return;
+    }
+    if (b.dataset.pd != null) {
+      presets.splice(+b.dataset.pd, 1);
+      write("kbl_effect_presets", presets);
+      renderPanel();
+      return;
+    }
+
+    if (b.parentNode.classList.contains("seg")) {
+      if (b.parentNode.id === "fit") { d.fit = +b.dataset.v; commit(); renderPanel(); }
+      else { d.spk = b.dataset.v; [].forEach.call(b.parentNode.children, function (x) { x.setAttribute("aria-pressed", x === b); }); commit(); }
+      return;
+    }
+
+    switch (b.id) {
+      case "b_rm": d.img = null; d.fit = 0; save(); renderCard(); renderPanel(); break;
+      case "b_prs":
+        var name = FX[d.effect || "auto"].n + " " + (d.intensity == null ? 75 : d.intensity) + "%";
+        presets.push({ name: name, effect: d.effect || "auto", intensity: d.intensity == null ? 75 : +d.intensity });
+        write("kbl_effect_presets", presets);
+        renderPanel();
+        break;
+      case "b_dup":
+        S.cards.splice(S.sel + 1, 0, clone(d));
+        S.sel++;
+        save();
+        renderAll();
+        msg("Card duplicated");
+        break;
+      case "b_del":
+        if (S.cards.length < 2) { msg("Keep at least one card"); break; }
+        S.cards.splice(S.sel, 1);
+        S.sel = Math.max(0, S.sel - 1);
+        save();
+        renderAll();
+        msg("Card deleted. Tap Undo to bring it back.");
+        break;
+      case "b_cmp": compare(); break;
+      case "b_back":
+        viewMode = viewMode === "front" ? "back" : "front";
+        b.textContent = viewMode === "back" ? "Show front" : "Show back";
+        renderCard();
+        break;
+      case "b_full": setFs(true); break;
+      case "b_ba":
+        var rar = q("#ba_r").value;
+        var fx = q("#ba_e").value;
+        var n = 0;
+        S.cards.forEach(function (c) { if (c.rar === rar) { c.effect = fx; n++; } });
+        save();
+        renderCard();
+        msg("Applied " + FX[fx].n + " to " + n + " " + R[rar].n + " card" + (n === 1 ? "" : "s") + ". Tap Undo to revert.");
+        break;
+      case "b_rst":
+        if (confirm("Reset all cards and settings to the defaults? This cannot be undone.")) {
+          try { localStorage.removeItem("kbl_v4"); } catch (err) {}
+          location.reload();
+        }
+        break;
+    }
+  });
+
+  /* ---------- Before and after, fullscreen ---------- */
+
+  function compare() {
+    flush();
+    if (hi < 1) { msg("Nothing to compare yet. Make a change first."); return; }
+    var live = { cards: S.cards, sel: S.sel, total: S.total };
+    var vm = viewMode;
+    viewMode = "front";
+    var prev = JSON.parse(history[hi - 1]);
+    S.cards = prev.cards; S.sel = Math.max(0, Math.min(prev.sel, prev.cards.length - 1)); S.total = prev.total;
+    window.renderCard();
+    var before = st.innerHTML;
+    S.cards = live.cards; S.sel = live.sel; S.total = live.total;
+    viewMode = vm;
+    window.renderCard();
+    var after = st.innerHTML;
+    var m = document.getElementById("md");
+    m.innerHTML = '<div class="mb cmp"><h3>Before and after</h3><div class="cmpgrid"><div><b>Before</b>' + before +
+      "</div><div><b>After</b>" + after + '</div></div><p style="font-size:14px;opacity:.8">Compares your last change. Tap anywhere to close.</p></div>';
+    m.hidden = false;
+  }
+
+  function setFs(on) {
+    body.classList.toggle("fs", on);
+    var x = q("#fsx");
+    if (on && !x) {
+      x = document.createElement("button");
+      x.id = "fsx";
+      x.type = "button";
+      x.textContent = "Close";
+      x.onclick = function () { setFs(false); };
+      body.appendChild(x);
+    }
+    if (!on && x) x.remove();
+    kick();
+  }
+
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setFs(false); });
+  dock.addEventListener("click", function (e) {
+    if (body.classList.contains("fs") && !e.target.closest(".wrap")) setFs(false);
+  });
+
+  /* ---------- Toolbar ---------- */
+
+  function drawBar() {
+    var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var tilt = ios && window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function";
+    bar.innerHTML =
+      '<button type="button" id="t_undo" style="--b:#888">\u21b6 Undo</button>' +
+      '<button type="button" id="t_redo" style="--b:#888">\u21b7 Redo</button>' +
+      '<button type="button" id="t_pin" class="pinbtn" style="--b:#4ff0ff" aria-pressed="' + !!prefs.pin + '">Pin card</button>' +
+      (tilt ? '<button type="button" id="t_tilt" style="--b:#ff4fa8">Enable tilt</button>' : "") +
+      '<button type="button" id="t_exp" class="primary">Export PNG</button>' +
+      '<span class="msg" id="msg"></span>';
+    syncBar();
+  }
+
+  function syncBar() {
+    var u = q("#t_undo");
+    var r = q("#t_redo");
+    if (u) u.disabled = hi <= 0 && !hTimer;
+    if (r) r.disabled = hi >= history.length - 1;
+  }
+
+  bar.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.id === "t_undo") go(-1);
+    else if (b.id === "t_redo") go(1);
+    else if (b.id === "t_pin") { prefs.pin = !prefs.pin; applyPrefs(); }
+    else if (b.id === "t_exp") exportPng();
+    else if (b.id === "t_tilt") {
+      DeviceOrientationEvent.requestPermission().then(function (r) { if (r === "granted") b.remove(); });
+    }
+  });
+
+  /* ---------- Keyboard-aware pinning, dock height ---------- */
+
+  var TYPING = "input:not([type=range]):not([type=checkbox]):not([type=file]), textarea";
+
+  document.addEventListener("focusin", function (e) {
+    if (e.target.matches && e.target.matches(TYPING)) body.classList.add("typing");
+  });
+  document.addEventListener("focusout", function () {
+    setTimeout(function () {
+      var a = document.activeElement;
+      if (!a || !a.matches(TYPING)) body.classList.remove("typing");
+    }, 80);
+  });
+
+  if (window.ResizeObserver) new ResizeObserver(syncDock).observe(dock);
+  window.addEventListener("resize", syncDock);
+
+  /* ---------- Start ---------- */
+
+  applyPrefs();
+  renderAll();
+})();

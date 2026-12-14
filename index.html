@@ -12,10 +12,14 @@
     content="width=device-width, initial-scale=1, viewport-fit=cover"
   >
   <link id="css" rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/effects.css">
+  <link rel="stylesheet" href="css/editor.css">
 </head>
 <body>
   <h1>kablamity card system</h1>
 
+  <main class="layout">
+  <div id="dock">
   <div class="cs">
     <button id="pv" style="--b:#888" aria-label="Previous card">‹</button>
     <select id="cardsel" aria-label="Choose card"></select>
@@ -24,10 +28,11 @@
   </div>
 
   <div id="stage"></div>
-
-  <section id="labbar" class="labbar" aria-label="Card Lab controls"></section>
-
   <div class="row" id="rar" role="group" aria-label="Rarity"></div>
+  </div>
+  <div id="panel">
+
+  <section id="labbar" aria-label="Editor toolbar"></section>
 
   <details class="edw" open>
     <summary>Edit card</summary>
@@ -46,10 +51,15 @@
     Tap the card to inspect it. Tilt your phone, or drag over the card, to move the light.
   </p>
 
-  <div class="sheet" id="sheet"></div>
+  <details class="edw">
+    <summary>Design guide</summary>
+    <div class="sheet" id="sheet"></div>
+  </details>
+  </div>
+  </main>
   <div class="md" id="md" hidden></div>
 
   <script src="js/app.js"></script>
-  <script src="js/card-lab.js"></script>
+  <script src="js/editor.js"></script>
 </body>
 </html>

@@ -680,7 +680,7 @@ function renderCard() {
   var sub = [d.sub, d.variant].filter(Boolean).join(" · ");
 
   st.innerHTML =
-    '<div class="wrap" style="--r1:' +
+    '<div class="wrap" data-fx="' + esc(fx) + '" style="--r1:' +
     r.r1 +
     ";--r2:" +
     r.r2 +
@@ -692,7 +692,7 @@ function renderCard() {
     r.f +
     '"><div class="card ' +
     d.rar +
-    ' effect-' +
+    ' k-' +
     esc(fx) +
     '"><div class="face" data-skin="' +
     ty.k +
@@ -705,7 +705,7 @@ function renderCard() {
     '">' +
     '<div class="artl">' +
     art +
-    '</div><div class="foil"></div><div class="effect-layer" aria-hidden="true"></div>' +
+    '</div><div class="foil"></div><i class="fxl a"></i><i class="fxl b"></i><i class="fxl c"></i>' +
     gl +
 
     (k.bk ? '<div class="vf"></div>' : "") +
@@ -1101,7 +1101,7 @@ function renderPng() {
     wrap.style.cssText +=
       ";filter:none;perspective:none;cursor:auto;width:" + w + "px;height:" + h + "px";
 
-    fetch("css/styles.css")
+    exportAssets(wrap)
       .then(function (r) {
         return r.text();
       })

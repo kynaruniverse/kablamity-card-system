@@ -1,0 +1,304 @@
+/* kablamity effects v2
+   Each effect is chosen with data-fx on .wrap and draws into up to three
+   layers (.fxl.a, .b, .c) that sit inside .face. Intensity is --fi (0 to 1). */
+
+/* Even frame thickness on the chamfered corners, for every rarity. */
+.face {
+  --ch: calc(5cqw - var(--rw, 1.2cqw) * .586);
+  clip-path: polygon(
+    var(--ch) 0,
+    calc(100% - var(--ch)) 0,
+    100% var(--ch),
+    100% calc(100% - var(--ch)),
+    calc(100% - var(--ch)) 100%,
+    var(--ch) 100%,
+    0 calc(100% - var(--ch)),
+    0 var(--ch)
+  );
+}
+
+.fxl {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* ---------- Prism foil ---------- */
+[data-fx=prism] .fxl.a,
+[data-fx=prism] .fxl.b { display: block; }
+
+[data-fx=prism] .fxl.a {
+  mix-blend-mode: color-dodge;
+  opacity: calc(var(--fi, .75) * .34);
+  background: repeating-linear-gradient(115deg, #ff4fa8 0, #ffd23f 7%, #6dffb4 14%, #4ff0ff 21%, #7a5cff 28%, #ff4fa8 35%);
+  background-size: 260% 260%;
+  background-position: calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%);
+  filter: saturate(1.3);
+}
+
+[data-fx=prism] .fxl.b {
+  mix-blend-mode: overlay;
+  opacity: calc(var(--fi, .75) * .9);
+  background: radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #fff 0, #fff0 48%);
+}
+
+/* ---------- Geometric holo ---------- */
+[data-fx=geometric] .fxl.a,
+[data-fx=geometric] .fxl.b,
+[data-fx=geometric] .fxl.c { display: block; }
+
+[data-fx=geometric] .fxl.a {
+  mix-blend-mode: overlay;
+  opacity: calc(var(--fi, .75) * .5);
+  background: conic-gradient(from calc(var(--px, .5) * 70deg) at 28% 34%, #ff4fa8 0 9%, #ffd23f 9% 18%, #4ff0ff 18% 31%, #7a5cff 31% 44%, #ff4fa8 44% 58%, #6dffb4 58% 71%, #4ff0ff 71% 86%, #ffd23f 86% 100%);
+}
+
+[data-fx=geometric] .fxl.b {
+  mix-blend-mode: screen;
+  opacity: calc(var(--fi, .75) * .2);
+  background: conic-gradient(from calc(180deg - var(--px, .5) * 60deg) at 74% 68%, #4ff0ff 0 12%, #0000 12% 25%, #ff4fa8 25% 38%, #0000 38% 50%, #ffd23f 50% 63%, #0000 63% 75%, #7a5cff 75% 88%, #0000 88% 100%);
+}
+
+[data-fx=geometric] .fxl.c {
+  opacity: calc(var(--fi, .75) * .55);
+  background:
+    repeating-conic-gradient(from 6deg at 28% 34%, #0000 0 14deg, #fff9 14deg 14.5deg),
+    repeating-conic-gradient(from 20deg at 74% 68%, #0000 0 20deg, #fff7 20deg 20.4deg);
+}
+
+/* ---------- Fractured glass ---------- */
+[data-fx=fracture] .fxl.a,
+[data-fx=fracture] .fxl.b,
+[data-fx=fracture] .fxl.c { display: block; }
+
+[data-fx=fracture] .fxl.a,
+[data-fx=fracture] .fxl.b {
+  -webkit-mask-image: radial-gradient(circle at 66% 30%, #000 0, #000 24%, #0000 66%);
+  mask-image: radial-gradient(circle at 66% 30%, #000 0, #000 24%, #0000 66%);
+  translate: calc((var(--px, .5) - .5) * -1.6cqw) calc((var(--py, .5) - .5) * -1.6cqw);
+}
+
+[data-fx=fracture] .fxl.a {
+  opacity: calc(var(--fi, .75) * .95);
+  filter: drop-shadow(0 0 .5cqw #7ff);
+  background:
+    repeating-conic-gradient(from 8deg at 66% 30%, #0000 0 24deg, #ffffffee 24deg 24.4deg),
+    repeating-conic-gradient(from 31deg at 66% 30%, #0000 0 36deg, #ffffffaa 36deg 36.3deg);
+}
+
+[data-fx=fracture] .fxl.b {
+  opacity: calc(var(--fi, .75) * .7);
+  background: repeating-radial-gradient(circle at 66% 30%, #0000 0 6cqw, #ffffffcc 6.2cqw 6.5cqw, #0000 6.7cqw 14cqw);
+}
+
+[data-fx=fracture] .fxl.c {
+  mix-blend-mode: screen;
+  opacity: calc(var(--fi, .75) * .9);
+  background: linear-gradient(112deg, #0000 36%, #ffffff30 47%, #4ff0ff22 53%, #0000 62%);
+  background-size: 320% 100%;
+  background-position: calc(var(--px, .5) * 100%) 0;
+}
+
+/* ---------- Ember drift ---------- */
+[data-fx=ember] .fxl.a,
+[data-fx=ember] .fxl.b,
+[data-fx=ember] .fxl.c { display: block; }
+
+[data-fx=ember] .fxl.a,
+[data-fx=ember] .fxl.b {
+  z-index: 5;
+  mix-blend-mode: screen;
+  opacity: calc(var(--fi, .75) * 1.1);
+  background-repeat: repeat;
+}
+
+[data-fx=ember] .fxl.a {
+  background-size: 46cqw 60cqw;
+  background-image:
+    radial-gradient(circle at 14% 22%, #fff3c0 0 .35cqw, #ffb347 .7cqw, #ff5a1f00 1.5cqw),
+    radial-gradient(circle at 62% 12%, #fff3c0 0 .3cqw, #ff9a3d .6cqw, #ff5a1f00 1.3cqw),
+    radial-gradient(circle at 82% 58%, #ffe9a8 0 .4cqw, #ff8a3d .8cqw, #ff5a1f00 1.7cqw),
+    radial-gradient(circle at 36% 74%, #fff3c0 0 .3cqw, #ffa040 .65cqw, #ff5a1f00 1.4cqw),
+    radial-gradient(circle at 8% 88%, #ffe9a8 0 .35cqw, #ff8a3d .7cqw, #ff5a1f00 1.5cqw);
+  animation: ember-rise-a 7s linear infinite;
+}
+
+[data-fx=ember] .fxl.b {
+  background-size: 28cqw 38cqw;
+  background-image:
+    radial-gradient(circle at 20% 30%, #ffd98a 0 .18cqw, #ff7a2f .4cqw, #ff5a1f00 .9cqw),
+    radial-gradient(circle at 70% 18%, #ffd98a 0 .15cqw, #ff7a2f .35cqw, #ff5a1f00 .8cqw),
+    radial-gradient(circle at 48% 66%, #ffd98a 0 .18cqw, #ff6a28 .4cqw, #ff5a1f00 .9cqw),
+    radial-gradient(circle at 88% 80%, #ffd98a 0 .15cqw, #ff7a2f .35cqw, #ff5a1f00 .8cqw);
+  animation: ember-rise-b 4.4s linear infinite;
+}
+
+[data-fx=ember] .fxl.c {
+  z-index: 5;
+  mix-blend-mode: screen;
+  opacity: calc(var(--fi, .75) * .4);
+  background: linear-gradient(0deg, #ff5a1fcc, #ff5a1f00 42%), radial-gradient(ellipse at 50% 100%, #ffb34788, #0000 60%);
+  animation: ember-glow 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes ember-rise-a { to { background-position: 5cqw -60cqw; } }
+@keyframes ember-rise-b { to { background-position: -4cqw -38cqw; } }
+@keyframes ember-glow { from { filter: brightness(.8); } to { filter: brightness(1.25); } }
+
+/* ---------- Cyber scanlines ---------- */
+[data-fx=scan] .fxl.a,
+[data-fx=scan] .fxl.b,
+[data-fx=scan] .fxl.c { display: block; }
+
+[data-fx=scan] .fxl.a {
+  opacity: calc(var(--fi, .75) * 1);
+  background: repeating-linear-gradient(0deg, #0000 0 .45cqw, #00101ecc .45cqw .8cqw);
+}
+
+[data-fx=scan] .fxl.b {
+  inset: 0 0 auto 0;
+  height: 24%;
+  mix-blend-mode: screen;
+  opacity: calc(var(--fi, .75) * .9);
+  background: linear-gradient(180deg, #4ff0ff00, #4ff0ff55 72%, #d8ffff 97%, #4ff0ff00);
+  animation: scan-beam 3s linear infinite;
+}
+
+[data-fx=scan] .fxl.c {
+  mix-blend-mode: color;
+  opacity: calc(var(--fi, .75) * .16);
+  background: #4ff0ff;
+}
+
+@keyframes scan-beam { from { transform: translateY(-100%); } to { transform: translateY(420%); } }
+
+/* ---------- Liquid chrome ---------- */
+[data-fx=chrome] .fxl.a,
+[data-fx=chrome] .fxl.b { display: block; }
+
+[data-fx=chrome] .fxl.a {
+  mix-blend-mode: overlay;
+  opacity: calc(var(--fi, .75) * 1.15);
+  background: linear-gradient(115deg, #000000b0 0%, #ffffffe0 10%, #00000090 22%, #ffffffd0 36%, #000000a0 50%, #fffffff0 64%, #00000090 78%, #ffffffd0 90%, #000000b0 100%);
+  background-size: 240% 100%;
+  background-position: calc(var(--px, .5) * 100%) 0;
+}
+
+[data-fx=chrome] .fxl.b {
+  mix-blend-mode: soft-light;
+  opacity: calc(var(--fi, .75) * 1);
+  background: radial-gradient(ellipse 45% 30% at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #fff, #fff0);
+}
+
+/* ---------- X-ray lens ---------- */
+[data-fx=xray] .fxl.a,
+[data-fx=xray] .fxl.b,
+[data-fx=xray] .fxl.c { display: block; }
+
+[data-fx=xray] .fxl.a {
+  -webkit-backdrop-filter: invert(1) hue-rotate(170deg) saturate(1.3) contrast(1.15);
+  backdrop-filter: invert(1) hue-rotate(170deg) saturate(1.3) contrast(1.15);
+  clip-path: circle(11cqw at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%));
+  opacity: var(--fi, .75);
+}
+
+[data-fx=xray] .fxl.b {
+  opacity: var(--fi, .75);
+  background: radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #0000 0 10.4cqw, #cffffff2 10.6cqw 11.3cqw, #4ff0ff40 11.5cqw 13cqw, #0000 13.4cqw);
+}
+
+[data-fx=xray] .fxl.c {
+  opacity: calc(var(--fi, .75) * .6);
+  background: radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #0000 0 11cqw, #021324 60cqw);
+}
+
+/* ---------- 2.5D breakout ---------- */
+[data-fx=breakout] .artl {
+  transform: translate(calc((var(--px, .5) - .5) * -8cqw), calc((var(--py, .5) - .5) * -6cqw)) scale(1.14);
+}
+
+[data-fx=breakout] .ht,
+[data-fx=breakout] .cost {
+  translate: calc((var(--px, .5) - .5) * 2.4cqw) calc((var(--py, .5) - .5) * 1.6cqw);
+}
+
+[data-fx=breakout] .pn > * {
+  translate: calc((var(--px, .5) - .5) * 1.4cqw) calc((var(--py, .5) - .5) * .8cqw);
+}
+
+[data-fx=breakout] .fxl.a,
+[data-fx=breakout] .fxl.b { display: block; }
+
+[data-fx=breakout] .fxl.a {
+  opacity: calc(var(--fi, .75) * 1);
+  box-shadow: inset 0 0 9cqw 1cqw #000d, inset 0 0 2cqw #000;
+}
+
+[data-fx=breakout] .fxl.b {
+  mix-blend-mode: soft-light;
+  opacity: calc(var(--fi, .75) * .9);
+  background: linear-gradient(calc(100deg + var(--px, .5) * 30deg), #fff0 30%, #ffffffaa 48%, #fff0 66%);
+}
+
+/* ---------- BUSTED ---------- */
+.wrap[data-fx=busted]::before {
+  content: "";
+  position: absolute;
+  inset: -1cqw;
+  z-index: -1;
+  border-radius: 8cqw;
+  background: #ff1744;
+  filter: blur(5cqw);
+  opacity: calc(var(--fi, .75) * .9);
+  animation: busted-glow 1.3s ease-in-out infinite alternate;
+}
+
+[data-fx=busted] .fxl.a,
+[data-fx=busted] .fxl.b,
+[data-fx=busted] .fxl.c { display: block; }
+
+[data-fx=busted] .fxl.a {
+  mix-blend-mode: screen;
+  opacity: calc(var(--fi, .75) * .8);
+  background: radial-gradient(ellipse 85% 50% at 0% 0%, #ff1744, #ff174400 70%);
+  animation: busted-red 1.3s ease-in-out infinite alternate;
+}
+
+[data-fx=busted] .fxl.b {
+  mix-blend-mode: screen;
+  opacity: calc(var(--fi, .75) * .8);
+  background: radial-gradient(ellipse 85% 50% at 100% 0%, #1e7bff, #1e7bff00 70%);
+  animation: busted-blue 1.3s ease-in-out infinite alternate;
+}
+
+[data-fx=busted] .fxl.c {
+  z-index: 5;
+  opacity: var(--fi, .75);
+  box-shadow: inset 0 0 0 .5cqw #ff1744, inset 0 0 4cqw #ff1744aa;
+  animation: busted-edge 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes busted-glow { from { background: #ff1744; } to { background: #1e7bff; } }
+@keyframes busted-red { from { opacity: calc(var(--fi, .75) * .9); } to { opacity: calc(var(--fi, .75) * .12); } }
+@keyframes busted-blue { from { opacity: calc(var(--fi, .75) * .12); } to { opacity: calc(var(--fi, .75) * .9); } }
+@keyframes busted-edge {
+  from { box-shadow: inset 0 0 0 .5cqw #ff1744, inset 0 0 4cqw #ff1744aa; }
+  to { box-shadow: inset 0 0 0 .5cqw #1e7bff, inset 0 0 4cqw #1e7bffaa; }
+}
+
+/* ---------- Battery saver, reduced motion, export ---------- */
+.saver .fxl,
+.saver .wrap::before,
+.reduce-motion .fxl,
+.reduce-motion .wrap::before,
+.exporting .fxl,
+.exporting.wrap::before {
+  animation: none !important;
+  display: none;
+}
+
+.saver .fxl { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.saver .wrap::before { filter: none; }
