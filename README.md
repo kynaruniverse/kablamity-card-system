@@ -12,7 +12,8 @@ kablamity-card-system/
 ├── css/
 │   └── styles.css         all visual styles, fonts and card skins
 ├── js/
-│   └── app.js             card data, renderer, editor and export logic
+│   ├── app.js             card data, renderer, editor and export logic
+│   └── card-lab.js        Card Lab tabs, previews, history and accessibility tools
 ├── assets/
 │   ├── Anton.ttf          display font
 │   ├── SourceSans3.ttf    body font
@@ -24,7 +25,7 @@ kablamity-card-system/
 └── README.md
 ```
 
-The large Base64 strings have been removed from the code. Fonts and images are now normal files in `assets/`, the stylesheet is in `css/styles.css`, and the behavior is in `js/app.js`.
+The large Base64 strings have been removed from the code. Fonts and images are now normal files in `assets/`, the stylesheet is in `css/styles.css`, the base behavior is in `js/app.js`, and the Card Lab upgrade is in `js/card-lab.js`.
 
 ## Preview locally
 
@@ -60,5 +61,11 @@ The project has no build command and does not require npm, Node.js, or any frame
 - **Export PNG** renders the current card; **Download card data (JSON)** exports the set.
 - The Visual effect menu includes Rarity default, Prism foil, Geometric holo, Fractured glass, Ember drift, Cyber scanlines, Liquid chrome, X-ray lens, 2.5D Parallax, and BUSTED Strobe.
 - On phones, enable tilt to control the holo lighting with the gyroscope. On desktop, move the pointer over the card.
+
+## Card Lab upgrade
+
+The Card Lab toolbar adds Undo/Redo history, saved effect presets, Low/Balanced/High quality modes, reduced-motion and high-contrast controls, and a readiness checklist. The editor is organized into Quick Actions, Identity, Stats, Ability, Artwork, and Advanced tabs. Artwork controls include effect preview cards, per-card effect intensity, front/back preview, fullscreen preview, and a before/after comparison.
+
+The Advanced tab includes a reversible batch test for applying an effect to every card of a selected rarity. It previews the change before confirmation and preserves all other card data. Existing fields—including **Cards in set**—remain available, and the original rarity frame system, card navigation, local storage, art upload, JSON export, inspection modal, and PNG export are retained.
 
 The set, characters, and names are fan-made and not affiliated with Rockstar Games.
