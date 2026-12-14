@@ -185,7 +185,19 @@ var R = {
   }
 };
 
+var FX = {
+  auto: { n: "Rarity default", d: "Use the finish assigned by Common, Rare, Epic, or Legendary" },
+  prism: { n: "Prism foil", d: "Rainbow refraction with a moving specular highlight" },
+  geometric: { n: "Geometric holo", d: "Angular holographic shards inspired by the Legendary finish" },
+  fracture: { n: "Fractured glass", d: "Broken-glass highlights that catch the pointer" },
+  ember: { n: "Ember drift", d: "Warm floating sparks for battle-scarred or fiery cards" },
+  scan: { n: "Cyber scanlines", d: "Animated scanlines and a scanning beam" },
+  chrome: { n: "Liquid chrome", d: "Glossy metallic flow that pools toward the pointer" },
+  xray: { n: "X-ray lens", d: "Reveal a cool alternate lens around the pointer" }
+};
+
 var G = {
+
   character:
     '<g fill="#12071a"><path d="M72 130Q74 96 100 90Q126 96 128 130Z"/><circle cx="100" cy="80" r="14"/><path d="M84 78Q86 60 102 60Q118 60 116 80Q114 70 100 68Q88 68 84 78Z"/></g>',
   vehicle:
@@ -215,6 +227,7 @@ function C(type, name, cost, sub, variant, heat, st, spk, spn, spt, fl, no, rar,
     fl: fl,
     no: no,
     rar: rar,
+    effect: "auto",
     limit: 6,
     tags: "",
     art: "None",
@@ -608,6 +621,8 @@ function renderCard() {
   var cr = crew(d.type);
   var loc = d.type === "location";
   var ev = d.type === "event";
+  var fx = d.effect || "auto";
+
 
   var mx = cr
     ? Math.max.apply(
@@ -673,8 +688,10 @@ function renderCard() {
     r.hl +
     ";--foil:" +
     r.f +
-    '"><div class="card ' +
+    '><div class="card ' +
     d.rar +
+    ' effect-' +
+    esc(fx) +
     '"><div class="face" data-skin="' +
     ty.k +
     '" style="' +
@@ -686,8 +703,9 @@ function renderCard() {
     '">' +
     '<div class="artl">' +
     art +
-    '</div><div class="foil"></div>' +
+    '</div><div class="foil"></div><div class="effect-layer" aria-hidden="true"></div>' +
     gl +
+
     (k.bk ? '<div class="vf"></div>' : "") +
     '<div class="hd' +
     (loc ? " nc" : "") +
@@ -894,6 +912,15 @@ function buildEditor() {
       opts(["None", "Screenshot", "Draft", "Restyled", "Final"], d.art || "None") +
       "</select>"
   );
+  o += fld(
+    "Visual effect",
+    '<select id="f_effect">' +
+      opts(Object.keys(FX), d.effect || "auto", function (x) {
+        return FX[x].n;
+      }) +
+      "</select>",
+    "full"
+  );
 
   if (cr) {
     o +=
@@ -1013,6 +1040,12 @@ function buildEditor() {
     d.art = this.value;
     save();
     renderSel();
+  };
+
+  document.getElementById("f_effect").onchange = function () {
+    d.effect = this.value;
+    save();
+    renderCard();
   };
 
   document.getElementById("f_type").onchange = function () {

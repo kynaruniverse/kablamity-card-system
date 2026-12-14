@@ -751,6 +751,93 @@ button:focus-visible {
     calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%);
 }
 
+/* Experimental effect lab. The editor's Visual effect dropdown selects one
+   of these treatments without changing the card's rarity. */
+.effect-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.card.effect-prism .effect-layer {
+  opacity: .62;
+  mix-blend-mode: color-dodge;
+  background:
+    linear-gradient(115deg, #0000 34%, #fff9 48%, #0000 60%) calc(var(--px, .5) * 100%) 0 / 240% 100% no-repeat,
+    conic-gradient(from calc(var(--px, .5) * 180deg), #ff4fa8, #ffd23f, #4ff0ff, #7a5cff, #ff4fa8);
+  filter: saturate(1.4);
+}
+
+.card.effect-geometric .effect-layer {
+  opacity: .68;
+  mix-blend-mode: screen;
+  background:
+    linear-gradient(135deg, #ffffff66 0 1%, #0000 1% 23%, #4ff0ff55 23% 24%, #0000 24% 48%, #ff4fa855 48% 49%, #0000 49% 74%, #ffd23f55 74% 75%, #0000 75%),
+    repeating-linear-gradient(55deg, #0000 0 5cqw, #ffffff22 5.2cqw 5.7cqw, #0000 6cqw);
+  transform: translate(calc((var(--px, .5) - .5) * 6cqw), calc((var(--py, .5) - .5) * 4cqw)) scale(1.15);
+}
+
+.card.effect-fracture .effect-layer {
+  opacity: .76;
+  mix-blend-mode: screen;
+  background:
+    linear-gradient(28deg, #0000 0 31%, #ffffffbb 31.2% 31.8%, #0000 32% 53%, #4ff0f088 53.2% 53.8%, #0000 54%),
+    linear-gradient(147deg, #0000 0 44%, #ffffff88 44.2% 44.7%, #0000 45% 70%, #ff4fa888 70.2% 70.7%, #0000 71%),
+    linear-gradient(82deg, #0000 0 19%, #ffffff66 19.2% 19.7%, #0000 20% 82%, #ffd23f88 82.2% 82.7%, #0000 83%);
+  filter: drop-shadow(0 0 1cqw #ffffffaa);
+  transform: translate(calc((var(--px, .5) - .5) * -2cqw), calc((var(--py, .5) - .5) * -2cqw));
+}
+
+.card.effect-ember .effect-layer {
+  opacity: .9;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at 18% calc(76% - var(--py, .5) * 18%), #ffd23f 0 .7cqw, #ff4f4f 1cqw, #0000 1.5cqw),
+    radial-gradient(circle at 72% calc(65% - var(--px, .5) * 16%), #fff2a8 0 .55cqw, #ff7a3d .9cqw, #0000 1.4cqw),
+    radial-gradient(circle at 48% calc(88% - var(--py, .5) * 20%), #ff4f4f 0 .45cqw, #ffb347 .8cqw, #0000 1.3cqw);
+  animation: ember-flicker 2.4s ease-in-out infinite alternate;
+}
+
+.card.effect-scan .effect-layer {
+  opacity: .78;
+  mix-blend-mode: screen;
+  background:
+    linear-gradient(180deg, #0000 0 44%, #4ff0ffcc 49%, #ffffff 50%, #4ff0ff00 53% 100%) 0 calc(var(--py, .5) * 100%) / 100% 30% no-repeat,
+    repeating-linear-gradient(0deg, #4ff0ff22 0 .7cqw, #0000 .7cqw 1.7cqw);
+  animation: scan-pulse 2.8s linear infinite;
+}
+
+.card.effect-chrome .effect-layer {
+  opacity: .78;
+  mix-blend-mode: color-dodge;
+  background:
+    radial-gradient(ellipse at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #fff 0 2cqw, #b8d7ff 3cqw, #0000 13cqw),
+    linear-gradient(125deg, #ffffffaa, #56657d 18%, #ffffff22 34%, #a9c2dc 48%, #253247 65%, #ffffff99 82%, #43536b);
+  filter: blur(.15cqw) saturate(1.25);
+}
+
+.card.effect-xray .effect-layer {
+  opacity: .9;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #b9ffff00 0 9cqw, #a7ffffcc 9.4cqw 9.8cqw, #4ff0ff22 10cqw 20cqw, #0000 20.5cqw),
+    radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #a9ffff55 0 8cqw, #0000 20cqw);
+  filter: saturate(1.3);
+}
+
+@keyframes ember-flicker {
+  from { transform: translateY(.7cqw) scale(.99); opacity: .55; }
+  to { transform: translateY(-.8cqw) scale(1.02); opacity: .95; }
+}
+
+@keyframes scan-pulse {
+  from { background-position: 0 calc(var(--py, .5) * 100%), 0 0; }
+  to { background-position: 0 calc(var(--py, .5) * 100% + 12cqw), 0 6cqw; }
+}
+
 .cs {
   display: flex;
   gap: 6px;

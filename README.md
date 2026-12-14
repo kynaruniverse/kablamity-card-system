@@ -1,6 +1,6 @@
 # kablamity card system
 
-A fan-made GTA 6 trading card design system with full-bleed art, chamfered frames, hex stat badges, glass ability panels, six card type skins, five rarity finishes, tilt-driven holo effects, tap-to-inspect, and PNG/JSON export.
+A fan-made GTA 6 trading card design system with full-bleed art, chamfered frames, hex stat badges, glass ability panels, six card type skins, five rarity finishes, an experimental visual-effect lab, tilt-driven lighting, tap-to-inspect, and PNG/JSON export.
 
 This is a static HTML/CSS/JavaScript project with no build step and no package manager.
 
@@ -16,8 +16,10 @@ kablamity-card-system/
 ├── assets/
 │   ├── Anton.ttf          display font
 │   ├── SourceSans3.ttf    body font
-│   ├── img1.jpg          embedded card art asset 1
-│   └── img2.jpg          embedded card art asset 2
+│   ├── holo-texture.jpg   legendary holo texture
+│   ├── img1.jpg           card art asset 1
+│   └── img2.jpg           card art asset 2
+
 ├── .nojekyll              GitHub Pages configuration
 └── README.md
 ```
@@ -52,6 +54,8 @@ The project has no build command and does not require npm, Node.js, or any frame
 
 - Use **‹ / ›** or the dropdown to switch cards; **+ New** adds a card.
 - The **Edit card** panel changes card details, stats, rarity, tags, and art settings. Changes are saved in browser local storage.
+- The **Visual effect** dropdown in the editor lets you compare the rarity default with Prism foil, Geometric holo, Fractured glass, Ember drift, Cyber scanlines, Liquid chrome, and X-ray lens treatments. The selected effect is saved per card.
+
 - Click or tap the card to open the inspection view.
 - **Export PNG** renders the current card; **Download card data (JSON)** exports the set.
 - On phones, enable tilt to control the holo lighting with the gyroscope. On desktop, move the pointer over the card.
