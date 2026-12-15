@@ -10,10 +10,14 @@ This is a static HTML/CSS/JavaScript project with no build step and no package m
 kablamity-card-system/
 ├── index.html             page markup
 ├── css/
-│   └── styles.css         all visual styles, fonts and card skins
+│   ├── styles.css         shared layout, fonts, card skins and rarity frames
+│   ├── effects.css        visual-effect layers and animation
+│   ├── editor.css         editor and Card Lab layout
+│   └── studio.css         Card Creator Studio workspace tools
 ├── js/
-│   ├── app.js             card data, renderer, editor and export logic
-│   └── card-lab.js        Card Lab tabs, previews, history and accessibility tools
+│   ├── app.js             card data, renderer and base export logic
+│   ├── editor.js          editor tabs, history, preferences and Card Lab tools
+│   └── studio.js          gallery, readiness, themes, capture and Studio actions
 ├── assets/
 │   ├── Anton.ttf          display font
 │   ├── SourceSans3.ttf    body font
@@ -25,7 +29,7 @@ kablamity-card-system/
 └── README.md
 ```
 
-The large Base64 strings have been removed from the code. Fonts and images are now normal files in `assets/`, the stylesheet is in `css/styles.css`, the base behavior is in `js/app.js`, and the Card Lab upgrade is in `js/card-lab.js`.
+The large Base64 strings have been removed from the code. Fonts and images are normal files in `assets/`. The repository is a card-production studio and deck builder. It is not the game codebase and does not contain the future game runtime.
 
 ## Preview locally
 
@@ -69,3 +73,9 @@ The Card Lab toolbar adds Undo/Redo history, saved effect presets, Low/Balanced/
 The Advanced tab includes a reversible batch test for applying an effect to every card of a selected rarity. It previews the change before confirmation and preserves all other card data. Existing fields—including **Cards in set**—remain available, and the original rarity frame system, card navigation, local storage, art upload, JSON export, inspection modal, and PNG export are retained.
 
 The set, characters, and names are fan-made and not affiliated with Rockstar Games.
+
+## Card Creator Studio upgrade
+
+The Studio layer adds a visual deck gallery with search and filters, set-readiness metrics, workspace themes, save-state feedback, a mobile action bar, capture mode, direct artwork drag/zoom, clickable card-field focus, a studio-light joystick, side-by-side effect comparison, multi-image gallery drop, keyboard shortcuts, print-bleed preview, and a batch set ZIP export action.
+
+The gameplay-board images and gameplay-video concepts discussed separately are design mockups only. Game development has not started, and there is no game repository.
