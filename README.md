@@ -1,6 +1,6 @@
-# kablamity card system
+# Kablamity Card Studio
 
-A fan-made GTA 6 trading card design tool: full-bleed art, chamfered frames, hex stat badges, glass ability panels, six type skins, five rarity finishes, 14 visual effects, tilt-driven lighting, a deck gallery and PNG / ZIP / project export.
+An artwork and card-design review tool for **Set 1: The Leonida Collection (KBL 001–050)**. It presents the supplied 50-card roster in context so artwork can be assessed against each card's intended name, type, stats, Special and flavour text. Test crops, rarity treatments, visual effects and textures, then export images for external comparison. This repository is not a game runtime.
 
 Static HTML, CSS and JavaScript. No build step, no package manager.
 
@@ -18,7 +18,7 @@ js/studio.js         gallery, textures, crop, ZIP/project/print export
 assets/              fonts, art, textures/, frames/, backs/, print/
 ```
 
-Load order matters: `app.js`, then `editor.js`, then `studio.js`. Each layer wraps `renderCard`, `buildEditor` and `save` from the one before.
+Load order matters: `set1-data.js`, `app.js`, `editor.js`, then `studio.js`. Each layer wraps `renderCard`, `buildEditor` and `save` from the one before. The canonical seed contains 8 Characters, 10 Vehicles, 10 Weapons & Gear, 8 Contacts, 8 Locations and 6 Events.
 
 ## Run locally
 
@@ -30,7 +30,7 @@ Open `http://localhost:8000`. Opening `index.html` as a file can block PNG expor
 
 ## Editor tabs
 
-Artwork, Frame & effects, Identity, Stats (crew cards only), Ability, Advanced. Cards save to browser localStorage (`kbl_v4`). Undo/redo keeps the last 40 states.
+Artwork, Frame & effects, Identity, Stats (stat-bearing cards), Ability, Advanced. Cards save to browser localStorage (`kbl_v5`); first launch starts from the new 50-card Set 1 seed rather than reusing the previous sample set. Undo/redo keeps the last 40 states. Flavour text is shown on the card face, below the Special text, and remains available in the inspection view.
 
 ## Effects
 
@@ -38,7 +38,7 @@ Rarity default, Prism foil, Geometric holo, Fractured glass, Ember drift, Cyber 
 
 ## Studio tools
 
-Deck gallery (search, filter, sort, select, bulk duplicate/delete/texture, drag to reorder), set readiness, texture library, crop & focus (position and zoom), capture mode, studio light, effect comparison, export center (current PNG, set ZIP, `.kblset.json` project file, print sheet), four workspace themes.
+Set gallery (search, filter by semantic card type and artwork present/missing, sort, select, bulk duplicate/delete/texture, drag to reorder), set readiness based on actual image presence and card content, texture library, crop & focus (position and zoom), capture mode, studio light, effect comparison, export center (current PNG, set ZIP, `.kblset.json` project file, print sheet), four workspace themes. The semantic card types are Character, Vehicle, Weapons & Gear, Contact, Location and Event; older project keys `npc` and `weapon` are normalized on import.
 
 ## Not in this bundle
 

@@ -1,3 +1,24 @@
+# Changelog
+
+## Set 1 integration
+
+- Replaced the old sample seed with the supplied 50-card Set 1 roster, titled **The Leonida Collection** (KBL 001–050), and introduced its data module before the renderer.
+- Added flavour text to the card face below the Special text; the inspection view remains available as a secondary reading view.
+- Standardized the semantic category names to Character, Vehicle, Weapons & Gear, Contact, Location and Event. Weapons & Gear highlights DMG as its Power stat.
+- Removed art-stage labels; artwork readiness, gallery filters and counts now use actual attached image presence.
+- Updated set metadata, KBL numbering, project/JSON exports, local storage version and documentation for the new roster.
+- Updated KBL 028 flavour text as supplied and confirmed the fixed DMG/RNG/AMO triad for all ten Weapons & Gear cards.
+- Migrates KBL 028’s flavour text in existing saves only when it still matches the old default; customized text and artwork remain untouched.
+- Added a long-copy card-face modifier so KBL 028’s supplied flavour text clears the footer without changing the typography of shorter flavour text.
+- Cached the four export stylesheets across each render run, reducing a 50-card PNG/print pass from 200 stylesheet fetches to 4.
+
+- Fixed effect-comparison labels, Capture mode cleanup, and Studio Light renderer wake-up.
+- Added print progress, disabled printing until card rendering finishes, and wired A4/US Letter plus 2/3/4-column layouts.
+- Added mobile Undo/Redo/current-card PNG actions backed by the existing editor history.
+- Added distinct thumbnails for all 14 effects; improved upload validation and bulk-import result counts.
+- Stabilized gallery selection with per-card IDs, preserved active-card identity after deletion, and expanded click-to-edit mappings.
+- Made crop preview mirror the rendered card, persist edits on close/Escape, and hardened ZIP export recovery/reporting.
+
 # Fix pass
 
 - PNG and set ZIP export now inline `editor.css` and `studio.css`, so textures and the card back render in exports.
@@ -29,8 +50,8 @@ Replace the repository contents with this bundle as one update. Do not apply the
 
 ## Card Creator Studio foundation
 
-- Added `js/studio.js` and `css/studio.css` as a separate orchestration and styling layer over the existing deck builder.
-- Added card identity/status header, workspace themes, deck gallery shell, search and filters, readiness dashboard, mobile action bar, capture mode, keyboard shortcuts, and batch ZIP export wiring.
+- Added `js/studio.js` and `css/studio.css` as a separate orchestration and styling layer over the existing card editor.
+- Added card identity/status header, workspace themes, card-set gallery shell, search and filters, readiness dashboard, mobile action bar, capture mode, keyboard shortcuts, and batch ZIP export wiring.
 - Added direct artwork drag and wheel zoom, clickable card-field focus, multi-image drop assignment, studio-light joystick, effect comparison modal, and print-bleed preview state.
 - Added working gallery duplicate, delete, and reorder controls with selection-safe persistence.
 - Fixed the in-browser ZIP writer’s central-directory headers; verified a downloaded set archive opens and contains the set JSON plus rendered card PNGs.
@@ -43,4 +64,4 @@ Replace the repository contents with this bundle as one update. Do not apply the
 - Added `.github/workflows/qa.yml` to run JavaScript syntax checks, production-asset checks, and the Playwright suite on pushes and pull requests.
 - Hardened gallery drag-over detection for array-like `DataTransfer.types` implementations used by some browsers.
 - Added regression cases for corrupt artwork uploads, 80-card bulk texture operations, and 3MB+ portable project files containing card artwork payloads.
-- Kept the repository scoped to card design, effect testing, deck building, and image capture. No game runtime or gameplay implementation was added.
+- Kept the repository scoped to card design, effect testing, card-set organization, and image capture. No game runtime or gameplay implementation was added.

@@ -12,6 +12,7 @@
 
   function q(s, r) { return (r || document).querySelector(s); }
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  var STORAGE_KEY = window.KBL_STORAGE_KEY || "kbl_v5";
   function read(k, d) {
     try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; }
   }
@@ -53,7 +54,7 @@
 
   function persist() {
     try {
-      localStorage.setItem("kbl_v4", JSON.stringify(S));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
       if (warned) { warned = false; msg(""); }
     } catch (e) {
       warned = true;
@@ -71,6 +72,9 @@
     hi = history.length - 1;
     syncBar();
   }
+
+  window.editorHistoryAction = function (step) { go(step); };
+  window.editorHistoryState = function () { flush(); return { canUndo: hi > 0, canRedo: hi < history.length - 1 }; };
 
   function flush() { if (hTimer) { clearTimeout(hTimer); pushHistory(); } }
 
@@ -125,6 +129,7 @@
   function kick() {
     if (asleep) { asleep = false; requestAnimationFrame(window.tick); }
   }
+  window.kick = window.wakeCardRenderer = kick;
 
   function touched() { lastIn = performance.now(); kick(); }
 
@@ -169,28 +174,33 @@
   /* ---------- Image import ---------- */
 
   window.loadImg = function (file) {
+    var maxBytes = 20 * 1024 * 1024, maxPixels = 40000000;
+    if (!file || !/^image\//.test(file.type)) { msg("Choose a supported image file"); return; }
+    if (file.size > maxBytes) { msg("Image is too large (maximum 20 MB)"); return; }
     var fr = new FileReader();
     fr.onerror = function () { msg("Couldn't read that file"); };
     fr.onload = function () {
       var im = new Image();
       im.onerror = function () { msg("That file isn't a readable image"); };
       im.onload = function () {
-        var s = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight));
-        var c = document.createElement("canvas");
-        c.width = Math.round(im.naturalWidth * s);
-        c.height = Math.round(im.naturalHeight * s);
-        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-        var d = cc();
-        d.img = c.toDataURL("image/jpeg", 0.82);
-        d.fit = im.naturalWidth / im.naturalHeight > 0.9 ? 1 : 0;
-        save();
-        renderCard();
-        renderPanel();
-        msg("Art added");
+        if (!im.naturalWidth || !im.naturalHeight) { msg("That file isn't a readable image"); return; }
+        if (im.naturalWidth * im.naturalHeight > maxPixels) { msg("Image dimensions are too large to import safely"); return; }
+        try {
+          var scale = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight));
+          var c = document.createElement("canvas");
+          c.width = Math.round(im.naturalWidth * scale); c.height = Math.round(im.naturalHeight * scale);
+          var context = c.getContext("2d");
+          if (!context) throw new Error("Canvas unavailable");
+          context.drawImage(im, 0, 0, c.width, c.height);
+          var data = c.toDataURL("image/jpeg", 0.82);
+          var d = cc();
+          d.img = data; d.fit = im.naturalWidth / im.naturalHeight > 0.9 ? 1 : 0;
+          save(); renderCard(); renderPanel(); msg("Art added");
+        } catch (err) { msg("Couldn't process that image"); }
       };
       im.src = fr.result;
     };
-    fr.readAsDataURL(file);
+    try { fr.readAsDataURL(file); } catch (err) { msg("Couldn't read that file"); }
   };
 
   st.addEventListener("dragover", function (e) { e.preventDefault(); });
@@ -203,6 +213,20 @@
   /* ---------- PNG export: inline fonts, textures and art ---------- */
 
   var cache = {};
+  var cssCache = {};
+
+  function loadCss(file) {
+    if (!cssCache[file]) {
+      cssCache[file] = fetch(file).then(function (r) {
+        if (!r.ok) throw new Error("Could not load export stylesheet: " + file);
+        return r.text();
+      }).catch(function (err) {
+        delete cssCache[file];
+        throw err;
+      });
+    }
+    return cssCache[file];
+  }
 
   function toData(url) {
     if (!cache[url]) {
@@ -226,8 +250,7 @@
     wrap.classList.add("exporting");
 
     var sheets = ["css/styles.css", "css/effects.css", "css/editor.css", "css/studio.css"].map(function (file) {
-      return fetch(file)
-        .then(function (r) { return r.text(); })
+      return loadCss(file)
         .then(function (css) {
           var base = new URL(file, location.href);
           var jobs = [];
@@ -352,7 +375,7 @@
     },
 
     stats: function (d) {
-      var h = '<p class="hint">The highest value is the card\u2019s Power and glows gold.</p>';
+      var h = '<p class="hint">' + (TY[d.type].powerIndex === 0 ? "DMG is this card’s Power and glows gold." : "The highest value is this card’s Power and glows gold.") + "</p>";
       [0, 1, 2].forEach(function (i) {
         h += '<div class="stat"><input id="f_sl' + i + '" maxlength="6" aria-label="Stat ' + (i + 1) + ' label" value="' + esc(d.st[i][0]) + '">' +
           stepper("f_sv" + i, d.st[i][1], 0, 10) + "</div>";
@@ -366,7 +389,7 @@
         seg("spk", [["", "None"], ["When played", "When played"], ["Ongoing", "Ongoing"]], d.spk || "") +
         field("Special name", text("f_spn", d.spn), "wide") +
         field("What it does", '<textarea id="f_spt" rows="4">' + esc(d.spt) + "</textarea>", "wide") +
-        field("Flavour text (shown when you tap the card)", '<textarea id="f_fl" rows="3">' + esc(d.fl) + "</textarea>", "wide")
+        field("Flavour text (shown on the card)", '<textarea id="f_fl" rows="3">' + esc(d.fl) + "</textarea>", "wide")
       );
     },
 
@@ -376,7 +399,6 @@
       return (
         '<div class="sec">Set</div><div class="g2">' +
         field("Cards in set", stepper("f_tot", S.total, 1, 999)) +
-        field("Art status", '<select id="f_art">' + opts(["None", "Screenshot", "Draft", "Restyled", "Final"], d.art || "None") + "</select>") +
         '</div><div class="sec">Card</div><div class="g2"><button type="button" id="b_dup" style="--b:#4ff0ff">Duplicate</button>' +
         '<button type="button" id="b_del" style="--b:#ff3b4a">Delete</button></div>' +
         '<div class="sec">Preview</div><div class="g3"><button type="button" id="b_cmp" style="--b:#888">Before and after</button>' +
@@ -427,9 +449,8 @@
     f_spn: function (d, v) { d.spn = v; },
     f_spt: function (d, v) { d.spt = v; },
     f_fl: function (d, v) { d.fl = v; },
-    f_art: function (d, v) { d.art = v; },
     f_int: function (d, v) { d.intensity = +v; },
-    f_tot: function () { S.total = +q("#f_tot").value || 15; },
+    f_tot: function () { S.total = +q("#f_tot").value || 50; },
     f_px: function (d) { setPos(d); },
     f_py: function (d) { setPos(d); }
   };
@@ -562,7 +583,7 @@
         break;
       case "b_rst":
         if (confirm("Reset all cards and settings to the defaults? This cannot be undone.")) {
-          try { localStorage.removeItem("kbl_v4"); } catch (err) {}
+          try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
           location.reload();
         }
         break;
@@ -631,7 +652,12 @@
     var r = q("#t_redo");
     if (u) u.disabled = hi <= 0 && !hTimer;
     if (r) r.disabled = hi >= history.length - 1;
+    var mobileUndo = q('#studio-mobile-menu [data-studio="undo"]');
+    var mobileRedo = q('#studio-mobile-menu [data-studio="redo"]');
+    if (mobileUndo) mobileUndo.disabled = hi <= 0 && !hTimer;
+    if (mobileRedo) mobileRedo.disabled = hi >= history.length - 1;
   }
+  window.syncEditorHistoryUI = syncBar;
 
   bar.addEventListener("click", function (e) {
     var b = e.target.closest("button");

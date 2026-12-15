@@ -681,6 +681,29 @@ button:focus-visible {
   color: var(--rink);
 }
 
+.flavour {
+  position: relative;
+  margin-top: 1.5cqw;
+  padding: 1.2cqw 1cqw 0;
+  border-top: .35cqw solid color-mix(in srgb, var(--ac) 55%, transparent);
+  color: #ffffffd9;
+  font-size: 3.1cqw;
+  font-style: italic;
+  line-height: 1.16;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.flavour.flavour-long {
+  margin-top: .8cqw;
+  padding-top: .8cqw;
+  font-size: 2.9cqw;
+  line-height: 1.12;
+}
+
+.flavour::before { content: "“"; color: var(--ac); margin-right: .12em; }
+.flavour::after { content: "”"; color: var(--ac); margin-left: .12em; }
+
 [data-skin=contact] .at {
   background: #b6ff3c22;
   border-radius: 3cqw 3cqw 3cqw .6cqw;
@@ -858,3 +881,5 @@ button:focus-visible {
   font-size: 4.7cqw;
   margin-top: 1.6cqw;
 }
+
+.pn.ev .flavour { font-size: 2.9cqw; }

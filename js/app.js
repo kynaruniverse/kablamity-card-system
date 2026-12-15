@@ -117,8 +117,8 @@ var SK = {
 var TY = {
   character: { l: "Character", k: "neon", d: ["HP", "STA", "FOC"] },
   vehicle: { l: "Vehicle", k: "carbon", d: ["SPD", "ARM", "TRK"] },
-  weapon: { l: "Weapon", k: "gunmetal", d: ["DMG", "RNG", "AMO"] },
-  npc: { l: "NPC", k: "contact", d: ["HIRE", "TRUST", "NERVE"] },
+  gear: { l: "Weapons & Gear", k: "gunmetal", d: ["DMG", "RNG", "AMO"], powerIndex: 0 },
+  contact: { l: "Contact", k: "contact", d: ["INF", "TRU", "NRV"] },
   location: { l: "Location", k: "map", d: [] },
   event: { l: "Event", k: "heist", d: [] }
 };
@@ -208,13 +208,13 @@ var G = {
     '<g fill="#12071a"><path d="M72 130Q74 96 100 90Q126 96 128 130Z"/><circle cx="100" cy="80" r="14"/><path d="M84 78Q86 60 102 60Q118 60 116 80Q114 70 100 68Q88 68 84 78Z"/></g>',
   vehicle:
     '<g fill="#0a0612"><path d="M28 112Q34 88 66 84L104 70Q132 70 150 88L176 96Q184 100 182 112Z"/><circle cx="62" cy="112" r="11"/><circle cx="148" cy="112" r="11"/></g>',
-  weapon:
+  gear:
     '<g fill="#0e1620"><rect x="30" y="70" width="120" height="7"/><rect x="62" y="75" width="62" height="16"/><path d="M62 78L30 96L42 104L66 92Z"/><rect x="96" y="90" width="11" height="26"/><rect x="150" y="68" width="16" height="4"/></g>',
   location:
     '<g><rect x="46" y="62" width="108" height="56" fill="#3d2a1e"/><path d="M38 62L162 62L150 46L50 46Z" fill="#c8483a"/><rect x="84" y="84" width="32" height="34" fill="#1a1008"/><rect x="56" y="76" width="20" height="18" fill="#f6d27a"/><rect x="124" y="76" width="20" height="18" fill="#f6d27a"/></g>',
   event:
     '<g><path d="M100 46L90 66Q66 88 74 114L126 114Q134 88 110 66Z" fill="#12071a"/><text x="100" y="104" text-anchor="middle" font-size="30" font-family="Anton,Impact,sans-serif" fill="#ffd23f">$</text></g>',
-  npc:
+  contact:
     '<g fill="#12071a"><path d="M40 130Q42 104 62 98Q82 104 84 130Z"/><circle cx="62" cy="88" r="11"/><path d="M116 130Q118 100 140 94Q162 100 164 130Z"/><circle cx="140" cy="82" r="12"/></g>'
 };
 
@@ -236,7 +236,6 @@ function C(type, name, cost, sub, variant, heat, st, spk, spn, spt, fl, no, rar,
     effect: "auto",
     limit: 6,
     tags: "",
-    art: "None",
     img: null,
     fit: 0,
     pos: "50% 35%"
@@ -253,286 +252,21 @@ function pad(n) {
   return ("00" + n).slice(-3);
 }
 
-var DEF = [
-  C(
-    "character",
-    "Lucia Caminos",
-    3,
-    "Protagonist",
-    "",
-    2,
-    [["HP", 9], ["STA", 7], ["FOC", 9]],
-    "Ongoing",
-    "Relationship: Jason",
-    "If Jason is in this Location, +2 Power.",
-    "",
-    "001",
-    "legendary",
-    { tags: "Protagonist, Vice City, Heist, Stealth", art: "Final" }
-  ),
-  C(
-    "character",
-    "Jason Duval",
-    3,
-    "Protagonist",
-    "",
-    2,
-    [["HP", 8], ["STA", 9], ["FOC", 7]],
-    "Ongoing",
-    "Relationship: Lucia",
-    "If Lucia is in this Location, +2 Power.",
-    "",
-    "002",
-    "legendary",
-    { tags: "Protagonist, Key Lento, Driver, Combat", art: "Draft" }
-  ),
-  C(
-    "vehicle",
-    "Truffade Thrax",
-    4,
-    "Supercar",
-    "",
-    3,
-    [["SPD", 9], ["ARM", 5], ["TRK", 2]],
-    "Ongoing",
-    "Asphalt Apex",
-    "+2 Power at an Urban Location, and -2 Power at an Off-Road Location.",
-    "",
-    "003",
-    "rare",
-    { tags: "Supercar, Vice City, Urban, Ultra-Luxe", art: "Screenshot" }
-  ),
-  C(
-    "vehicle",
-    "Pea Shooter",
-    4,
-    "Armored Escort",
-    "",
-    3,
-    [["SPD", 4], ["ARM", 9], ["TRK", 5]],
-    "Ongoing",
-    "Armored Hull",
-    "Other cards\u2019 Specials cannot lower this card\u2019s Power.",
-    "",
-    "004",
-    "epic",
-    { tags: "Military, Armored, Bunker, Heavy", art: "Restyled" }
-  ),
-  C(
-    "vehicle",
-    "Zombie Bobber",
-    2,
-    "Chopper",
-    "",
-    1,
-    [["SPD", 7], ["ARM", 4], ["TRK", 3]],
-    "Ongoing",
-    "Retro Nostalgia",
-    "+2 Power if another Vice City or 80s card is in this Location.",
-    "",
-    "005",
-    "epic",
-    { tags: "Motorcycle, Vice City, 80s, Retro", art: "Screenshot" }
-  ),
-  C(
-    "weapon",
-    "Hellspawn Comshot 12",
-    3,
-    "Combat Shotgun",
-    "",
-    3,
-    [["DMG", 8], ["RNG", 3], ["AMO", 7]],
-    "Ongoing",
-    "Infernal Burst",
-    "+2 Power while you have 3 or more Heat in this Location.",
-    "",
-    "006",
-    "legendary",
-    { tags: "Shotgun, Demonic, Heavy, Port Gellhorn", art: "Restyled" }
-  ),
-  C(
-    "weapon",
-    "Cold War 556",
-    3,
-    "Tactical Rifle",
-    "",
-    0,
-    [["DMG", 5], ["RNG", 7], ["AMO", 6]],
-    "Ongoing",
-    "Ghost Suppression",
-    "Your total Heat in this Location is 1 lower.",
-    "",
-    "007",
-    "epic",
-    { tags: "Assault Rifle, Stealth, Suppressed, Bunker", art: "Screenshot" }
-  ),
-  C(
-    "weapon",
-    "Crabshack VF5",
-    2,
-    "Machine Gun",
-    "",
-    2,
-    [["DMG", 6], ["RNG", 4], ["AMO", 7]],
-    "Ongoing",
-    "Swamp Spray",
-    "Your Vehicles in this Location take no Off-Road penalty.",
-    "",
-    "008",
-    "rare",
-    { tags: "SMG, Swamp, Gullet Marsh, Biological", art: "Restyled" }
-  ),
-  C(
-    "npc",
-    "Dr. Merle",
-    2,
-    "Stranger & Freak",
-    "",
-    1,
-    [["HIRE", 3], ["TRUST", 6], ["NERVE", 4]],
-    "When played",
-    "The Final Flush",
-    "Give +1 Power to each Character you have in this Location.",
-    "",
-    "009",
-    "rare",
-    { tags: "Activist, Vice-Dale, WAiNK, Conspiracy", art: "Screenshot" }
-  ),
-  C(
-    "npc",
-    "Kyle McKittrick",
-    2,
-    "Stranger & Freak",
-    "",
-    3,
-    [["HIRE", 4], ["TRUST", 4], ["NERVE", 8]],
-    "When played",
-    "Chemical Frenzy",
-    "Give +2 Power to your highest-Power card here, then add 1 Heat here.",
-    "",
-    "010",
-    "epic",
-    { tags: "Farmer, Kelly County, Crop-Duster, Red Hulk", art: "Screenshot" }
-  ),
-  C(
-    "npc",
-    "Camilo",
-    1,
-    "Random Encounter",
-    "",
-    4,
-    [["HIRE", 2], ["TRUST", 3], ["NERVE", 9]],
-    "When played",
-    "Viral Viewers",
-    "Move one of your other cards from here to another Location, then add 1 Heat here.",
-    "",
-    "011",
-    "uncommon",
-    { tags: "Livestreamer, Vice City, Viral, Trunk", art: "Screenshot" }
-  ),
-  C(
-    "location",
-    "Sharktooth Bunker",
-    0,
-    "Military Safehouse",
-    "",
-    0,
-    [],
-    "Ongoing",
-    "Deep Storage",
-    "Weapons in this Location have +1 Power.",
-    "",
-    "012",
-    "epic",
-    { limit: 7, tags: "Bunker, Sharktooth Island, Defensive, Secret", art: "Screenshot" }
-  ),
-  C(
-    "location",
-    "The Vault Nightclub",
-    0,
-    "Music Venue",
-    "",
-    0,
-    [],
-    "Ongoing",
-    "Secret Playlist",
-    "Heat counts 1 lower for both players here.",
-    "",
-    "013",
-    "uncommon",
-    { limit: 6, tags: "Nightclub, Vice City, Urban, Techno", art: "Screenshot" }
-  ),
-  C(
-    "event",
-    "Scarface Motel Room 237",
-    2,
-    "Movie Tribute",
-    "",
-    0,
-    [],
-    "When played",
-    "Chainsaw Stash",
-    "Search your deck for a Weapon, add it to your hand, then shuffle.",
-    "",
-    "014",
-    "rare",
-    { tags: "Ocean Beach, Sunlite Motel, Robbery, 80s", art: "Restyled" }
-  ),
-  C(
-    "event",
-    "UFO Abduction",
-    4,
-    "Paranormal Raid",
-    "",
-    0,
-    [],
-    "When played",
-    "Mothership Beam",
-    "Give +1 Power to all your cards at every Location, then add 1 Heat at each Location where you have cards.",
-    "",
-    "015",
-    "legendary",
-    { tags: "Kelly County, Aliens, UFO, Night", art: "Restyled" }
-  ),
-  C(
-    "character",
-    "Lucia Caminos",
-    3,
-    "Protagonist",
-    "Hoops",
-    2,
-    [["HP", 9], ["STA", 7], ["FOC", 9]],
-    "Ongoing",
-    "Relationship: Jason",
-    "If Jason is in this Location, +2 Power.",
-    "",
-    "001-B",
-    "rare",
-    { tags: "Protagonist, Hoops", art: "Screenshot", img: IMG1, fit: 1 }
-  ),
-  C(
-    "vehicle",
-    "Copper Coupe",
-    4,
-    "Street Machine",
-    "Sunset Drift",
-    1,
-    [["SPD", 9], ["ARM", 4], ["TRK", 2]],
-    "Ongoing",
-    "Overdrive",
-    "+2 Power at an Off-Road Location.",
-    "",
-    "T01",
-    "rare",
-    { tags: "Street, Coastal", art: "Restyled", img: IMG2, fit: 1 }
-  )
-];
+var DEF = JSON.parse(JSON.stringify(KBL_SET1.cards));
 
-var S = { cards: DEF, sel: 0, total: 15 };
+var STORAGE_KEY = "kbl_v5";
+window.KBL_STORAGE_KEY = STORAGE_KEY;
+var S = {
+  cards: DEF,
+  sel: 0,
+  total: KBL_SET1.total,
+  code: KBL_SET1.code,
+  setName: KBL_SET1.name
+};
 var DL = null;
 
 try {
-  var j = localStorage.getItem("kbl_v4");
+  var j = localStorage.getItem(STORAGE_KEY);
   if (j) {
     var o = JSON.parse(j);
     if (o && o.cards && o.cards.length) S = o;
@@ -541,21 +275,35 @@ try {
 
 function save() {
   try {
-    localStorage.setItem("kbl_v4", JSON.stringify(S));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
   } catch (e) {
     try {
       var c = JSON.parse(JSON.stringify(S));
       c.cards.forEach(function (x) {
         x.img = null;
       });
-      localStorage.setItem("kbl_v4", JSON.stringify(c));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
     } catch (e2) {}
   }
 }
 
+(function migrateKBL028Flavour() {
+  var seedCard = KBL_SET1.cards.find(function (card) { return card.no === "028"; });
+  var savedCard = S.cards.find(function (card) { return card && String(card.no).padStart(3, "0") === "028"; });
+  if (seedCard && savedCard && savedCard.fl === "Military-grade optics for night stealth ops.") {
+    savedCard.fl = seedCard.fl;
+    save();
+  }
+})();
+
 function cc() {
   return S.cards[S.sel];
 }
+
+function cardLabel(no, withTotal) {
+  return (S.code || "KBL") + " " + String(no || "") + (withTotal ? "/" + pad(S.total) : "");
+}
+window.cardLabel = cardLabel;
 
 function esc(s) {
   return String(s == null ? "" : s)
@@ -640,11 +388,12 @@ function renderCard() {
     : 0;
 
   var bds = cr
-    ? d.st
-        .map(function (x) {
+      ? d.st
+        .map(function (x, i) {
+          var isPower = ty.powerIndex == null ? (+x[1] || 0) === mx : i === ty.powerIndex;
           return (
             '<div class="bd' +
-            ((+x[1] || 0) === mx ? " pw" : "") +
+            (isPower ? " pw" : "") +
             '"><small>' +
             esc(x[0]) +
             "</small><b>" +
@@ -681,7 +430,9 @@ function renderCard() {
 
   var cost = loc ? "" : '<div class="cost"><b>' + esc(d.cost) + "</b></div>";
   var pips = cr ? '<span class="pips">' + stars(+d.heat) + "</span>" : "";
-  var sub = [d.sub, d.variant].filter(Boolean).join(" · ");
+  var flavourClass = d.fl && String(d.fl).length > 90 ? " flavour-long" : "";
+  var flavour = d.fl ? '<div class="flavour' + flavourClass + '">' + esc(d.fl) + "</div>" : "";
+  var sub = '<span data-card-subtype>' + esc(d.sub) + '</span>' + (d.variant ? '<span aria-hidden="true"> · </span><span data-card-variant>' + esc(d.variant) + '</span>' : '');
 
   st.innerHTML =
     '<div class="wrap" data-fx="' + esc(fx) + '" style="--r1:' +
@@ -721,19 +472,20 @@ function renderCard() {
     ty.l +
     '</div><div class="title">' +
     esc(d.name) +
-    '</div><div class="sr"><span>' +
-    esc(sub) +
-    "</span>" +
+    '</div><div class="sr"><span class="subline">' +
+    sub +
+    '</span>' +
     pips +
     "</div></div></div>" +
     '<div class="pn' +
     (ev ? " ev" : "") +
     '">' +
     top +
+    flavour +
     '<div class="ft"><span class="no">' +
-    esc(d.no) +
+    esc(S.code || "KBL") + " " + esc(d.no) +
     "<i>/" +
-    esc(S.total) +
+    esc(pad(S.total)) +
     '</i></span><span class="rs">' +
     r.s +
     '</span><span class="fm">Fan-made · Unofficial</span></div></div>' +
@@ -784,7 +536,7 @@ function renderSel() {
         '"' +
         (i === S.sel ? " selected" : "") +
         ">" +
-        esc(c.no) +
+        esc(cardLabel(c.no, false)) +
         " · " +
         esc(c.name) +
         (c.variant ? " (" + esc(c.variant) + ")" : "") +
@@ -813,7 +565,7 @@ function renderSel() {
   );
 
   var h =
-    '<table class="tb"><tr><th>#</th><th>Name</th><th>Cost</th><th>Stats</th><th>Heat</th><th>Rar</th><th>Art</th></tr>';
+    '<table class="tb"><tr><th>#</th><th>Name</th><th>Cost</th><th>Stats</th><th>Heat</th><th>Rar</th><th>Artwork</th></tr>';
 
   S.cards.forEach(function (c, i) {
     var cr = crew(c.type);
@@ -833,7 +585,7 @@ function renderSel() {
       '"' +
       (i === S.sel ? ' class="on"' : "") +
       "><td>" +
-      esc(c.no) +
+      esc(cardLabel(c.no, false)) +
       '</td><td><u style="background:' +
       SK[TY[c.type].k].ac +
       '"></u>' +
@@ -847,7 +599,7 @@ function renderSel() {
       "</td><td>" +
       R[c.rar].s +
       "</td><td>" +
-      esc(c.art || "None") +
+      (c.img ? "Added" : "Missing") +
       "</td></tr>";
   });
 
@@ -877,6 +629,11 @@ function opts(arr, cur, lab) {
 function msg(t) {
   var m = document.getElementById("msg");
   if (m) m.textContent = t || "";
+  var isError = /couldn.t|too large|choose|unreadable|process/i.test(t || "");
+  [].forEach.call(document.querySelectorAll("[data-studio-status]"), function (node) {
+    node.textContent = t || "Saved locally";
+    node.dataset.state = t ? (isError ? "error" : "saved") : "saved";
+  });
 }
 
 function buildEditor() {
@@ -920,16 +677,9 @@ function buildEditor() {
 
   o += fld("Card number", '<input id="f_no" value="' + esc(d.no) + '">');
   o += fld("Tags (comma separated, used by Specials)", '<input id="f_tags" value="' + esc(d.tags) + '">', "full");
-  o += fld(
-    "Art status",
-    '<select id="f_art">' +
-      opts(["None", "Screenshot", "Draft", "Restyled", "Final"], d.art || "None") +
-      "</select>"
-  );
-
   if (cr) {
     o +=
-      '<div class="full"><b style="font-size:13px">Stats: label and value (1-10). The highest is the card\u2019s Power.</b><div class="st3">' +
+      '<div class="full"><b style="font-size:13px">Stats: label and value (1-10). ' + (TY[d.type].powerIndex === 0 ? "DMG is this card’s Power." : "The highest value is this card’s Power.") + '</b><div class="st3">' +
       [0, 1, 2]
         .map(function (i) {
           return (
@@ -962,7 +712,7 @@ function buildEditor() {
   );
   o += fld("Special name", '<input id="f_spn" value="' + esc(d.spn) + '">');
   o += fld("Special description", '<textarea id="f_spt">' + esc(d.spt) + "</textarea>", "full");
-  o += fld("Flavour text (shown when you tap the card)", '<textarea id="f_fl">' + esc(d.fl) + "</textarea>", "full");
+  o += fld("Flavour text (shown on the card)", '<textarea id="f_fl">' + esc(d.fl) + "</textarea>", "full");
   o += fld("Cards in set", '<input id="f_tot" type="number" min="1" value="' + esc(S.total) + '">');
   o +=
     '<div class="full acts"><button id="b_dup" style="--b:#4ff0ff" type="button">Duplicate</button><button id="b_del" style="--b:#ff3b4a" type="button">Delete</button><button id="b_rst" style="--b:#888" type="button">Reset all</button><span class="msg" id="msg"></span></div>';
@@ -991,7 +741,7 @@ function buildEditor() {
   bind("f_spn", function (v) { d.spn = v; });
   bind("f_spt", function (v) { d.spt = v; });
   bind("f_fl", function (v) { d.fl = v; });
-  bind("f_tot", function (v) { S.total = +v || 15; });
+  bind("f_tot", function (v) { S.total = +v || 50; });
   bind("f_tags", function (v) { d.tags = v; });
   bind("f_pos", function (v) { d.pos = "50% " + v + "%"; });
 
@@ -1004,12 +754,6 @@ function buildEditor() {
     d.effect = this.value;
     save();
     renderCard();
-  };
-
-  document.getElementById("f_art").onchange = function () {
-    d.art = this.value;
-    save();
-    renderSel();
   };
 
   document.getElementById("f_type").onchange = function () {
@@ -1059,7 +803,7 @@ function buildEditor() {
 
   document.getElementById("b_rst").onclick = function () {
     try {
-      localStorage.removeItem("kbl_v4");
+      localStorage.removeItem(STORAGE_KEY);
     } catch (e) {}
     location.reload();
   };
@@ -1159,7 +903,7 @@ function exportPng() {
   renderPng()
     .then(function (b) {
       var fn =
-        ((d.name || "card") + "-" + (d.no || ""))
+        ((S.code || "KBL") + "-" + (d.no || "") + "-" + (d.name || "card"))
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "") + ".png";
@@ -1234,15 +978,13 @@ function inspect() {
     (d.tags ? "<p>Tags: " + esc(d.tags) + "</p>" : "") +
     (d.fl ? "<p><i>" + esc(d.fl) + "</i></p>" : "") +
     "<p>" +
-    esc(d.no) +
-    "/" +
-    esc(S.total) +
+    esc(cardLabel(d.no, true)) +
     " · " +
     r.n +
     " " +
     r.s +
-    " · Art: " +
-    esc(d.art || "None") +
+    " · " +
+    (d.img ? "Artwork attached" : "No artwork") +
     '</p><p style="opacity:.7;font-size:14px">Fan-made, unofficial. Tap anywhere to close.</p></div>';
 
   m.hidden = false;
@@ -1250,7 +992,7 @@ function inspect() {
 
 function sheet() {
   var h =
-    "<h2>Layout</h2><ol><li>Art runs edge to edge. No box around it.</li><li>Header: cost badge, card type, name, then subtype and variant with Heat pips (0 to 4).</li><li>Crew cards: three hex stat badges. The highest glows gold: that is the card\u2019s Power.</li><li>Locations: one big Heat Limit badge and a rule. No cost, no stat badges.</li><li>Events: no badges and no Heat pips, with bigger Special text.</li><li>Special: timing (When played or Ongoing), name, then what it does.</li><li>Footer: card number, rarity symbol, fan-made tag. Flavour text is in the tap-to-inspect view.</li></ol><h2>Type skins</h2>";
+    "<h2>Layout</h2><ol><li>Art runs edge to edge. No box around it.</li><li>Header: cost badge, card type, name, then subtype and variant with Heat pips (0 to 4).</li><li>Stat cards: three hex badges. The highest stat glows gold, except Weapons &amp; Gear where DMG is Power.</li><li>Locations: one big Heat Limit badge and a rule. No cost, no stat badges.</li><li>Events: no badges and no Heat pips, with bigger Special text.</li><li>Special: timing (When played or Ongoing), name, then what it does.</li><li>Footer: KBL card number, rarity symbol and fan-made tag. Flavour text appears below the Special text on the card face.</li></ol><h2>Type skins</h2>";
 
   Object.keys(TY).forEach(function (x) {
     var t = TY[x];
@@ -1288,7 +1030,7 @@ function sheet() {
 
 function exportJson() {
   var o = {
-    set: { code: "KBL", total: S.total },
+    set: { code: S.code || "KBL", name: S.setName || "The Leonida Collection", total: S.total },
     cards: S.cards.map(function (c) {
       var cardData = {
         number: c.no,
@@ -1305,7 +1047,6 @@ function exportJson() {
         rarity: c.rar,
         special: { timing: c.spk, name: c.spn, text: c.spt },
         flavour: c.fl,
-        art: { status: c.art || "None", file: "" }
       };
 
       if (c.type === "location") {
@@ -1328,7 +1069,7 @@ function exportJson() {
   var txt = JSON.stringify(o, null, 2);
 
   if (DL) {
-    DL.save({ filename: "kablamity-cards.json", data: txt }).catch(function () {});
+    DL.save({ filename: "KBL-the-leonida-collection.json", data: txt }).catch(function () {});
   } else {
     var m = document.getElementById("md");
     m.innerHTML =
@@ -1422,8 +1163,8 @@ st.addEventListener("click", function (e) {
   if (e.target.closest(".wrap")) inspect();
 });
 
-document.getElementById("md").addEventListener("click", function () {
-  this.hidden = true;
+document.getElementById("md").addEventListener("click", function (e) {
+  if (e.target === this) this.hidden = true;
 });
 
 function tick() {
