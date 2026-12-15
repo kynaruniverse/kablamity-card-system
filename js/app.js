@@ -195,7 +195,11 @@ var FX = {
   chrome: { n: "Liquid chrome", d: "Glossy metallic flow that pools toward the pointer" },
   xray: { n: "X-ray lens", d: "Reveal a cool alternate lens around the pointer" },
   breakout: { n: "2.5D breakout", d: "Push the artwork layer forward for extra parallax depth" },
-  busted: { n: "BUSTED strobe", d: "Red and blue police strobe for heat or defeat testing" }
+  busted: { n: "BUSTED strobe", d: "Red and blue police strobe for heat or defeat testing" },
+  haze: { n: "Neon haze", d: "Soft colored atmosphere for nightlife and location cards" },
+  glitch: { n: "Signal glitch", d: "Offset digital interference for unstable or hacked cards" },
+  warning: { n: "Warning flash", d: "Amber alert framing for high-heat moments" },
+  dust: { n: "Dust particles", d: "Subtle drifting particles for cinematic depth" }
 };
 
 var G = {

@@ -289,6 +289,18 @@
   to { box-shadow: inset 0 0 0 .5cqw #1e7bff, inset 0 0 4cqw #1e7bffaa; }
 }
 
+/* ---------- Additional Studio presets ---------- */
+[data-fx=haze] .fxl.a,[data-fx=haze] .fxl.b,[data-fx=glitch] .fxl.a,[data-fx=glitch] .fxl.b,[data-fx=warning] .fxl.a,[data-fx=warning] .fxl.b,[data-fx=dust] .fxl.a,[data-fx=dust] .fxl.b{display:block}
+[data-fx=haze] .fxl.a{mix-blend-mode:screen;opacity:calc(var(--fi,.75)*.65);background:radial-gradient(circle at 20% 25%,#ff4fa8aa,#ff4fa800 42%),radial-gradient(circle at 80% 70%,#4ff0ffaa,#4ff0ff00 44%);filter:blur(1.2cqw);animation:haze-drift 8s ease-in-out infinite alternate}
+[data-fx=haze] .fxl.b{opacity:calc(var(--fi,.75)*.2);background:linear-gradient(115deg,#ff4fa800,#fff8 50%,#ff4fa800);background-size:220% 100%;animation:haze-sweep 4s linear infinite}
+[data-fx=glitch] .fxl.a{mix-blend-mode:screen;opacity:calc(var(--fi,.75)*.8);background:repeating-linear-gradient(0deg,#ff174433 0 1cqw,#0000 1cqw 4cqw);transform:translate(calc((var(--px,.5) - .5)*1.8cqw),0);animation:glitch-shift 1.6s steps(3,end) infinite}
+[data-fx=glitch] .fxl.b{mix-blend-mode:color-dodge;opacity:calc(var(--fi,.75)*.55);background:linear-gradient(90deg,#4ff0ff55 0 32%,#0000 32% 66%,#ff4fa855 66%);clip-path:inset(28% 0 42% 0);animation:glitch-bar 2.2s steps(2,end) infinite}
+[data-fx=warning] .fxl.a{opacity:calc(var(--fi,.75)*.6);background:repeating-linear-gradient(135deg,#ffc933 0 2cqw,#2a1700 2cqw 5cqw);mix-blend-mode:overlay}
+[data-fx=warning] .fxl.b{opacity:calc(var(--fi,.75)*.8);box-shadow:inset 0 0 0 .7cqw #ffc933,inset 0 0 3cqw #ff7a1f88;animation:warning-pulse 1s ease-in-out infinite alternate}
+[data-fx=dust] .fxl.a{mix-blend-mode:screen;opacity:calc(var(--fi,.75)*.8);background-image:radial-gradient(circle at 12% 22%,#fff 0 .25cqw,#fff0 .5cqw),radial-gradient(circle at 62% 12%,#ffd98a 0 .2cqw,#fff0 .5cqw),radial-gradient(circle at 82% 58%,#fff 0 .3cqw,#fff0 .65cqw),radial-gradient(circle at 36% 74%,#ffd98a 0 .2cqw,#fff0 .5cqw);background-size:38cqw 46cqw;animation:dust-rise 9s linear infinite}
+[data-fx=dust] .fxl.b{opacity:calc(var(--fi,.75)*.3);background:linear-gradient(0deg,#fff2,#fff0 48%);animation:dust-glow 3s ease-in-out infinite alternate}
+@keyframes haze-drift{to{transform:translate(4cqw,-2cqw) scale(1.08)}}@keyframes haze-sweep{from{background-position:-120% 0}to{background-position:120% 0}}@keyframes glitch-shift{0%,85%,100%{transform:translate(0)}90%{transform:translate(1.8cqw,-.7cqw)}}@keyframes glitch-bar{0%,75%,100%{opacity:calc(var(--fi,.75)*.2)}80%{opacity:calc(var(--fi,.75)*.9);transform:translate(-1cqw,2cqw)}}@keyframes warning-pulse{to{opacity:calc(var(--fi,.75)*.35)}}@keyframes dust-rise{to{background-position:4cqw -46cqw}}@keyframes dust-glow{to{opacity:calc(var(--fi,.75)*.6)}}
+
 /* ---------- Battery saver, reduced motion, export ---------- */
 .saver .fxl,
 .saver .wrap::before,

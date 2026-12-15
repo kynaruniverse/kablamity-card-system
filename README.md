@@ -23,13 +23,19 @@ kablamity-card-system/
 │   ├── SourceSans3.ttf    body font
 │   ├── holo-texture.jpg   legendary holo texture
 │   ├── img1.jpg           card art asset 1
-│   └── img2.jpg           card art asset 2
+│   ├── img2.jpg           card art asset 2
+│   └── textures/          reusable SVG foil and surface overlays
 
 ├── .nojekyll              GitHub Pages configuration
+├── tests/                 Playwright browser regression tests
+├── playwright.config.js   local static-server test configuration
+├── package.json           QA-only test scripts and dependency manifest
+├── package-lock.json      reproducible QA dependency lockfile
+├── .github/workflows/     GitHub Actions quality checks
 └── README.md
 ```
 
-The large Base64 strings have been removed from the code. Fonts and images are normal files in `assets/`. The repository is a card-production studio and deck builder. It is not the game codebase and does not contain the future game runtime.
+The large Base64 strings have been removed from the code. Fonts and images are normal files in `assets/`. Uploaded artwork remains card-specific and is added through the Artwork upload control. The `assets/textures/` library is separate: it contains reusable local SVG overlays that can be applied to cards without replacing or embedding the uploaded artwork.
 
 ## Preview locally
 
@@ -76,6 +82,30 @@ The set, characters, and names are fan-made and not affiliated with Rockstar Gam
 
 ## Card Creator Studio upgrade
 
-The Studio layer adds a visual deck gallery with search and filters, set-readiness metrics, workspace themes, save-state feedback, a mobile action bar, capture mode, direct artwork drag/zoom, clickable card-field focus, a studio-light joystick, side-by-side effect comparison, multi-image gallery drop, keyboard shortcuts, print-bleed preview, and a batch set ZIP export action.
+The Studio layer adds a visual deck gallery with search, filters, sorting, selection, bulk actions, drag-to-reorder, set-readiness metrics, workspace themes, save-state feedback, a mobile action bar, capture mode, direct artwork drag/zoom, crop and focal-point controls, clickable card-field focus, a studio-light joystick, side-by-side effect comparison, multi-image gallery drop, keyboard shortcuts, print-bleed preview, an Export Center, portable project files, print-sheet preview, and batch set ZIP export.
+
+On mobile, the workspace intentionally prioritizes the card preview: the card is larger and centered, desktop-density toolbars are hidden, and secondary Studio actions are grouped behind the **More** drawer.
+
+The Organize gallery supports card sorting, multi-selection, bulk duplicate/delete/texture actions, and native drag-to-reorder. The Export Center provides current-card PNG, complete-set ZIP, portable project JSON, and print-sheet outputs. Crop & focus stores artwork position and zoom per card without changing the uploaded source image.
+
+Additional visual presets include Neon haze, Signal glitch, Warning flash, and Dust particles. Production support assets are kept separately in `assets/frames/`, `assets/print/`, and `assets/backs/`.
 
 The gameplay-board images and gameplay-video concepts discussed separately are design mockups only. Game development has not started, and there is no game repository.
+
+## Automated QA
+
+The repository includes a QA-only Playwright suite in `tests/gallery.spec.js`. It covers gallery search, filtering, sorting, selection, bulk texture application, bulk duplicate/delete safety, individual card actions, drag-to-reorder edge cases, local-storage persistence, corrupt artwork-upload failures, large card sets, large Base64-backed project files, and portable project-file downloads. It does not add a game runtime or a production build step.
+
+After installing Node.js and the test dependency, run the suite locally with:
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
+GitHub Actions runs the same checks on pushes and pull requests through `.github/workflows/qa.yml`. The workflow installs Playwright and Chromium in the runner; browser binaries and `node_modules` are intentionally not included in the repository ZIP.
+
+## Texture library
+
+Open **Texture library** in the Studio toolbar to test Holo rainbow, Geometric shards, Cyber scanlines, Liquid chrome, Carbon fiber, Neon grid, Ember specks, or no texture on the current card. The selected texture is saved with that card and is included in PNG/ZIP renders as a local asset layer. The SVG textures are original production utilities for this card-design tool, not gameplay assets.

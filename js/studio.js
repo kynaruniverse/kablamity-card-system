@@ -14,7 +14,7 @@
   var originalBuild = window.buildEditor;
   var originalSave = window.save;
   var originalLoad = window.loadImg;
-  var galleryState = { query: "", type: "all", rar: "all", art: "all" };
+  var galleryState = { query: "", type: "all", rar: "all", art: "all", sort: "order", selected: {} };
   var theme = localStorage.getItem("kbl_workspace_theme") || "default";
   var gesture = null;
   var saveTimer = null;
@@ -25,6 +25,17 @@
     cyber: { n: "Cyber Neon", c: "#100824" },
     ocean: { n: "Ocean Drive", c: "#06212a" },
     gunmetal: { n: "Gunmetal Dark", c: "#11151d" }
+  };
+
+  var TEXTURES = {
+    none: { n: "No texture", file: "" },
+    "holo-rainbow": { n: "Holo rainbow", file: "holo-rainbow.svg" },
+    "geometric-shards": { n: "Geometric shards", file: "geometric-shards.svg" },
+    scanlines: { n: "Cyber scanlines", file: "scanlines.svg" },
+    "liquid-chrome": { n: "Liquid chrome", file: "liquid-chrome.svg" },
+    "carbon-fiber": { n: "Carbon fiber", file: "carbon-fiber.svg" },
+    "neon-grid": { n: "Neon grid", file: "neon-grid.svg" },
+    "ember-specks": { n: "Ember specks", file: "ember-specks.svg" }
   };
 
   function q(s, r) { return (r || document).querySelector(s); }
@@ -82,6 +93,26 @@
     return { total: cards.length, ready: ready, art: art, abilities: abilities, duplicateNumbers: duplicateNumbers };
   }
 
+  function galleryItems() {
+    var query = galleryState.query.toLowerCase();
+    var cards = S.cards.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) {
+      var c = x.c;
+      return (!query || (c.name + " " + c.no + " " + c.tags).toLowerCase().indexOf(query) >= 0) &&
+        (galleryState.type === "all" || c.type === galleryState.type) &&
+        (galleryState.rar === "all" || c.rar === galleryState.rar) &&
+        (galleryState.art === "all" || (galleryState.art === "ready" ? !!c.img || c.art !== "None" : !c.img && (!c.art || c.art === "None")));
+    });
+    if (galleryState.sort !== "order") cards.sort(function (a, b) {
+      if (galleryState.sort === "name") return String(a.c.name).localeCompare(String(b.c.name));
+      if (galleryState.sort === "type") return String(a.c.type).localeCompare(String(b.c.type));
+      if (galleryState.sort === "rarity") return String(a.c.rar).localeCompare(String(b.c.rar));
+      if (galleryState.sort === "readiness") return readiness(a.c).ok === readiness(b.c).ok ? 0 : readiness(a.c).ok ? -1 : 1;
+      if (galleryState.sort === "art") return (!!a.c.img === !!b.c.img) ? 0 : a.c.img ? -1 : 1;
+      return String(a.c.no).localeCompare(String(b.c.no), undefined, { numeric: true });
+    });
+    return cards;
+  }
+
   function identity() {
     var c = current();
     var host = q("#studio-identity");
@@ -97,16 +128,23 @@
     var tools = document.createElement("section");
     tools.id = "studio-tools";
     tools.setAttribute("aria-label", "Studio tools");
-    tools.innerHTML = '<div class="studio-tool-row"><button type="button" data-studio="gallery">Deck gallery</button><button type="button" data-studio="dashboard">Set readiness</button><button type="button" data-studio="capture">Capture mode</button><button type="button" data-studio="light">Studio light</button><button type="button" data-studio="compare">Compare effects</button><button type="button" data-studio="zip">Export set ZIP</button><label class="studio-theme">Workspace <select data-studio-theme>' + Object.keys(THEMES).map(function (k) { return '<option value="' + k + '">' + THEMES[k].n + '</option>'; }).join("") + '</select></label></div><div class="studio-status" data-studio-status data-state="saved">Saved locally</div>';
+    tools.innerHTML = '<div class="studio-tool-row"><button type="button" data-studio="gallery">Deck gallery</button><button type="button" data-studio="dashboard">Set readiness</button><button type="button" data-studio="texture">Texture library</button><button type="button" data-studio="capture">Capture mode</button><button type="button" data-studio="light">Studio light</button><button type="button" data-studio="compare">Compare effects</button><button type="button" data-studio="zip">Export set ZIP</button><label class="studio-theme">Workspace <select data-studio-theme>' + Object.keys(THEMES).map(function (k) { return '<option value="' + k + '">' + THEMES[k].n + '</option>'; }).join("") + '</select></label></div><div class="studio-status" data-studio-status data-state="saved">Saved locally</div>';
     panel.insertBefore(tools, bar.nextSibling);
     applyTheme(theme);
     var mobile = document.createElement("nav");
     mobile.id = "studio-mobile-actions";
-    mobile.innerHTML = '<button data-studio="prev">Prev</button><button data-studio="duplicate">Duplicate</button><button data-studio="save">Save</button><button data-studio="export">Export</button><button data-studio="gallery">Gallery</button>';
+    mobile.innerHTML = '<button data-studio="prev">Prev</button><button data-studio="next">Next</button><button data-studio="save">Save</button><button data-studio="more" aria-expanded="false">More</button>';
     panel.appendChild(mobile);
+    var mobileMenu = document.createElement("div");
+    mobileMenu.id = "studio-mobile-menu";
+    mobileMenu.hidden = true;
+    mobileMenu.innerHTML = '<div class="studio-mobile-menu-head"><strong>Studio tools</strong><button data-studio="more">Close</button></div><div class="studio-mobile-menu-grid"><button data-studio="gallery">Organize gallery</button><button data-studio="crop">Crop & focus</button><button data-studio="texture">Texture library</button><button data-studio="dashboard">Set readiness</button><button data-studio="capture">Capture mode</button><button data-studio="light">Studio light</button><button data-studio="compare">Compare effects</button><button data-studio="export-center">Export center</button><button data-studio="project-save">Save project</button><button data-studio="project-open">Open project</button></div><input id="studio-project-file" type="file" accept=".json,.kblset.json,application/json" hidden>';
+    panel.appendChild(mobileMenu);
 
     tools.addEventListener("click", toolClick);
     mobile.addEventListener("click", toolClick);
+    mobileMenu.addEventListener("click", toolClick);
+    q("#studio-project-file").addEventListener("change", function (e) { if (e.target.files[0]) importProject(e.target.files[0]); e.target.value = ""; });
     tools.addEventListener("change", function (e) { if (e.target.matches("[data-studio-theme]")) applyTheme(e.target.value); });
   }
 
@@ -116,11 +154,18 @@
     var action = b.dataset.studio;
     if (action === "gallery") showGallery();
     else if (action === "dashboard") showDashboard();
+    else if (action === "texture") showTextureLibrary();
+    else if (action === "crop") showCropTool();
     else if (action === "capture") captureMode(true);
     else if (action === "light") showLightJoystick();
     else if (action === "compare") compareEffects();
     else if (action === "zip") exportZip();
+    else if (action === "export-center") showExportCenter();
+    else if (action === "project-save") saveProject();
+    else if (action === "project-open") { var projectInput = q("#studio-project-file"); if (projectInput) projectInput.click(); }
     else if (action === "prev") { if (S.sel > 0) selectCard(S.sel - 1); }
+    else if (action === "next") { if (S.sel < S.cards.length - 1) selectCard(S.sel + 1); }
+    else if (action === "more") { var menu = q("#studio-mobile-menu"); if (menu) { menu.hidden = !menu.hidden; var more = q('#studio-mobile-actions [data-studio="more"]'); if (more) more.setAttribute("aria-expanded", String(!menu.hidden)); } }
     else if (action === "duplicate") { var d = clone(current()); S.cards.splice(S.sel + 1, 0, d); S.sel++; commit(); renderAll(); }
     else if (action === "save") commit();
     else if (action === "export" && typeof window.exportPng === "function") window.exportPng();
@@ -129,24 +174,17 @@
   function renderGallery() {
     var host = q("#studio-gallery-grid");
     if (!host) return;
-    var query = galleryState.query.toLowerCase();
-    var cards = S.cards.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) {
-      var c = x.c;
-      return (!query || (c.name + " " + c.no + " " + c.tags).toLowerCase().indexOf(query) >= 0) &&
-        (galleryState.type === "all" || c.type === galleryState.type) &&
-        (galleryState.rar === "all" || c.rar === galleryState.rar) &&
-        (galleryState.art === "all" || (galleryState.art === "ready" ? !!c.img || c.art !== "None" : !c.img && (!c.art || c.art === "None")));
-    });
+    var cards = galleryItems();
     host.innerHTML = cards.map(function (x) {
       var c = x.c, rd = readiness(c), skin = TY[c.type] ? SK[TY[c.type].k] : SK.neon;
       var bg = c.img ? 'background-image:url(' + c.img + ')' : 'background:linear-gradient(145deg,' + skin.s1 + ',' + skin.s3 + ')';
-      return '<article class="studio-card-item ' + (x.i === S.sel ? "selected" : "") + '" data-card-index="' + x.i + '"><button class="studio-thumb" style="--thumb-ac:' + skin.ac + '"><span class="studio-mini" style="' + bg + '"><b>' + esc(c.cost == null ? "" : c.cost) + '</b><strong>' + esc(c.name) + '</strong><small>' + esc((TY[c.type] && TY[c.type].l) || c.type) + ' · ' + esc((R[c.rar] && R[c.rar].n) || c.rar) + '</small></span><i>' + esc(c.no) + ' · ' + (rd.ok ? 'Ready' : rd.problems.join(", ")) + '</i></button><div class="studio-card-actions"><button type="button" data-gallery-action="up" title="Move card earlier">↑</button><button type="button" data-gallery-action="down" title="Move card later">↓</button><button type="button" data-gallery-action="duplicate" title="Duplicate card">＋</button><button type="button" data-gallery-action="delete" title="Delete card">×</button></div></article>';
+      return '<article class="studio-card-item ' + (x.i === S.sel ? "selected" : "") + '" data-card-index="' + x.i + '" draggable="true"><label class="studio-select-card"><input type="checkbox" data-gallery-select="' + x.i + '"' + (galleryState.selected[x.i] ? ' checked' : '') + '><span>Select</span></label><button class="studio-thumb" style="--thumb-ac:' + skin.ac + '"><span class="studio-mini" style="' + bg + '"><b>' + esc(c.cost == null ? "" : c.cost) + '</b><strong>' + esc(c.name) + '</strong><small>' + esc((TY[c.type] && TY[c.type].l) || c.type) + ' · ' + esc((R[c.rar] && R[c.rar].n) || c.rar) + '</small></span><i>' + esc(c.no) + ' · ' + (rd.ok ? 'Ready' : rd.problems.join(", ")) + '</i></button><div class="studio-card-actions"><button type="button" data-gallery-action="up" title="Move card earlier">↑</button><button type="button" data-gallery-action="down" title="Move card later">↓</button><button type="button" data-gallery-action="duplicate" title="Duplicate card">＋</button><button type="button" data-gallery-action="delete" title="Delete card">×</button></div></article>';
     }).join("") || '<p class="studio-empty">No cards match these filters.</p>';
     q("#studio-count").textContent = cards.length + " shown / " + S.cards.length + " total";
   }
 
   function galleryControls() {
-    return '<div class="studio-gallery-controls"><input id="studio-search" placeholder="Search name, number, or tag" value="' + esc(galleryState.query) + '"><select id="studio-type"><option value="all">All types</option>' + Object.keys(TY).map(function (k) { return '<option value="' + k + '">' + TY[k].l + '</option>'; }).join("") + '</select><select id="studio-rar"><option value="all">All rarities</option>' + Object.keys(R).map(function (k) { return '<option value="' + k + '">' + R[k].n + '</option>'; }).join("") + '</select><select id="studio-art"><option value="all">All artwork</option><option value="ready">Artwork ready</option><option value="missing">Artwork needed</option></select><span id="studio-count"></span></div>';
+    return '<div class="studio-gallery-controls"><input id="studio-search" placeholder="Search name, number, or tag" value="' + esc(galleryState.query) + '"><select id="studio-type"><option value="all">All types</option>' + Object.keys(TY).map(function (k) { return '<option value="' + k + '">' + TY[k].l + '</option>'; }).join("") + '</select><select id="studio-rar"><option value="all">All rarities</option>' + Object.keys(R).map(function (k) { return '<option value="' + k + '">' + R[k].n + '</option>'; }).join("") + '</select><select id="studio-art"><option value="all">All artwork</option><option value="ready">Artwork ready</option><option value="missing">Artwork needed</option></select><select id="studio-sort"><option value="order">Set order</option><option value="number">Card number</option><option value="name">Name</option><option value="type">Type</option><option value="rarity">Rarity</option><option value="readiness">Readiness</option><option value="art">Artwork status</option></select><span id="studio-count"></span></div><div class="studio-gallery-actions"><button data-gallery-bulk="select-all">Select visible</button><button data-gallery-bulk="clear">Clear selection</button><button data-gallery-bulk="duplicate">Duplicate selected</button><button data-gallery-bulk="delete">Delete selected</button><button data-gallery-bulk="texture">Apply texture</button></div>';
   }
 
   function showGallery() {
@@ -155,18 +193,41 @@
     var box = q(".studio-gallery-modal");
     box.addEventListener("click", function (e) {
       if (e.target.matches("[data-close]")) return closeModal();
+      var bulk = e.target.closest("[data-gallery-bulk]");
+      if (bulk) return galleryBulk(bulk.dataset.galleryBulk);
+      var select = e.target.closest("[data-gallery-select]");
+      if (select) { galleryState.selected[select.dataset.gallerySelect] = select.checked; return renderGallery(); }
       var item = e.target.closest("[data-card-index]");
       if (!item) return;
       var action = e.target.closest("[data-gallery-action]");
       if (action) return galleryAction(action.dataset.galleryAction, +item.dataset.cardIndex);
       if (e.target.closest(".studio-thumb")) selectCard(item.dataset.cardIndex);
     });
-    ["studio-search", "studio-type", "studio-rar", "studio-art"].forEach(function (id) { q("#" + id).addEventListener("input", function (e) { if (id === "studio-search") galleryState.query = e.target.value; else if (id === "studio-type") galleryState.type = e.target.value; else if (id === "studio-rar") galleryState.rar = e.target.value; else galleryState.art = e.target.value; renderGallery(); }); });
+    ["studio-search", "studio-type", "studio-rar", "studio-art", "studio-sort"].forEach(function (id) { q("#" + id).addEventListener("input", function (e) { if (id === "studio-search") galleryState.query = e.target.value; else if (id === "studio-type") galleryState.type = e.target.value; else if (id === "studio-rar") galleryState.rar = e.target.value; else if (id === "studio-art") galleryState.art = e.target.value; else galleryState.sort = e.target.value; renderGallery(); }); });
     var drop = q("#studio-dropzone");
     drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("over"); });
     drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
     drop.addEventListener("drop", function (e) { e.preventDefault(); drop.classList.remove("over"); bulkImages([].slice.call(e.dataTransfer.files)); });
+    box.addEventListener("dragstart", function (e) { var item = e.target.closest("[data-card-index]"); if (item) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", item.dataset.cardIndex); item.classList.add("dragging"); } });
+    box.addEventListener("dragend", function (e) { var item = e.target.closest("[data-card-index]"); if (item) item.classList.remove("dragging"); });
+    box.addEventListener("dragover", function (e) { var item = e.target.closest("[data-card-index]"); if (item && Array.prototype.indexOf.call(e.dataTransfer.types, "text/plain") >= 0) { e.preventDefault(); item.classList.add("drop-target"); } });
+    box.addEventListener("dragleave", function (e) { var item = e.target.closest("[data-card-index]"); if (item) item.classList.remove("drop-target"); });
+    box.addEventListener("drop", function (e) { var target = e.target.closest("[data-card-index]"), source = +e.dataTransfer.getData("text/plain"); if (!target || isNaN(source) || source === +target.dataset.cardIndex) return; e.preventDefault(); galleryMove(source, +target.dataset.cardIndex); });
     renderGallery();
+  }
+
+  function selectedIndexes() { return Object.keys(galleryState.selected).filter(function (i) { return galleryState.selected[i] && S.cards[+i]; }).map(Number); }
+  function galleryMove(source, target) { var moved = S.cards.splice(source, 1)[0]; S.cards.splice(source < target ? target - 1 : target, 0, moved); S.sel = S.cards.indexOf(moved); commit("Reordering cards…"); renderAll(); showGallery(); }
+  function galleryBulk(action) {
+    var visible = galleryItems().map(function (x) { return x.i; });
+    if (action === "select-all") { visible.forEach(function (i) { galleryState.selected[i] = true; }); return renderGallery(); }
+    if (action === "clear") { galleryState.selected = {}; return renderGallery(); }
+    var indexes = selectedIndexes();
+    if (!indexes.length) return setStatus("Select cards first", "error");
+    if (action === "duplicate") { indexes.slice().sort(function (a, b) { return b - a; }).forEach(function (i) { S.cards.splice(i + 1, 0, clone(S.cards[i])); }); }
+    if (action === "delete") { if (indexes.length >= S.cards.length) return setStatus("Keep at least one card", "error"); S.cards = S.cards.filter(function (c, i) { return indexes.indexOf(i) < 0; }); S.sel = Math.min(S.sel, S.cards.length - 1); }
+    if (action === "texture") { indexes.forEach(function (i) { S.cards[i].texture = "holo-rainbow"; }); }
+    galleryState.selected = {}; commit("Saving bulk card changes…"); renderAll(); showGallery();
   }
 
   function galleryAction(action, index) {
@@ -194,6 +255,57 @@
   }
 
   function closeModal() { md.hidden = true; md.innerHTML = ""; }
+
+  function projectData() { return { format: "kablamity-card-studio", version: 1, project: { name: "Kablamity card set", modified: new Date().toISOString() }, workspace: { theme: theme }, cards: S.cards, total: S.total }; }
+  function saveProject() { download(new Blob([JSON.stringify(projectData(), null, 2)], { type: "application/json" }), "kablamity-card-studio.kblset.json"); setStatus("Project downloaded", "saved"); }
+  function importProject(file) { var fr = new FileReader(); fr.onload = function () { try { var p = JSON.parse(fr.result); if (!p || !Array.isArray(p.cards) || !p.cards.length) throw new Error("invalid"); S.cards = p.cards; S.total = +p.total || S.cards.length; S.sel = 0; if (p.workspace && p.workspace.theme) applyTheme(p.workspace.theme); commit("Project imported"); renderAll(); } catch (e) { setStatus("Project file not recognized", "error"); } }; fr.readAsText(file); }
+
+  function showExportCenter() {
+    md.hidden = false;
+    md.innerHTML = '<div class="mb studio-modal studio-export-modal"><button class="studio-close" data-close>Close</button><h2>Export center</h2><p>Choose a production output without leaving the card workspace.</p><div class="studio-export-grid"><button data-export-action="png">Current card PNG<small>One rendered card</small></button><button data-export-action="zip">Complete set ZIP<small>PNG cards plus JSON</small></button><button data-export-action="project">Project file<small>Portable .kblset.json</small></button><button data-export-action="print">Print sheet<small>A4 / Letter preview</small></button></div></div>';
+    q(".studio-export-modal").addEventListener("click", function (e) { if (e.target.matches("[data-close]")) return closeModal(); var a = e.target.closest("[data-export-action]"); if (!a) return; if (a.dataset.exportAction === "png") window.exportPng(); else if (a.dataset.exportAction === "zip") exportZip(); else if (a.dataset.exportAction === "project") saveProject(); else showPrintSheet(); });
+  }
+
+  function showPrintSheet() {
+    if (typeof window.renderPng !== "function") return setStatus("PNG renderer unavailable", "error");
+    var live = S.sel, urls = [], index = 0;
+    md.hidden = false;
+    md.innerHTML = '<div class="mb studio-modal studio-print-modal"><button class="studio-close" data-close>Close</button><h2>Print sheet</h2><p>Cards are arranged for review and home printing. Use your browser print dialog for PDF output.</p><div class="studio-print-options"><label>Paper <select id="studio-paper"><option>A4</option><option>US Letter</option></select></label><label>Columns <select id="studio-columns"><option value="3">3</option><option value="2">2</option><option value="4">4</option></select></label><button data-print-action="print">Print / Save PDF</button></div><div id="studio-print-sheet" class="studio-print-sheet"></div></div>';
+    var sheet = q("#studio-print-sheet");
+    function next() { if (index >= S.cards.length) { S.sel = live; renderAll(); return; } S.sel = index; renderAll(); window.renderPng().then(function (blob) { var img = document.createElement("img"); img.alt = S.cards[index].name || "Card"; img.src = URL.createObjectURL(blob); urls.push(img.src); sheet.appendChild(img); index++; next(); }).catch(function () { index++; next(); }); }
+    q(".studio-print-modal").addEventListener("click", function (e) { if (e.target.matches("[data-close]")) { urls.forEach(URL.revokeObjectURL); return closeModal(); } if (e.target.matches('[data-print-action="print"]')) { body.classList.add("studio-printing"); window.print(); body.classList.remove("studio-printing"); } });
+    next();
+  }
+
+  function showCropTool() {
+    var d = current();
+    if (!d || !d.img) return setStatus("Upload artwork before cropping", "error");
+    var pos = (d.pos || "50% 35%").split(" "), x = parseFloat(pos[0]) || 50, y = parseFloat(pos[1]) || 35;
+    md.hidden = false;
+    md.innerHTML = '<div class="mb studio-modal studio-crop-modal"><button class="studio-close" data-close>Close</button><h2>Crop & focus</h2><p>Set the subject focus and safe composition without replacing your uploaded artwork.</p><div class="studio-crop-preview"><img src="' + d.img + '" alt="Artwork crop preview"><span></span></div><label>Horizontal focus <output id="studio-crop-x-out">' + Math.round(x) + '%</output><input id="studio-crop-x" type="range" min="0" max="100" value="' + x + '"></label><label>Vertical focus <output id="studio-crop-y-out">' + Math.round(y) + '%</output><input id="studio-crop-y" type="range" min="0" max="100" value="' + y + '"></label><label>Zoom <output id="studio-crop-z-out">' + Math.round((d.zoom || 1) * 100) + '%</output><input id="studio-crop-z" type="range" min="80" max="200" value="' + Math.round((d.zoom || 1) * 100) + '"></label><button data-crop-action="reset">Reset crop</button></div>';
+    var box = q(".studio-crop-modal"), preview = q(".studio-crop-preview"), image = preview.querySelector("img");
+    function update() { x = +q("#studio-crop-x").value; y = +q("#studio-crop-y").value; d.zoom = (+q("#studio-crop-z").value / 100).toFixed(2); d.pos = x + "% " + y + "%"; image.style.objectPosition = d.pos; image.style.transform = "scale(" + d.zoom + ")"; q("#studio-crop-x-out").textContent = Math.round(x) + "%"; q("#studio-crop-y-out").textContent = Math.round(y) + "%"; q("#studio-crop-z-out").textContent = Math.round(d.zoom * 100) + "%"; window.renderCard(); }
+    ["studio-crop-x", "studio-crop-y", "studio-crop-z"].forEach(function (id) { q("#" + id).addEventListener("input", update); });
+    preview.addEventListener("pointerdown", function (e) { var r = preview.getBoundingClientRect(); q("#studio-crop-x").value = ((e.clientX - r.left) / r.width * 100).toFixed(0); q("#studio-crop-y").value = ((e.clientY - r.top) / r.height * 100).toFixed(0); update(); });
+    box.addEventListener("click", function (e) { if (e.target.matches("[data-close]")) { commit("Saving crop…"); return closeModal(); } if (e.target.matches('[data-crop-action="reset"]')) { q("#studio-crop-x").value = 50; q("#studio-crop-y").value = 35; q("#studio-crop-z").value = 100; update(); } });
+  }
+
+  function applyTexture(key) {
+    var d = current();
+    if (!d) return;
+    d.texture = key === "none" ? "" : key;
+    commit("Saving texture choice…");
+    renderAll();
+    showTextureLibrary();
+  }
+
+  function showTextureLibrary() {
+    var d = current(), selected = d && d.texture || "none";
+    md.hidden = false;
+    md.innerHTML = '<div class="mb studio-modal studio-texture-modal"><button class="studio-close" data-close>Close</button><h2>Texture library</h2><p>Apply a reusable overlay to the current card. Your uploaded artwork stays separate and remains editable in Artwork.</p><div class="studio-texture-grid">' + Object.keys(TEXTURES).map(function (key) { var t = TEXTURES[key]; var bg = t.file ? ' style="--texture-swatch:url(assets/textures/' + t.file + ')"' : ''; return '<button type="button" class="studio-texture-swatch ' + (selected === key ? "selected" : "") + '" data-texture="' + key + '"' + bg + '><span></span><strong>' + esc(t.n) + '</strong><small>' + (selected === key ? 'Applied' : 'Test on card') + '</small></button>'; }).join("") + '</div><p class="studio-texture-note">Textures are local SVG assets, so they stay sharp in PNG exports and remain separate from uploaded card art.</p></div>';
+    var box = q(".studio-texture-modal");
+    box.addEventListener("click", function (e) { if (e.target.matches("[data-close]")) return closeModal(); var b = e.target.closest("[data-texture]"); if (b) applyTexture(b.dataset.texture); });
+  }
 
   function showDashboard() {
     var s = setStats();
@@ -227,11 +339,18 @@
     var w = q(".wrap", stage), d = current();
     if (!w || !d) return;
     w.style.setProperty("--studio-zoom", d.zoom || 1);
+    var face = q(".face", w);
+    if (face) {
+      var oldTexture = face.querySelector(".studio-texture-layer");
+      if (oldTexture) oldTexture.remove();
+      var texture = TEXTURES[d.texture || "none"];
+      if (texture && texture.file) { var layer = document.createElement("img"); layer.className = "studio-texture-layer"; layer.alt = ""; layer.src = "assets/textures/" + texture.file; face.insertBefore(layer, face.querySelector(".foil") || face.firstChild); }
+    }
     var map = [[".title", "info", "f_name"], [".cost", "info", "f_cost"], [".bd", "stats", "f_sv0"], [".ar", "text", "f_spn"], [".at", "text", "f_spt"]];
     map.forEach(function (x) { var el = w.querySelector(x[0]); if (el) { el.dataset.studioTab = x[1]; el.dataset.studioField = x[2]; el.title = "Edit this field"; } });
     var art = w.querySelector(".artl");
     if (art && !art.dataset.studioBound) { art.dataset.studioBound = "1"; art.addEventListener("pointerdown", startArtGesture); art.addEventListener("wheel", zoomArt, { passive: false }); }
-    var face = w.querySelector(".face"); if (face) face.dataset.studioZoom = d.zoom || 1;
+    face = w.querySelector(".face"); if (face) face.dataset.studioZoom = d.zoom || 1;
   }
 
   function startArtGesture(e) {

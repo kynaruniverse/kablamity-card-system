@@ -26,4 +26,13 @@ Replace the repository contents with this bundle as one update. Do not apply the
 - Added direct artwork drag and wheel zoom, clickable card-field focus, multi-image drop assignment, studio-light joystick, effect comparison modal, and print-bleed preview state.
 - Added working gallery duplicate, delete, and reorder controls with selection-safe persistence.
 - Fixed the in-browser ZIP writer’s central-directory headers; verified a downloaded set archive opens and contains the set JSON plus rendered card PNGs.
+- Added an original local SVG texture library with Holo rainbow, Geometric shards, Cyber scanlines, Liquid chrome, Carbon fiber, Neon grid, and Ember specks. Texture choices persist per card and remain separate from uploaded artwork.
+- Simplified the mobile workspace: larger centered card, reduced toolbar density, compact identity/status, essential Prev/Next/Save actions, and a single secondary Studio tools drawer.
+- Added Organize gallery sorting, multi-selection, bulk actions, and drag-to-reorder; added Export Center presets, portable `.kblset.json` project files, print-sheet preview/print output, and Crop & focus controls.
+- Added Neon haze, Signal glitch, Warning flash, and Dust particles effect presets plus frame, print-guide, and card-back production assets.
+- Verified mobile navigation, gallery bulk workflows, export-center entry points, new effects, crop guardrails, and complete 17-card print-sheet rendering in live Chromium QA.
+- Added `tests/gallery.spec.js`, `playwright.config.js`, `package.json`, and `package-lock.json` for repeatable browser regression coverage of gallery workflows, persistence, and project downloads.
+- Added `.github/workflows/qa.yml` to run JavaScript syntax checks, production-asset checks, and the Playwright suite on pushes and pull requests.
+- Hardened gallery drag-over detection for array-like `DataTransfer.types` implementations used by some browsers.
+- Added regression cases for corrupt artwork uploads, 80-card bulk texture operations, and 3MB+ portable project files containing card artwork payloads.
 - Kept the repository scoped to card design, effect testing, deck building, and image capture. No game runtime or gameplay implementation was added.
