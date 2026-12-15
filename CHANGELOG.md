@@ -1,3 +1,11 @@
+# Fix pass
+
+- PNG and set ZIP export now inline `editor.css` and `studio.css`, so textures and the card back render in exports.
+- Crop & focus zoom (and wheel zoom) now scales the artwork on the card.
+- Gallery bulk texture has a texture picker instead of always applying Holo rainbow.
+- Removed unused Card Lab CSS from `styles.css` (old effect layers, quick hub, lab toolbar, tabs, back, compare, fullscreen).
+- README rewritten to match the current files, tabs and 14 effects.
+
 # Final merged update
 
 This is the single cohesive replacement set for the current live repository.

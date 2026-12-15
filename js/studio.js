@@ -14,7 +14,7 @@
   var originalBuild = window.buildEditor;
   var originalSave = window.save;
   var originalLoad = window.loadImg;
-  var galleryState = { query: "", type: "all", rar: "all", art: "all", sort: "order", selected: {} };
+  var galleryState = { query: "", type: "all", rar: "all", art: "all", sort: "order", selected: {}, texture: "holo-rainbow" };
   var theme = localStorage.getItem("kbl_workspace_theme") || "default";
   var gesture = null;
   var saveTimer = null;
@@ -184,7 +184,7 @@
   }
 
   function galleryControls() {
-    return '<div class="studio-gallery-controls"><input id="studio-search" placeholder="Search name, number, or tag" value="' + esc(galleryState.query) + '"><select id="studio-type"><option value="all">All types</option>' + Object.keys(TY).map(function (k) { return '<option value="' + k + '">' + TY[k].l + '</option>'; }).join("") + '</select><select id="studio-rar"><option value="all">All rarities</option>' + Object.keys(R).map(function (k) { return '<option value="' + k + '">' + R[k].n + '</option>'; }).join("") + '</select><select id="studio-art"><option value="all">All artwork</option><option value="ready">Artwork ready</option><option value="missing">Artwork needed</option></select><select id="studio-sort"><option value="order">Set order</option><option value="number">Card number</option><option value="name">Name</option><option value="type">Type</option><option value="rarity">Rarity</option><option value="readiness">Readiness</option><option value="art">Artwork status</option></select><span id="studio-count"></span></div><div class="studio-gallery-actions"><button data-gallery-bulk="select-all">Select visible</button><button data-gallery-bulk="clear">Clear selection</button><button data-gallery-bulk="duplicate">Duplicate selected</button><button data-gallery-bulk="delete">Delete selected</button><button data-gallery-bulk="texture">Apply texture</button></div>';
+    return '<div class="studio-gallery-controls"><input id="studio-search" placeholder="Search name, number, or tag" value="' + esc(galleryState.query) + '"><select id="studio-type"><option value="all">All types</option>' + Object.keys(TY).map(function (k) { return '<option value="' + k + '">' + TY[k].l + '</option>'; }).join("") + '</select><select id="studio-rar"><option value="all">All rarities</option>' + Object.keys(R).map(function (k) { return '<option value="' + k + '">' + R[k].n + '</option>'; }).join("") + '</select><select id="studio-art"><option value="all">All artwork</option><option value="ready">Artwork ready</option><option value="missing">Artwork needed</option></select><select id="studio-sort"><option value="order">Set order</option><option value="number">Card number</option><option value="name">Name</option><option value="type">Type</option><option value="rarity">Rarity</option><option value="readiness">Readiness</option><option value="art">Artwork status</option></select><span id="studio-count"></span></div><div class="studio-gallery-actions"><button data-gallery-bulk="select-all">Select visible</button><button data-gallery-bulk="clear">Clear selection</button><button data-gallery-bulk="duplicate">Duplicate selected</button><button data-gallery-bulk="delete">Delete selected</button><select id="studio-bulk-texture" aria-label="Texture to apply">' + Object.keys(TEXTURES).map(function (k) { return '<option value="' + k + '"' + (galleryState.texture === k ? ' selected' : '') + '>' + TEXTURES[k].n + '</option>'; }).join("") + '</select><button data-gallery-bulk="texture">Apply texture</button></div>';
   }
 
   function showGallery() {
@@ -226,7 +226,7 @@
     if (!indexes.length) return setStatus("Select cards first", "error");
     if (action === "duplicate") { indexes.slice().sort(function (a, b) { return b - a; }).forEach(function (i) { S.cards.splice(i + 1, 0, clone(S.cards[i])); }); }
     if (action === "delete") { if (indexes.length >= S.cards.length) return setStatus("Keep at least one card", "error"); S.cards = S.cards.filter(function (c, i) { return indexes.indexOf(i) < 0; }); S.sel = Math.min(S.sel, S.cards.length - 1); }
-    if (action === "texture") { indexes.forEach(function (i) { S.cards[i].texture = "holo-rainbow"; }); }
+    if (action === "texture") { var tsel = q("#studio-bulk-texture"); var tkey = tsel ? tsel.value : galleryState.texture; galleryState.texture = tkey; indexes.forEach(function (i) { S.cards[i].texture = tkey === "none" ? "" : tkey; }); }
     galleryState.selected = {}; commit("Saving bulk card changes…"); renderAll(); showGallery();
   }
 
@@ -339,6 +339,7 @@
     var w = q(".wrap", stage), d = current();
     if (!w || !d) return;
     w.style.setProperty("--studio-zoom", d.zoom || 1);
+    w.classList.add("studio-art-zoom");
     var face = q(".face", w);
     if (face) {
       var oldTexture = face.querySelector(".studio-texture-layer");

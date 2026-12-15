@@ -225,7 +225,7 @@
   window.exportAssets = function (wrap) {
     wrap.classList.add("exporting");
 
-    var sheets = ["css/styles.css", "css/effects.css"].map(function (file) {
+    var sheets = ["css/styles.css", "css/effects.css", "css/editor.css", "css/studio.css"].map(function (file) {
       return fetch(file)
         .then(function (r) { return r.text(); })
         .then(function (css) {

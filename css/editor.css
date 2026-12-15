@@ -282,3 +282,5 @@ body.fs #stage .wrap { width: min(88vw, 62vh); }
 .high-contrast .chip { border-width: 2px; border-color: #fff; }
 .high-contrast .pn { background: #05020a !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .high-contrast .fxl { opacity: .45 !important; }
+
+.msg { font-size: 12px; opacity: .72; }
