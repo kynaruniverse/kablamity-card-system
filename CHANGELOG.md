@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — installable offline app
+
+- Added a web app manifest, app icons and a service worker so the studio can be installed on a phone and opened offline.
+- Added a Playwright smoke-test suite (`npm test`) and a package.json.
+
 ## 2026-12-16 — review workflow and import hardening
 
 - Added per-card art status (**Pending art**, **Draft**, **Approved**) and set decision (**Keep**, **Maybe**, **Cut**) fields with gallery filters.

@@ -8,6 +8,9 @@ The app uses static HTML, CSS, and JavaScript. It has no build step or package m
 
 ```text
 index.html              page markup
+manifest.webmanifest    installable-app manifest
+sw.js                   service worker (offline support)
+tests/smoke.cjs         Playwright smoke tests
 css/styles.css          card layout, type skins, and rarity treatment
 css/effects.css         card effect layers
 css/editor.css          editor controls, toolbar, and accessibility
@@ -31,6 +34,10 @@ python3 -m http.server 8000
 ```
 
 Open `http://localhost:8000`. Opening `index.html` directly can block PNG export. GitHub Pages works as-is; `.nojekyll` is included.
+
+## Tests
+
+`npm install` then `npm test` runs a Playwright smoke suite on a phone-sized screen: start-up without errors, 50-card roster, card navigation, tap-to-edit, editing and reload persistence, artwork upload (IndexedDB), rarity changes, PNG export, the service worker, offline opening, and no sideways scrolling.
 
 ## Storage and backups
 

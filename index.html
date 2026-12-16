@@ -11,6 +11,11 @@
     name="viewport"
     content="width=device-width, initial-scale=1, viewport-fit=cover"
   >
+  <meta name="theme-color" content="#0e0615">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kablamity">
   <link id="css" rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/effects.css">
   <link rel="stylesheet" href="css/editor.css">
@@ -61,5 +66,10 @@
   <div class="md" id="md" hidden></div>
 
   <script src="js/storage.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+    }
+  </script>
 </body>
 </html>

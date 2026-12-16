@@ -1,0 +1,73 @@
+/* Kablamity Card Studio service worker: works offline, always fetches fresh files when online. */
+var CACHE = "kbl-shell-v1";
+var SHELL = [
+  "./",
+  "assets/Anton.ttf",
+  "assets/SourceSans3.ttf",
+  "assets/backs/dark-test.svg",
+  "assets/backs/holographic.svg",
+  "assets/backs/prototype.svg",
+  "assets/backs/standard.svg",
+  "assets/frames/common-bronze.svg",
+  "assets/frames/epic-magenta.svg",
+  "assets/frames/legendary-holo.svg",
+  "assets/frames/rare-gold.svg",
+  "assets/frames/uncommon-silver.svg",
+  "assets/holo-texture.jpg",
+  "assets/icons/icon-192.png",
+  "assets/icons/icon-512.png",
+  "assets/img1.jpg",
+  "assets/img2.jpg",
+  "assets/print/bleed-guide.svg",
+  "assets/print/crop-marks.svg",
+  "assets/print/safe-area.svg",
+  "assets/textures/carbon-fiber.svg",
+  "assets/textures/ember-specks.svg",
+  "assets/textures/geometric-shards.svg",
+  "assets/textures/holo-rainbow.svg",
+  "assets/textures/liquid-chrome.svg",
+  "assets/textures/neon-grid.svg",
+  "assets/textures/scanlines.svg",
+  "css/editor.css",
+  "css/effects.css",
+  "css/studio.css",
+  "css/styles.css",
+  "index.html",
+  "js/app.js",
+  "js/editor.js",
+  "js/image-import.js",
+  "js/set1-data.js",
+  "js/storage.js",
+  "js/studio.js"
+];
+
+self.addEventListener("install", function (event) {
+  event.waitUntil(caches.open(CACHE).then(function (cache) { return cache.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+});
+
+self.addEventListener("activate", function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+/* Network first, cache fallback: edits to the app show up straight away, and it still opens offline. */
+self.addEventListener("fetch", function (event) {
+  var req = event.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  event.respondWith(
+    fetch(req).then(function (res) {
+      if (res && res.ok && res.type === "basic") {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(req).then(function (hit) {
+        return hit || (req.mode === "navigate" ? caches.match("index.html") : Response.error());
+      });
+    })
+  );
+});
