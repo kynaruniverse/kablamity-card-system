@@ -1,5 +1,5 @@
 /* Kablamity Card Studio service worker: works offline, always fetches fresh files when online. */
-var CACHE = "kbl-shell-v1";
+var CACHE = "kbl-shell-v2";
 var SHELL = [
   "./",
   "assets/Anton.ttf",
@@ -35,6 +35,7 @@ var SHELL = [
   "index.html",
   "js/app.js",
   "js/editor.js",
+  "js/export-assets.js",
   "js/image-import.js",
   "js/set1-data.js",
   "js/storage.js",

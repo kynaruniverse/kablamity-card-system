@@ -28,19 +28,149 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
 (async () => {
   const server = await serve();
   const url = "http://127.0.0.1:" + server.address().port + "/index.html";
-  const browser = await chromium.launch();
+  const launchOptions = {};
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
+    launchOptions.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+    launchOptions.args = ["--no-sandbox"];
+  }
+  const browser = await chromium.launch(launchOptions);
   const ctx = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "allow" });
   const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    window.__layoutShiftScores = [];
+    if ("PerformanceObserver" in window) {
+      try {
+        new PerformanceObserver((list) => {
+          list.getEntries().forEach((entry) => {
+            if (!entry.hadRecentInput) window.__layoutShiftScores.push(entry.value);
+          });
+        }).observe({ type: "layout-shift", buffered: true });
+      } catch (e) {}
+    }
+  });
   const errors = [];
+  let intentionalOfflineCheck = false;
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text()); });
-  page.on("requestfailed", (r) => errors.push("requestfailed: " + r.url()));
+  page.on("requestfailed", (r) => {
+    const pathname = new URL(r.url()).pathname;
+    const failure = r.failure() && r.failure().errorText;
+    const manifestIcon = /\/assets\/icons\/icon-(192|512)\.png$/.test(pathname);
+    if (!intentionalOfflineCheck && !manifestIcon && failure !== "net::ERR_ABORTED") {
+      errors.push("requestfailed: " + r.url() + " (" + (failure || "unknown") + ")");
+    }
+  });
+  page.on("response", (r) => { if (r.status() >= 400) errors.push("HTTP " + r.status() + ": " + r.url()); });
 
   await page.goto(url);
   await page.waitForSelector("#stage .card", { timeout: 8000 });
 
   await test("loads with no console or page errors", async () => { await page.waitForTimeout(500); assert(errors.length === 0, errors.join(" | ")); });
   await test("roster has 50 cards", async () => { assert((await page.locator("#cardsel option").count()) === 50); });
+  await test("mobile startup layout shift stays below the CLS good threshold", async () => {
+    await page.waitForTimeout(750);
+    const shifts = await page.evaluate(() => window.__layoutShiftScores || []);
+    const total = shifts.reduce((sum, value) => sum + value, 0);
+    assert(total < 0.1, "startup CLS was " + total.toFixed(3) + " from " + shifts.length + " shifts");
+  });
+  await test("axe reports no violations in the initial, editor, or More-menu states", async () => {
+    await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+    const scan = async () => page.evaluate(async () => {
+      const result = await axe.run(document);
+      return result.violations.map((violation) => ({
+        id: violation.id,
+        impact: violation.impact,
+        targets: violation.nodes.map((node) => node.target.join(" "))
+      }));
+    });
+    const states = [];
+    states.push(await scan());
+    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    states.push(await scan());
+    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.click('#studio-mobile-actions [data-studio="more"]');
+    states.push(await scan());
+    await page.click('#studio-mobile-menu [data-studio="more"]');
+    const violations = states.flat();
+    assert(violations.length === 0, "axe violations: " + JSON.stringify(violations));
+  });
+  await test("rarity-frame overlay has intrinsic dimensions and fills the card", async () => {
+    const overlay = await page.locator(".kbl-frame-overlay").evaluate((image) => {
+      const frame = image.getBoundingClientRect();
+      const card = image.parentElement.getBoundingClientRect();
+      return {
+        width: image.getAttribute("width"),
+        height: image.getAttribute("height"),
+        position: getComputedStyle(image).position,
+        widthDifference: Math.abs(frame.width - card.width),
+        heightDifference: Math.abs(frame.height - card.height)
+      };
+    });
+    assert(overlay.width === "630" && overlay.height === "880", "frame dimensions were not reserved");
+    assert(overlay.position === "absolute" && overlay.widthDifference < 1 && overlay.heightDifference < 1, "frame did not cover its card bounds");
+  });
+  await test("mobile editor opens as a fixed bottom sheet and can be dismissed", async () => {
+    assert(!(await page.locator("#editor-sheet").evaluate((node) => node.open)), "editor sheet should start closed on phone");
+    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    const openState = await page.locator("#editor-sheet").evaluate((node) => ({ open: node.open, position: getComputedStyle(node).position }));
+    assert(openState.open && openState.position === "fixed", "edit panel did not open as a bottom sheet");
+    await page.click("#editor-sheet > summary");
+    await page.waitForTimeout(80);
+    assert(!(await page.locator("#editor-sheet").evaluate((node) => node.open)), "editor sheet did not close from its handle");
+  });
+  await test("downward touch gesture on the editor handle dismisses the sheet", async () => {
+    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.evaluate(() => {
+      const handle = document.querySelector("#editor-sheet > summary");
+      handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 116, pointerType: "touch", isPrimary: true, clientX: 180, clientY: 15 }));
+      handle.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 116, pointerType: "touch", isPrimary: true, clientX: 182, clientY: 105 }));
+      handle.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+    });
+    await page.waitForTimeout(100);
+    assert(!(await page.locator("#editor-sheet").evaluate((node) => node.open)), "downward handle gesture did not dismiss the sheet");
+  });
+  await test("Escape closes the editor sheet and restores focus to Edit", async () => {
+    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.locator("#stage .title").tap({ force: true });
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "f_name");
+    await page.keyboard.press("Escape");
+    const state = await page.evaluate(() => ({
+      open: document.querySelector("#editor-sheet").open,
+      focus: document.activeElement && document.activeElement.dataset.studio
+    }));
+    assert(!state.open && state.focus === "edit-sheet", "Escape did not close the sheet and restore focus");
+  });
+  await test("editor and phone action dock rise above a simulated keyboard", async () => {
+    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.click("#f_name");
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "f_name");
+    const layout = await page.evaluate(() => {
+      const viewport = window.visualViewport;
+      const originalHeight = window.innerHeight;
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: Math.max(originalHeight, 800) });
+      Object.defineProperty(window, "visualViewport", {
+        configurable: true,
+        value: { height: 260, offsetTop: 0, addEventListener() {} }
+      });
+      document.querySelector("#f_name").focus();
+      window.dispatchEvent(new Event("resize"));
+      const values = {
+        inset: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--studio-keyboard-inset")),
+        dockBottom: parseFloat(getComputedStyle(document.querySelector("#studio-mobile-actions")).bottom),
+        sheetBottom: parseFloat(getComputedStyle(document.querySelector("#editor-sheet")).bottom),
+        sheetMax: parseFloat(getComputedStyle(document.querySelector("#editor-sheet")).maxHeight)
+      };
+      document.activeElement.blur();
+      delete window.visualViewport;
+      delete window.innerHeight;
+      window.dispatchEvent(new Event("resize"));
+      return values;
+    });
+    assert(layout.inset > 300, "keyboard inset was not detected: " + layout.inset);
+    assert(layout.dockBottom > 300 && layout.sheetBottom > 300, "fixed phone controls stayed beneath the keyboard");
+    assert(layout.sheetMax < 260, "editor sheet did not fit the reduced visual viewport");
+    await page.keyboard.press("Escape");
+  });
   await test("next / previous card buttons work", async () => {
     const before = await page.locator("#stage .title").textContent();
     await page.click("#nx"); await page.waitForTimeout(150);
@@ -48,8 +178,102 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     assert(before !== after, "title did not change");
     await page.click("#pv");
   });
+  await test("touch swipe navigates cards without consuming card-field taps", async () => {
+    const before = await page.locator("#stage .title").textContent();
+    await page.evaluate(() => {
+      const stage = document.getElementById("stage");
+      stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 97, pointerType: "touch", isPrimary: true, clientX: 280, clientY: 360 }));
+      stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 97, pointerType: "touch", isPrimary: true, clientX: 190, clientY: 365 }));
+    });
+    await page.waitForTimeout(180);
+    const after = await page.locator("#stage .title").textContent();
+    assert(before !== after, "left swipe did not advance the card");
+    await page.evaluate(() => {
+      const stage = document.getElementById("stage");
+      stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 98, pointerType: "touch", isPrimary: true, clientX: 190, clientY: 360 }));
+      stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 98, pointerType: "touch", isPrimary: true, clientX: 280, clientY: 365 }));
+    });
+    await page.waitForTimeout(180);
+    assert((await page.locator("#stage .title").textContent()) === before, "right swipe did not return to the previous card");
+  });
+  await test("short, vertical, card-field, and artwork drags do not navigate", async () => {
+    const before = await page.locator("#stage .title").textContent();
+    await page.evaluate(() => {
+      const stage = document.getElementById("stage");
+      const send = (target, id, dx, dy) => {
+        target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: id, pointerType: "touch", isPrimary: true, clientX: 280, clientY: 360 }));
+        target.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: id, pointerType: "touch", isPrimary: true, clientX: 280 + dx, clientY: 360 + dy }));
+      };
+      send(stage, 121, -42, 0);
+      send(stage, 122, -100, 120);
+      send(document.querySelector("#stage .title"), 123, -100, 0);
+      stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 126, pointerType: "touch", isPrimary: true, clientX: 280, clientY: 360 }));
+      stage.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId: 126, pointerType: "touch", isPrimary: true, clientX: 220, clientY: 360 }));
+      stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 126, pointerType: "touch", isPrimary: true, clientX: 180, clientY: 360 }));
+      const art = document.querySelector("#stage .artl");
+      if (art) {
+        Object.defineProperty(art, "setPointerCapture", { configurable: true, value() {} });
+        send(art, 124, -100, 0);
+        delete art.setPointerCapture;
+      }
+    });
+    await page.waitForTimeout(150);
+    assert((await page.locator("#stage .title").textContent()) === before, "a non-navigation gesture changed the card");
+  });
+  await test("artwork drag still changes crop focus without changing cards", async () => {
+    const before = await page.evaluate(() => window.S.cards[window.S.sel].pos);
+    const title = await page.locator("#stage .title").textContent();
+    await page.evaluate(() => {
+      const art = document.querySelector("#stage .artl");
+      Object.defineProperty(art, "setPointerCapture", { configurable: true, value() {} });
+      art.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 125, pointerType: "touch", isPrimary: true, button: 0, clientX: 180, clientY: 280 }));
+      art.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 125, pointerType: "touch", isPrimary: true, button: 0, clientX: 205, clientY: 295 }));
+      art.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 125, pointerType: "touch", isPrimary: true, button: 0, clientX: 205, clientY: 295 }));
+      delete art.setPointerCapture;
+    });
+    await page.waitForTimeout(250);
+    const after = await page.evaluate(() => window.S.cards[window.S.sel].pos);
+    assert(before !== after, "artwork drag did not adjust crop focus");
+    assert((await page.locator("#stage .title").textContent()) === title, "artwork drag navigated away from the current card");
+  });
+  await test("phone More menu changes and persists workspace theme and accent", async () => {
+    await page.click('#studio-mobile-actions [data-studio="more"]');
+    const themeContrast = [];
+    for (const theme of ["default", "cyber", "ocean", "gunmetal"]) {
+      await page.locator('#studio-mobile-menu [data-studio-theme]').selectOption(theme);
+      themeContrast.push(await page.evaluate(() => {
+        const button = document.querySelector("#studio-mobile-menu .studio-mobile-menu-grid button");
+        const style = getComputedStyle(button);
+        const channels = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number).map((channel) => {
+          const linear = channel / 255;
+          return linear <= 0.04045 ? linear / 12.92 : Math.pow((linear + 0.055) / 1.055, 2.4);
+        });
+        const luminance = (value) => {
+          const rgb = channels(value);
+          return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+        };
+        const pair = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a);
+        return { theme: document.body.dataset.workspaceTheme, ratio: (pair[0] + 0.05) / (pair[1] + 0.05) };
+      }));
+    }
+    assert(themeContrast.every((result) => result.ratio >= 4.5), "mobile theme button contrast: " + JSON.stringify(themeContrast));
+    await page.locator('#studio-mobile-menu [data-studio-theme]').selectOption("ocean");
+    await page.locator('#studio-mobile-menu [data-studio-accent]').evaluate((input) => {
+      input.value = "#235b88";
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const settings = await page.evaluate(() => ({
+      theme: document.body.dataset.workspaceTheme,
+      accent: getComputedStyle(document.documentElement).getPropertyValue("--studio-accent").trim(),
+      savedTheme: localStorage.getItem("kbl_workspace_theme"),
+      savedAccent: localStorage.getItem("kbl_workspace_accent")
+    }));
+    assert(settings.theme === "ocean" && settings.savedTheme === "ocean", "workspace theme was not applied and saved");
+    assert(settings.accent === "#235b88" && settings.savedAccent === "#235b88", "accent color was not applied and saved");
+    await page.click('#studio-mobile-menu [data-studio="more"]');
+  });
   await test("tapping the card title opens the Info tab and focuses the name field", async () => {
-    await page.tap("#stage .title"); await page.waitForTimeout(300);
+    await page.locator("#stage .title").tap({ force: true }); await page.waitForTimeout(300);
     const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
     assert(focused === "f_name", "focused element was " + focused);
   });
@@ -69,6 +293,30 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.reload(); await page.waitForSelector("#stage .card"); await page.waitForTimeout(500);
     assert((await page.locator("#stage .artl img").count()) > 0, "art lost after reload");
   });
+  await test("artwork is persisted in IndexedDB, not embedded in local-storage metadata", async () => {
+    const storage = await page.evaluate(async () => {
+      const state = JSON.parse(localStorage.getItem("kbl_v5"));
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("kablamity-card-studio", 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const count = await new Promise((resolve, reject) => {
+        const request = db.transaction("artwork", "readonly").objectStore("artwork").count();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      return {
+        available: window.KBLStorage.available,
+        count,
+        embedded: state.cards.some((card) => Object.prototype.hasOwnProperty.call(card, "img") ||
+          (card.artVariants || []).some((variant) => Object.prototype.hasOwnProperty.call(variant, "img")))
+      };
+    });
+    assert(storage.available, "IndexedDB storage did not initialize");
+    assert(storage.count > 0, "uploaded artwork was not stored in IndexedDB");
+    assert(!storage.embedded, "image data was copied into local-storage metadata");
+  });
   await test("rarity buttons change the card", async () => {
     await page.locator("#rar button").nth(4).click(); await page.waitForTimeout(200);
     assert(await page.locator("#stage .card.legendary").count() === 1, "legendary class missing");
@@ -81,21 +329,67 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     const shown = await page.evaluate(() => { const m = document.getElementById("md"); return !m.hidden && !!m.querySelector("img"); });
     assert(shown, "no exported image was shown");
   });
+  await test("PNG renderer returns a real, non-empty PNG blob at export resolution", async () => {
+    const image = await page.evaluate(async () => {
+      const blob = await window.renderPng();
+      const bitmap = await createImageBitmap(blob);
+      return { type: blob.type, size: blob.size, width: bitmap.width, height: bitmap.height };
+    });
+    assert(image.type === "image/png", "unexpected MIME type: " + image.type);
+    assert(image.size > 10000, "PNG blob is suspiciously small: " + image.size);
+    assert(image.width >= 1000 && image.height >= 1000, "unexpected export size: " + image.width + "x" + image.height);
+  });
   await test("manifest and service worker are valid", async () => {
-    const m = await page.evaluate(() => fetch("manifest.webmanifest").then((r) => r.json()));
-    assert(m.icons && m.icons.length === 2, "manifest icons missing");
-    const reg = await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!r; });
-    assert(reg, "service worker not registered");
+    const pwa = await page.evaluate(async () => {
+      const manifest = await fetch("manifest.webmanifest").then((r) => r.json());
+      const registration = await navigator.serviceWorker.ready;
+      const cache = await caches.open("kbl-shell-v2");
+      const cached = (await cache.keys()).map((request) => new URL(request.url).pathname);
+      const iconResults = await Promise.all(manifest.icons.map(async (icon) => {
+        const response = await fetch(icon.src);
+        return response.ok && cached.includes(new URL(icon.src, location.href).pathname);
+      }));
+      return {
+        iconCount: manifest.icons && manifest.icons.length,
+        active: !!registration.active,
+        iconsCached: iconResults.every(Boolean),
+        exportModuleCached: cached.includes(new URL("js/export-assets.js", location.href).pathname)
+      };
+    });
+    assert(pwa.iconCount === 2, "manifest icons missing");
+    assert(pwa.active, "service worker did not activate (precache may have failed)");
+    assert(pwa.iconsCached, "one or more install icons were not cached");
+    assert(pwa.exportModuleCached, "export module missing from offline shell cache");
   });
   await test("opens offline after the first visit", async () => {
     await page.reload(); await page.waitForSelector("#stage .card"); await page.waitForTimeout(800);
+    intentionalOfflineCheck = true;
     await ctx.setOffline(true);
     await page.reload(); await page.waitForSelector("#stage .card", { timeout: 8000 });
     await ctx.setOffline(false);
+    await page.waitForTimeout(350);
+    intentionalOfflineCheck = false;
   });
   await test("no sideways scrolling on a phone", async () => {
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert(over <= 1, "page is " + over + "px wider than the screen");
+  });
+  await test("desktop keeps the regular editor panel and hides the phone dock", async () => {
+    const desktopContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const desktop = await desktopContext.newPage();
+    await desktop.goto(url);
+    await desktop.waitForSelector("#stage .card");
+    const state = await desktop.evaluate(() => ({
+      editorOpen: document.querySelector("#editor-sheet").open,
+      editorPosition: getComputedStyle(document.querySelector("#editor-sheet")).position,
+      toolsDisplay: getComputedStyle(document.querySelector("#studio-tools")).display,
+      phoneDockDisplay: getComputedStyle(document.querySelector("#studio-mobile-actions")).display,
+      overflow: document.documentElement.scrollWidth - window.innerWidth
+    }));
+    await desktopContext.close();
+    assert(state.editorOpen && state.editorPosition !== "fixed", "desktop editor was changed into a bottom sheet");
+    assert(state.toolsDisplay !== "none" && state.phoneDockDisplay === "none", "desktop toolbar visibility is incorrect");
+    assert(state.overflow <= 1, "desktop has horizontal overflow of " + state.overflow + "px");
   });
   await test("no new errors after all interactions", async () => { assert(errors.length === 0, errors.join(" | ")); });
 

@@ -25,6 +25,7 @@
     texture: "holo-rainbow",
   };
   var theme = localStorage.getItem("kbl_workspace_theme") || "default";
+  var accentColor = localStorage.getItem("kbl_workspace_accent") || "#ff4fa8";
   var BACKUP_KEY = "kbl_last_backup";
   var gesture = null;
   var saveTimer = null;
@@ -148,6 +149,126 @@
     qa("[data-studio-theme]").forEach(function (x) {
       x.value = theme;
     });
+  }
+
+  function applyAccent(next) {
+    accentColor = /^#[0-9a-f]{6}$/i.test(next || "") ? next : "#ff4fa8";
+    root.style.setProperty("--studio-accent", accentColor);
+    localStorage.setItem("kbl_workspace_accent", accentColor);
+    qa("[data-studio-accent]").forEach(function (input) {
+      input.value = accentColor;
+    });
+  }
+
+  function setEditorSheet(open, restoreFocus) {
+    var sheet = q("#editor-sheet");
+    if (!sheet) return;
+    sheet.open = !!open;
+    var mobile = window.matchMedia("(max-width: 720px)").matches;
+    body.classList.toggle("mobile-editor-open", mobile && sheet.open);
+    var button = q('#studio-mobile-actions [data-studio="edit-sheet"]');
+    if (button) button.setAttribute("aria-expanded", String(mobile && sheet.open));
+    if (restoreFocus && button) button.focus({ preventScroll: true });
+  }
+
+  function syncMobileViewport() {
+    if (!window.matchMedia("(max-width: 720px)").matches) {
+      root.style.removeProperty("--studio-visible-height");
+      root.style.removeProperty("--studio-keyboard-inset");
+      return;
+    }
+    var viewport = window.visualViewport;
+    var visibleHeight = viewport ? viewport.height : window.innerHeight;
+    var active = document.activeElement;
+    var editing =
+      active &&
+      active.matches &&
+      active.matches(
+        'input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]),textarea,[contenteditable="true"]',
+      ) &&
+      active.closest("#editor-sheet");
+    var keyboardInset = 0;
+    if (viewport && editing) {
+      var hiddenHeight = window.innerHeight - (viewport.offsetTop + viewport.height);
+      if (hiddenHeight > 120) keyboardInset = hiddenHeight;
+    }
+    root.style.setProperty(
+      "--studio-visible-height",
+      Math.max(180, visibleHeight) + "px",
+    );
+    root.style.setProperty("--studio-keyboard-inset", keyboardInset + "px");
+  }
+
+  function installMobileViewport() {
+    syncMobileViewport();
+    window.addEventListener("resize", syncMobileViewport, { passive: true });
+    window.addEventListener("orientationchange", syncMobileViewport, {
+      passive: true,
+    });
+    document.addEventListener("focusin", syncMobileViewport, true);
+    document.addEventListener("focusout", function () {
+      window.requestAnimationFrame(syncMobileViewport);
+    }, true);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncMobileViewport, {
+        passive: true,
+      });
+      window.visualViewport.addEventListener("scroll", syncMobileViewport, {
+        passive: true,
+      });
+    }
+  }
+
+  function installSheetGestures(sheet) {
+    var handle = q(":scope > summary", sheet);
+    if (!handle || handle.dataset.dismissBound) return;
+    handle.dataset.dismissBound = "1";
+    var start = null;
+    var suppressClick = false;
+    handle.addEventListener("click", function (event) {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    });
+    handle.addEventListener("pointerdown", function (event) {
+      if (event.pointerType !== "touch" || !event.isPrimary) return;
+      start = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    }, { passive: true });
+    handle.addEventListener("pointerup", function (event) {
+      if (!start || event.pointerId !== start.id) return;
+      var dx = event.clientX - start.x;
+      var dy = event.clientY - start.y;
+      start = null;
+      if (dy < 64 || dy < Math.abs(dx) * 1.2) return;
+      suppressClick = true;
+      window.setTimeout(function () { suppressClick = false; }, 350);
+      event.preventDefault();
+      setEditorSheet(false);
+    });
+    handle.addEventListener("pointercancel", function () {
+      start = null;
+    }, { passive: true });
+  }
+
+  function installCardSwipe() {
+    if (!stage || stage.dataset.swipeBound) return;
+    stage.dataset.swipeBound = "1";
+    var start = null;
+    stage.addEventListener("pointerdown", function (event) {
+      if (event.pointerType !== "touch" || !event.isPrimary) return;
+      if (event.target.closest("button,input,select,textarea,a,.artl,[data-studio-field],[data-no-swipe]")) return;
+      start = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    }, { passive: true });
+    stage.addEventListener("pointerup", function (event) {
+      if (!start || event.pointerId !== start.id) return;
+      var dx = event.clientX - start.x;
+      var dy = event.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+      selectCard(S.sel + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    stage.addEventListener("pointercancel", function () { start = null; }, { passive: true });
   }
 
   function readiness(c) {
@@ -297,6 +418,7 @@
               .join("")}
           </select>
         </label>
+        <label class="studio-accent">Accent <input type="color" data-studio-accent value="${esc(accentColor)}"></label>
       </div>
       <div class="studio-backup-status" id="studio-backup-status">${esc(backupLabel())}</div>
       <div class="studio-status" data-studio-status data-state="saved">Saved locally</div>`;
@@ -305,7 +427,7 @@
     var mobile = document.createElement("nav");
     mobile.id = "studio-mobile-actions";
     mobile.innerHTML =
-      '<button data-studio="prev">Prev</button><button data-studio="next">Next</button><button data-studio="save">Save</button><button data-studio="more" aria-expanded="false">More</button>';
+      '<button data-studio="prev" aria-label="Prev card">Prev</button><button data-studio="next" aria-label="Next card">Next</button><button data-studio="edit-sheet" aria-label="Edit card fields" aria-controls="editor-sheet" aria-expanded="false">Edit</button><button data-studio="save">Save</button><button data-studio="more" aria-expanded="false">More</button>';
     panel.appendChild(mobile);
     var mobileMenu = document.createElement("div");
     mobileMenu.id = "studio-mobile-menu";
@@ -321,6 +443,10 @@
         <button data-studio="export-center">Export center</button><button data-studio="project-save">Save project</button>
         <button data-studio="project-open">Open project</button>
       </div>
+      <div class="studio-mobile-settings">
+        <label>Workspace <select data-studio-theme>${Object.keys(THEMES).map(function (k) { return '<option value="' + k + '">' + THEMES[k].n + '</option>'; }).join("")}</select></label>
+        <label>Accent <input type="color" data-studio-accent value="${esc(accentColor)}"></label>
+      </div>
       <input id="studio-project-file" type="file" accept=".json,.kblset.json,application/json" hidden>`;
     panel.appendChild(mobileMenu);
 
@@ -331,9 +457,29 @@
       if (e.target.files[0]) importProject(e.target.files[0]);
       e.target.value = "";
     });
-    tools.addEventListener("change", function (e) {
+    var settingsChange = function (e) {
       if (e.target.matches("[data-studio-theme]")) applyTheme(e.target.value);
-    });
+      if (e.target.matches("[data-studio-accent]")) applyAccent(e.target.value);
+    };
+    tools.addEventListener("change", settingsChange);
+    mobileMenu.addEventListener("change", settingsChange);
+    applyAccent(accentColor);
+    var editorSheet = q("#editor-sheet");
+    if (editorSheet) {
+      var mobileViewport = window.matchMedia("(max-width: 720px)").matches;
+      if (mobileViewport) setEditorSheet(false);
+      root.classList.remove("kbl-mobile-preinit");
+      editorSheet.addEventListener("toggle", function () { setEditorSheet(editorSheet.open); });
+      window.addEventListener("resize", function () {
+        var nextMobileViewport = window.matchMedia("(max-width: 720px)").matches;
+        if (nextMobileViewport === mobileViewport) return;
+        mobileViewport = nextMobileViewport;
+        setEditorSheet(!mobileViewport);
+      });
+      installSheetGestures(editorSheet);
+    }
+    installMobileViewport();
+    installCardSwipe();
   }
 
   function toolClick(e) {
@@ -364,6 +510,9 @@
         var more = q('#studio-mobile-actions [data-studio="more"]');
         if (more) more.setAttribute("aria-expanded", String(!menu.hidden));
       }
+    } else if (action === "edit-sheet") {
+      var sheet = q("#editor-sheet");
+      setEditorSheet(sheet ? !sheet.open : true);
     } else if (action === "duplicate") {
       var d = clone(current());
       S.cards.splice(S.sel + 1, 0, d);
@@ -1531,6 +1680,7 @@
 
   function startArtGesture(e) {
     if (e.button !== 0) return;
+    var target = e.currentTarget;
     gesture = {
       x: e.clientX,
       y: e.clientY,
@@ -1538,9 +1688,9 @@
         return parseFloat(v) || 50;
       }),
       moved: false,
-      target: e.currentTarget,
+      target: target,
     };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    target.setPointerCapture(e.pointerId);
     function move(ev) {
       if (!gesture) return;
       var dx = ev.clientX - gesture.x,
@@ -1561,11 +1711,11 @@
         commit("Saving artwork position…");
       }
       gesture = null;
-      e.currentTarget.removeEventListener("pointermove", move);
-      e.currentTarget.removeEventListener("pointerup", end);
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", end);
     }
-    e.currentTarget.addEventListener("pointermove", move);
-    e.currentTarget.addEventListener("pointerup", end);
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", end);
     e.preventDefault();
   }
 
@@ -1584,6 +1734,7 @@
     var el = e.target.closest("[data-studio-field]");
     if (!el) return;
     e.stopPropagation();
+    if (window.matchMedia("(max-width: 720px)").matches) setEditorSheet(true);
     var tabName = el.dataset.studioTab;
     var btn = q('[data-tab="' + tabName + '"]');
     if (btn) btn.click();
@@ -1937,6 +2088,13 @@
       } else if (cropClose) {
         e.preventDefault();
         cropClose.click();
+      } else if (
+        q("#editor-sheet") &&
+        q("#editor-sheet").open &&
+        window.matchMedia("(max-width: 720px)").matches
+      ) {
+        e.preventDefault();
+        setEditorSheet(false, true);
       } else if (!typing) closeModal();
       captureMode(false);
       return;

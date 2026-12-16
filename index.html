@@ -11,8 +11,14 @@
     name="viewport"
     content="width=device-width, initial-scale=1, viewport-fit=cover"
   >
+  <script>
+    if (window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
+      document.documentElement.classList.add("kbl-mobile-preinit");
+    }
+  </script>
   <meta name="theme-color" content="#0e0615">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kablamity">
@@ -22,7 +28,9 @@
   <link rel="stylesheet" href="css/studio.css">
 </head>
 <body>
-  <h1>Kablamity Card Studio</h1>
+  <header class="page-heading">
+    <h1>Kablamity Card Studio</h1>
+  </header>
 
   <main class="layout">
   <div id="dock">
@@ -40,7 +48,7 @@
 
   <section id="labbar" aria-label="Editor toolbar"></section>
 
-  <details class="edw" open>
+  <details class="edw" id="editor-sheet" open>
     <summary>Edit card</summary>
     <div class="ed" id="ed"></div>
   </details>

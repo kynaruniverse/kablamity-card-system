@@ -2,7 +2,7 @@
 
 Kablamity Card Studio is a browser-based artwork and card-design review tool for **Set 1: The Leonida Collection (KBL 001–050)**. It shows the supplied 50-card roster with its intended name, type, stats, abilities, and flavour text. Use it to assess artwork, frames, effects, textures, and crops. This repository is not a game runtime.
 
-The app uses static HTML, CSS, and JavaScript. It has no build step or package manager.
+The app uses static HTML, CSS, and JavaScript with no build step. Node/npm are used only for the Playwright test suite.
 
 ## Project structure
 
@@ -17,15 +17,16 @@ css/editor.css          editor controls, toolbar, and accessibility
 css/studio.css          gallery, themes, print preview, and mobile layout
 js/storage.js           startup, IndexedDB artwork storage, and module loader
 js/image-import.js      shared image validation and resizing
+js/export-assets.js     inlining fonts, textures, and images for card exports
 js/set1-data.js         the 50-card seed roster
 js/app.js               card state, rendering, and base export
-js/editor.js            editing, review fields, undo, and PNG export
+js/editor.js            editing, review fields, undo, and export controls
 js/studio.js            gallery, comparison, project, ZIP, and print tools
-assets/                 fonts, effects, textures, frames, backs, and print guides
-docs/                   research note and its comparison image
+assets/                 icons, fonts, effects, textures, frames, backs, and print guides
+docs/                   research, audit, implementation, and comparison files
 ```
 
-`index.html` loads `js/storage.js`. The storage module restores saved artwork, then loads the shared image importer, card data, renderer, editor, and Studio modules in order.
+`index.html` loads `js/storage.js`. The storage module restores saved artwork, then loads the shared image importer, card data, renderer, editor, export asset inliner, and Studio modules in order.
 
 ## Run locally
 
@@ -37,7 +38,7 @@ Open `http://localhost:8000`. Opening `index.html` directly can block PNG export
 
 ## Tests
 
-`npm install` then `npm test` runs a Playwright smoke suite on a phone-sized screen: start-up without errors, 50-card roster, card navigation, tap-to-edit, editing and reload persistence, artwork upload (IndexedDB), rarity changes, PNG export, the service worker, offline opening, and no sideways scrolling.
+Use Node.js 20 or newer. Run `npm ci`, then `npx playwright install chromium`, then `npm test`. The Playwright suite checks mobile layout stability and runs axe-core on the initial view, editor sheet, and More menu. It also covers card swipes and their exclusions, editor dismissal and keyboard positioning, tap-to-edit, crop dragging, persistent workspace themes and accent, IndexedDB artwork, PNG output, offline opening, and desktop layout. If Chromium is already installed system-wide, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` (for example `/usr/bin/chromium`) when running `npm test`. GitHub Actions runs the same tests on pushes and pull requests to `main`.
 
 ## Storage and backups
 
@@ -48,6 +49,8 @@ Use **Save project backup** or the Export Center to download a portable `.kblset
 ## Editor and artwork review
 
 The editor tabs are **Art**, **Look**, **Info**, **Stats**, **Text**, and **More**. Uploads use a shared validator and image resizer. Saved art variants keep their own crop settings and can be previewed side by side.
+
+On phone widths, swipe horizontally across the card to navigate. Short and mostly vertical swipes are ignored, and card fields and artwork remain available for tap-to-edit and crop dragging. The fixed action bar opens the editor bottom sheet; swipe down on its handle or press Escape to dismiss it. When a text field opens the virtual keyboard, the sheet and action bar move above it. Workspace themes and a custom accent color are available in the phone **More** menu.
 
 Each card has an art status: **Pending art**, **Draft**, or **Approved**. It also has a set decision: **Keep**, **Maybe**, or **Cut**. The gallery filters on these fields, and its comparison action shows exactly two selected cards side by side.
 
@@ -69,4 +72,4 @@ The sourced effects review and comparison image are in [`docs/card-effects-resea
 
 ## Scope
 
-This bundle does not include the Playwright tests, `package.json`, or GitHub Actions workflow mentioned in older notes. It has no game runtime or gameplay implementation. Fan-made and not affiliated with Rockstar Games.
+This repository includes the Playwright smoke tests and `package.json`; it has no game runtime or gameplay implementation. Fan-made and not affiliated with Rockstar Games.

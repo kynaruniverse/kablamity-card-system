@@ -2,8 +2,21 @@
 
 ## Unreleased — installable offline app
 
+- Fixed the mobile editor's first-paint layout shift, corrected its accessible name, and moved the page heading into the banner landmark.
+- Added intrinsic dimensions and overlay positioning for rarity-frame images without changing any frame artwork.
+- Added axe-core and CLS regression checks for the initial phone view, editor sheet, and More menu.
+- Added GitHub Actions CI for the Playwright suite and documented Node.js 20 as the supported test runtime.
 - Added a web app manifest, app icons and a service worker so the studio can be installed on a phone and opened offline.
 - Added a Playwright smoke-test suite (`npm test`) and a package.json.
+- Restored the missing 192px and 512px install icons referenced by the manifest and service-worker shell cache.
+- Extracted font, texture, and image inlining for PNG renders into `js/export-assets.js`, loaded as an explicit export dependency.
+- Added regression checks that artwork stays in IndexedDB and the renderer produces a decoded PNG blob at the expected scale.
+- Versioned the service-worker cache and updated test/setup documentation.
+- Added swipe card navigation and a dismissible phone editor sheet while retaining card-field tap-to-edit and artwork drag behavior.
+- Added downward swipe and Escape dismissal for the editor sheet, keyboard-aware positioning for the sheet and phone action dock, and focus restoration after Escape.
+- Fixed artwork drag cleanup so pointer-up retains its target; added a regression check for crop movement and swipe exclusions.
+- Added persisted workspace accent colors and exposed theme/accent choices in the phone More menu.
+- Expanded the Playwright suite to 24 checks covering mobile gestures and keyboard positioning, desktop layout, storage, PNG rendering, and offline-shell activation.
 
 ## 2026-12-16 — review workflow and import hardening
 

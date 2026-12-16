@@ -521,7 +521,7 @@ function renderCard() {
     r.s +
     '</span><span class="fm">Fan-made · Unofficial</span></div></div>' +
     "</div>" +
-    (frameSrc ? '<img class="kbl-frame-overlay" alt="" src="' + frameSrc + '">' : "") +
+    (frameSrc ? '<img class="kbl-frame-overlay" alt="" width="630" height="880" src="' + frameSrc + '">' : "") +
     "</div></div>";
 
   var tl = st.querySelector(".title");
