@@ -10,7 +10,7 @@ var AN = "Anton,Impact,sans-serif";
 var SK = {
   neon: {
     n: "Neon Dusk",
-    h: "Neon glow with scanlines over the art",
+    h: "Deep violet palette with neon pink and cyan accents",
     bg: "#0f0a24",
     ac: "#ff4fa8",
     ac2: "#4ff0ff",
@@ -189,16 +189,12 @@ var FX = {
   auto: { n: "Rarity default", d: "Use the finish assigned by Common, Rare, Epic, or Legendary" },
   prism: { n: "Prism foil", d: "Rainbow refraction with a moving specular highlight" },
   geometric: { n: "Geometric holo", d: "Angular holographic shards inspired by the Legendary finish" },
-  fracture: { n: "Fractured glass", d: "Broken-glass highlights that catch the pointer" },
   ember: { n: "Ember drift", d: "Warm floating sparks for battle-scarred or fiery cards" },
-  scan: { n: "Cyber scanlines", d: "Animated scanlines and a scanning beam" },
   chrome: { n: "Liquid chrome", d: "Glossy metallic flow that pools toward the pointer" },
   xray: { n: "X-ray lens", d: "Reveal a cool alternate lens around the pointer" },
   breakout: { n: "2.5D breakout", d: "Push the artwork layer forward for extra parallax depth" },
   busted: { n: "BUSTED strobe", d: "Red and blue police strobe for heat or defeat testing" },
   haze: { n: "Neon haze", d: "Soft colored atmosphere for nightlife and location cards" },
-  glitch: { n: "Signal glitch", d: "Offset digital interference for unstable or hacked cards" },
-  warning: { n: "Warning flash", d: "Amber alert framing for high-heat moments" },
   dust: { n: "Dust particles", d: "Subtle drifting particles for cinematic depth" }
 };
 

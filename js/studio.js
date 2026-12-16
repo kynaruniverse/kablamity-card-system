@@ -46,7 +46,6 @@
     none: { n: "No texture", file: "" },
     "holo-rainbow": { n: "Holo rainbow", file: "holo-rainbow.svg" },
     "geometric-shards": { n: "Geometric shards", file: "geometric-shards.svg" },
-    scanlines: { n: "Cyber scanlines", file: "scanlines.svg" },
     "liquid-chrome": { n: "Liquid chrome", file: "liquid-chrome.svg" },
     "carbon-fiber": { n: "Carbon fiber", file: "carbon-fiber.svg" },
     "neon-grid": { n: "Neon grid", file: "neon-grid.svg" },
@@ -314,7 +313,8 @@
     if (c.img == null) c.img = null;
     if (c.fit == null) c.fit = 0;
     if (c.pos == null) c.pos = "50% 35%";
-    if (c.effect == null) c.effect = "auto";
+    if (!FX[c.effect]) c.effect = "auto";
+    if (c.texture === "scanlines") c.texture = "";
     delete c.art;
     delete c.artwork;
     return c;

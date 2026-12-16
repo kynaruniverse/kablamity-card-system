@@ -447,15 +447,6 @@ button:focus-visible {
   text-shadow: 0 0 1cqw #000;
 }
 
-[data-skin=neon] .face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: repeating-linear-gradient(0deg, #0000 0 .7cqw, #0002 .7cqw 1cqw);
-}
-
 .hd {
   position: absolute;
   left: 0;

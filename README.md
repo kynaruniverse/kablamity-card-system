@@ -9,7 +9,7 @@ Static HTML, CSS and JavaScript. No build step, no package manager.
 ```text
 index.html           page markup
 css/styles.css       card layout, type skins, rarity frames
-css/effects.css      the 14 visual effects (data-fx layers)
+css/effects.css      the 10 visual effects (data-fx layers)
 css/editor.css       editor tabs, toolbar, card back, accessibility
 css/studio.css       Studio tools, gallery, themes, mobile layout
 js/app.js            card data, renderer, base export
@@ -34,7 +34,7 @@ Artwork, Frame & effects, Identity, Stats (stat-bearing cards), Ability, Advance
 
 ## Effects
 
-Rarity default, Prism foil, Geometric holo, Fractured glass, Ember drift, Cyber scanlines, Liquid chrome, X-ray lens, 2.5D breakout, BUSTED strobe, Neon haze, Signal glitch, Warning flash, Dust particles. Strength is set per card; looks can be saved as presets.
+Rarity default, Prism foil, Geometric holo, Ember drift, Liquid chrome, X-ray lens, 2.5D breakout, BUSTED strobe, Neon haze, Dust particles. Strength is set per card; looks can be saved as presets. Retired effect choices in saved cards and imported projects fall back to Rarity default; saved presets with retired effects are discarded.
 
 ## Studio tools
 

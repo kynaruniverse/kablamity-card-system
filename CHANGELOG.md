@@ -1,5 +1,12 @@
 # Changelog
 
+## Effect cleanup
+
+- Removed Fractured Glass, Cyber Scanlines, Warning Flash and Signal Glitch from the active effect catalog and renderer.
+- Removed the scanline texture option and the built-in scanline overlay from the Neon Dusk type skin. The unused SVG remains in the asset folder but is not selectable or rendered.
+- Migrates saved cards and imported projects using retired effects to Rarity default, clears saved scanline texture choices, and discards presets that reference retired effects.
+- Updated README and added official digital-TCG research plus a comparison sheet for the ten remaining effects.
+
 ## Set 1 integration
 
 - Replaced the old sample seed with the supplied 50-card Set 1 roster, titled **The Leonida Collection** (KBL 001–050), and introduced its data module before the renderer.

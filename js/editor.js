@@ -22,7 +22,18 @@
     { pin: true, ambient: true, saver: false, reduce: matchMedia("(prefers-reduced-motion: reduce)").matches, contrast: false },
     read("kbl_ui", {})
   );
-  var presets = read("kbl_effect_presets", []);
+  var migratedCards = false;
+  (S.cards || []).forEach(function (card) {
+    if (card.effect && !FX[card.effect]) { card.effect = "auto"; migratedCards = true; }
+    if (card.texture === "scanlines") { card.texture = ""; migratedCards = true; }
+  });
+  var savedPresets = read("kbl_effect_presets", []);
+  if (!Array.isArray(savedPresets)) {
+    savedPresets = [];
+    write("kbl_effect_presets", savedPresets);
+  }
+  var presets = savedPresets.filter(function (preset) { return preset && FX[preset.effect]; });
+  if (presets.length !== savedPresets.length) write("kbl_effect_presets", presets);
   var tab = "art";
   var viewMode = "front";
 
@@ -691,5 +702,6 @@
   /* ---------- Start ---------- */
 
   applyPrefs();
+  if (migratedCards) persist();
   renderAll();
 })();
