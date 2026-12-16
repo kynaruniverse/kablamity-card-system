@@ -1,24 +1,28 @@
 # Kablamity Card Studio
 
-An artwork and card-design review tool for **Set 1: The Leonida Collection (KBL 001–050)**. It presents the supplied 50-card roster in context so artwork can be assessed against each card's intended name, type, stats, Special and flavour text. Test crops, rarity treatments, visual effects and textures, then export images for external comparison. This repository is not a game runtime.
+Kablamity Card Studio is a browser-based artwork and card-design review tool for **Set 1: The Leonida Collection (KBL 001–050)**. It shows the supplied 50-card roster with its intended name, type, stats, abilities, and flavour text. Use it to assess artwork, frames, effects, textures, and crops. This repository is not a game runtime.
 
-Static HTML, CSS and JavaScript. No build step, no package manager.
+The app uses static HTML, CSS, and JavaScript. It has no build step or package manager.
 
-## Structure
+## Project structure
 
 ```text
-index.html           page markup
-css/styles.css       card layout, type skins, rarity frames
-css/effects.css      the 10 visual effects (data-fx layers)
-css/editor.css       editor tabs, toolbar, card back, accessibility
-css/studio.css       Studio tools, gallery, themes, mobile layout
-js/app.js            card data, renderer, base export
-js/editor.js         editor tabs, undo history, light loop, PNG asset inlining
-js/studio.js         gallery, textures, crop, ZIP/project/print export
-assets/              fonts, art, textures/, frames/, backs/, print/
+index.html              page markup
+css/styles.css          card layout, type skins, and rarity treatment
+css/effects.css         card effect layers
+css/editor.css          editor controls, toolbar, and accessibility
+css/studio.css          gallery, themes, print preview, and mobile layout
+js/storage.js           startup, IndexedDB artwork storage, and module loader
+js/image-import.js      shared image validation and resizing
+js/set1-data.js         the 50-card seed roster
+js/app.js               card state, rendering, and base export
+js/editor.js            editing, review fields, undo, and PNG export
+js/studio.js            gallery, comparison, project, ZIP, and print tools
+assets/                 fonts, effects, textures, frames, backs, and print guides
+docs/                   research note and its comparison image
 ```
 
-Load order matters: `set1-data.js`, `app.js`, `editor.js`, then `studio.js`. Each layer wraps `renderCard`, `buildEditor` and `save` from the one before. The canonical seed contains 8 Characters, 10 Vehicles, 10 Weapons & Gear, 8 Contacts, 8 Locations and 6 Events.
+`index.html` loads `js/storage.js`. The storage module restores saved artwork, then loads the shared image importer, card data, renderer, editor, and Studio modules in order.
 
 ## Run locally
 
@@ -26,22 +30,36 @@ Load order matters: `set1-data.js`, `app.js`, `editor.js`, then `studio.js`. Eac
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000`. Opening `index.html` as a file can block PNG export. GitHub Pages works as is (`.nojekyll` included).
+Open `http://localhost:8000`. Opening `index.html` directly can block PNG export. GitHub Pages works as-is; `.nojekyll` is included.
 
-## Editor tabs
+## Storage and backups
 
-Artwork, Frame & effects, Identity, Stats (stat-bearing cards), Ability, Advanced. Cards save to browser localStorage (`kbl_v5`); first launch starts from the new 50-card Set 1 seed rather than reusing the previous sample set. Undo/redo keeps the last 40 states. Flavour text is shown on the card face, below the Special text, and remains available in the inspection view.
+Card metadata stays in local storage under `kbl_v5`. Artwork and saved art variants are stored in IndexedDB. This avoids placing large base64 images in the small local-storage quota. The Studio reports save errors and does not mark a failed save as complete.
 
-## Effects
+Use **Save project backup** or the Export Center to download a portable `.kblset.json` project file. The Studio shows the last successful backup time. Reset asks before removing the project and exports a backup first when the backup tool is available.
 
-Rarity default, Prism foil, Geometric holo, Ember drift, Liquid chrome, X-ray lens, 2.5D breakout, BUSTED strobe, Neon haze, Dust particles. Strength is set per card; looks can be saved as presets. Retired effect choices in saved cards and imported projects fall back to Rarity default; saved presets with retired effects are discarded.
+## Editor and artwork review
+
+The editor tabs are **Art**, **Look**, **Info**, **Stats**, **Text**, and **More**. Uploads use a shared validator and image resizer. Saved art variants keep their own crop settings and can be previewed side by side.
+
+Each card has an art status: **Pending art**, **Draft**, or **Approved**. It also has a set decision: **Keep**, **Maybe**, or **Cut**. The gallery filters on these fields, and its comparison action shows exactly two selected cards side by side.
+
+Frame choice is independent of rarity. Select automatic rarity framing, a specific supplied frame, or no frame overlay in the Look tab. The back preview can use the built-in Studio back or any of the four supplied back SVGs. The print-sheet preview offers A4 or US Letter, 2/3/4 columns, and optional bleed, crop-mark, or safe-area guides.
 
 ## Studio tools
 
-Set gallery (search, filter by semantic card type and artwork present/missing, sort, select, bulk duplicate/delete/texture, drag to reorder), set readiness based on actual image presence and card content, texture library, crop & focus (position and zoom), capture mode, studio light, effect comparison, export center (current PNG, set ZIP, `.kblset.json` project file, print sheet), four workspace themes. The semantic card types are Character, Vehicle, Weapons & Gear, Contact, Location and Event; older project keys `npc` and `weapon` are normalized on import.
+The gallery supports search, semantic type and rarity filters, artwork and review filters, sorting, selection, bulk duplicate/delete/texture actions, and drag-to-reorder. Other tools include set readiness, a texture library, crop and focus controls, capture mode, studio lighting, effect comparison, PNG and ZIP exports, portable project files, and print sheets.
 
-## Not in this bundle
+The semantic card types are Character, Vehicle, Weapons & Gear, Contact, Location, and Event. Older project keys `npc` and `weapon` are normalized on import.
 
-The Playwright tests, `package.json` and GitHub Actions workflow mentioned in older notes are not part of this zip. There is no game runtime; the game rules are separate from this tool.
+## Set data notes
 
-Fan-made, not affiliated with Rockstar Games.
+The supplied seed data remains unchanged for balance. All 50 cards use the automatic rarity effect. The six Events are Common. Legendary limits are six, matching Commons. Special timing uses the two supplied choices, **When played** and **Ongoing**. These are recorded observations, not balance recommendations.
+
+## Related research
+
+The sourced effects review and comparison image are in [`docs/card-effects-research.md`](docs/card-effects-research.md).
+
+## Scope
+
+This bundle does not include the Playwright tests, `package.json`, or GitHub Actions workflow mentioned in older notes. It has no game runtime or gameplay implementation. Fan-made and not affiliated with Rockstar Games.

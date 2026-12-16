@@ -21,9 +21,23 @@
   var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   var storedPrefs = read("kbl_ui", {});
   var prefs = Object.assign(
-    { pin: true, ambient: true, saver: false, reduceMode: "system", exportScale: 3, contrast: false },
+    { pin: true, ambient: true, saver: false, reduceMode: "system", exportScale: 3, contrast: false, backStyle: "custom" },
     storedPrefs
   );
+  var BACK_OPTIONS = {
+    custom: "Studio back",
+    standard: "Standard",
+    holographic: "Holographic",
+    prototype: "Prototype",
+    "dark-test": "Dark test"
+  };
+  var BACK_ASSETS = {
+    standard: "assets/backs/standard.svg",
+    holographic: "assets/backs/holographic.svg",
+    prototype: "assets/backs/prototype.svg",
+    "dark-test": "assets/backs/dark-test.svg"
+  };
+  if (!Object.prototype.hasOwnProperty.call(BACK_OPTIONS, prefs.backStyle)) prefs.backStyle = "custom";
 
   if (["system", "on", "off"].indexOf(prefs.reduceMode) === -1) {
     prefs.reduceMode = typeof storedPrefs.reduce === "boolean"
@@ -41,7 +55,10 @@
 
   var migratedCards = false;
   (S.cards || []).forEach(function (card) {
-    if (card.effect && !FX[card.effect]) { card.effect = "auto"; migratedCards = true; }
+    if (card.effect && !Object.prototype.hasOwnProperty.call(FX, card.effect)) { card.effect = "auto"; migratedCards = true; }
+    if (!Object.prototype.hasOwnProperty.call(FRAME_OPTIONS, card.frame)) { card.frame = "auto"; migratedCards = true; }
+    if (!Object.prototype.hasOwnProperty.call(TY, card.type)) { card.type = "character"; migratedCards = true; }
+    if (!Object.prototype.hasOwnProperty.call(R, card.rar)) { card.rar = "common"; migratedCards = true; }
     if (card.texture === "scanlines") { card.texture = ""; migratedCards = true; }
   });
   var savedPresets = read("kbl_effect_presets", []);
@@ -105,13 +122,75 @@
   var warned = false;
 
   function persist() {
+    syncActiveVariant(cc());
+    if (window.KBLStorage) {
+      window.KBLStorage.save(S).then(function () {
+        if (warned) { warned = false; msg(""); }
+        if (window.kblStorageStatus) window.kblStorageStatus("Saved locally", "saved");
+      }).catch(function (e) {
+        warned = true;
+        var message = e && e.message ? e.message : "Could not save the latest changes. Export a project backup.";
+        msg(message);
+        if (window.kblStorageStatus) window.kblStorageStatus(message, "error");
+      });
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
       if (warned) { warned = false; msg(""); }
     } catch (e) {
       warned = true;
-      msg("Storage is full, so the latest changes are not saved. Remove art from some cards.");
+      msg("Storage is full, so the latest changes are not saved. Export a project backup.");
     }
+  }
+
+  function syncActiveVariant(card) {
+    if (!card || !card.activeVariant || !Array.isArray(card.artVariants)) return;
+    var active = card.artVariants.find(function (variant) { return variant._artId === card.activeVariant; });
+    if (!active) return;
+    active.img = card.img || null;
+    active.fit = card.fit || 0;
+    active.pos = card.pos || "50% 35%";
+    active.zoom = card.zoom || 1;
+  }
+
+  function saveArtVariant() {
+    var card = cc();
+    if (!card.img) { msg("Upload artwork before saving a variant."); return; }
+    if (!Array.isArray(card.artVariants)) card.artVariants = [];
+    syncActiveVariant(card);
+    var id = "artv-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    var variant = { _artId: id, name: "Art variant " + (card.artVariants.length + 1), img: card.img, fit: card.fit || 0, pos: card.pos || "50% 35%", zoom: card.zoom || 1 };
+    card.artVariants.push(variant);
+    card.activeVariant = id;
+    save(); renderCard(); renderPanel(); msg("Art variant saved.");
+  }
+
+  function useArtVariant() {
+    var card = cc();
+    var select = q("#f_variant_pick");
+    var chosen = select && select.value;
+    var variant = (card.artVariants || []).filter(function (item) { return item._artId === chosen; })[0];
+    if (!variant) return;
+    syncActiveVariant(card);
+    card.img = variant.img;
+    card.fit = variant.fit || 0;
+    card.pos = variant.pos || "50% 35%";
+    card.zoom = variant.zoom || 1;
+    card.activeVariant = variant._artId;
+    save(); renderAll(); msg("Art variant applied.");
+  }
+
+  function deleteArtVariant() {
+    var card = cc();
+    var select = q("#f_variant_pick");
+    var chosen = select && select.value;
+    var index = (card.artVariants || []).findIndex(function (item) { return item._artId === chosen; });
+    if (index < 0) return;
+    if (!confirm("Delete this saved art variant?")) return;
+    if (card.activeVariant === chosen) card.activeVariant = "";
+    card.artVariants.splice(index, 1);
+    save(); renderCard(); renderPanel(); msg("Art variant deleted.");
   }
 
   function pushHistory() {
@@ -165,7 +244,10 @@
     w.style.setProperty("--fi", ((d.intensity == null ? 75 : +d.intensity) / 100).toFixed(2));
     if (viewMode === "back") {
       var c = w.querySelector(".card");
-      if (c) c.innerHTML = BACK;
+      var selectedBack = Object.prototype.hasOwnProperty.call(BACK_ASSETS, prefs.backStyle) ? BACK_ASSETS[prefs.backStyle] : "";
+      if (c) c.innerHTML = selectedBack
+        ? '<div class="face back"><img class="kbl-card-back-art" alt="' + esc(BACK_OPTIONS[prefs.backStyle]) + ' card back" src="' + selectedBack + '"></div>'
+        : BACK;
     }
     kick();
   };
@@ -286,33 +368,16 @@
   /* ---------- Image import ---------- */
 
   window.loadImg = function (file) {
-    var maxBytes = 20 * 1024 * 1024, maxPixels = 40000000;
-    if (!file || !/^image\//.test(file.type)) { msg("Choose a supported image file"); return; }
-    if (file.size > maxBytes) { msg("Image is too large (maximum 20 MB)"); return; }
-    var fr = new FileReader();
-    fr.onerror = function () { msg("Couldn't read that file"); };
-    fr.onload = function () {
-      var im = new Image();
-      im.onerror = function () { msg("That file isn't a readable image"); };
-      im.onload = function () {
-        if (!im.naturalWidth || !im.naturalHeight) { msg("That file isn't a readable image"); return; }
-        if (im.naturalWidth * im.naturalHeight > maxPixels) { msg("Image dimensions are too large to import safely"); return; }
-        try {
-          var scale = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight));
-          var c = document.createElement("canvas");
-          c.width = Math.round(im.naturalWidth * scale); c.height = Math.round(im.naturalHeight * scale);
-          var context = c.getContext("2d");
-          if (!context) throw new Error("Canvas unavailable");
-          context.drawImage(im, 0, 0, c.width, c.height);
-          var data = c.toDataURL("image/jpeg", 0.82);
-          var d = cc();
-          d.img = data; d.fit = im.naturalWidth / im.naturalHeight > 0.9 ? 1 : 0;
-          save(); renderCard(); renderPanel(); msg("Art added");
-        } catch (err) { msg("Couldn't process that image"); }
-      };
-      im.src = fr.result;
-    };
-    try { fr.readAsDataURL(file); } catch (err) { msg("Couldn't read that file"); }
+    var target = cc();
+    if (!window.KBLImageImport) { msg("Image import is unavailable; reload the Studio and try again."); return; }
+    window.KBLImageImport.process(file).then(function (data) {
+      target.img = data.data;
+      target.fit = data.fit;
+      target.activeVariant = "";
+      save(); renderCard(); renderPanel(); msg("Art added");
+    }).catch(function (err) {
+      msg(err && err.message ? err.message : "Could not process that image.");
+    });
   };
 
   st.addEventListener("dragover", function (e) { e.preventDefault(); });
@@ -449,13 +514,24 @@
         if (!d.fit) h += slider("f_px", "Move art left and right", x);
         h += '<button type="button" id="b_rm" class="danger">Remove image</button>';
       }
+      var variants = Array.isArray(d.artVariants) ? d.artVariants : [];
+      h += '<div class="sec">Saved art variants (' + variants.length + ')</div>';
+      h += '<div class="g2"><select id="f_variant_pick" aria-label="Saved art variant"><option value="">Choose a saved variant</option>' + variants.map(function (variant) {
+        return '<option value="' + esc(variant._artId) + '"' + (d.activeVariant === variant._artId ? ' selected' : '') + '>' + esc(variant.name || "Untitled variant") + '</option>';
+      }).join("") + '</select><button type="button" id="b_variant_use"' + (variants.length ? "" : " disabled") + '>Use variant</button></div>';
+      h += '<div class="g3"><button type="button" id="b_variant_save"' + (d.img ? "" : " disabled") + '>Save current as variant</button>' +
+        '<button type="button" id="b_variant_delete"' + (variants.length ? "" : " disabled") + '>Delete selected</button>' +
+        '<button type="button" id="b_variant_compare"' + (variants.length >= 2 ? "" : " disabled") + '>Compare variants</button></div>';
       return h;
     },
 
     look: function (d) {
       var cur = d.effect || "auto";
       var inten = d.intensity == null ? 75 : +d.intensity;
-      var h = '<div class="chips" id="chips">' + Object.keys(FX).map(function (k) {
+      var h = field("Frame (independent of rarity)", '<select id="f_frame">' + Object.keys(FRAME_OPTIONS).map(function (key) {
+        return '<option value="' + key + '"' + ((d.frame || "auto") === key ? " selected" : "") + '>' + esc(FRAME_OPTIONS[key]) + '</option>';
+      }).join("") + '</select>', "wide");
+      h += '<div class="chips" id="chips">' + Object.keys(FX).map(function (k) {
         return '<button type="button" class="chip" data-fx="' + k + '" aria-pressed="' + (k === cur) + '"><i></i><span>' + esc(FX[k].n) + "</span></button>";
       }).join("") + "</div>";
       h += '<p class="hint" id="fxd">' + esc(FX[cur].d) + "</p>";
@@ -516,6 +592,10 @@
         '<div class="sec">Preview</div><div class="g3"><button type="button" id="b_cmp" style="--b:#888">Before and after</button>' +
         '<button type="button" id="b_back" style="--b:#888">' + (viewMode === "back" ? "Show front" : "Show back") + "</button>" +
         '<button type="button" id="b_full" style="--b:#888">Fullscreen</button></div>' +
+        '<div class="sec">Art review</div><div class="g2">' +
+        field("Art status", '<select id="f_artStatus"><option value="pending"' + ((d.artStatus || "pending") === "pending" ? " selected" : "") + '>Pending art</option><option value="draft"' + (d.artStatus === "draft" ? " selected" : "") + '>Draft</option><option value="approved"' + (d.artStatus === "approved" ? " selected" : "") + '>Approved</option></select>') +
+        field("Set decision", '<select id="f_decision"><option value="keep"' + ((d.decision || "maybe") === "keep" ? " selected" : "") + '>Keep</option><option value="maybe"' + ((d.decision || "maybe") === "maybe" ? " selected" : "") + '>Maybe</option><option value="cut"' + (d.decision === "cut" ? " selected" : "") + '>Cut</option></select>') +
+        '</div>' +
         '<div class="sec">Apply one effect to every card of a rarity</div><div class="g3 apply">' +
         '<select id="ba_r" aria-label="Rarity">' + opts(Object.keys(R), "common", function (x) { return R[x].n; }) + "</select>" +
         '<select id="ba_e" aria-label="Effect">' + opts(Object.keys(FX), d.effect || "auto", function (x) { return FX[x].n; }) + "</select>" +
@@ -534,6 +614,9 @@
           '<option value="2"' + (prefs.exportScale === 2 ? " selected" : "") + '>2× — lower memory</option>' +
           '<option value="3"' + (prefs.exportScale === 3 ? " selected" : "") + '>3× — higher detail</option>' +
           '</select>') +
+        field("Card back preview", '<select id="p_backStyle">' + Object.keys(BACK_OPTIONS).map(function (key) {
+          return '<option value="' + key + '"' + (prefs.backStyle === key ? " selected" : "") + '>' + esc(BACK_OPTIONS[key]) + '</option>';
+        }).join("") + '</select>') +
         check("p_contrast", "High contrast", prefs.contrast) +
         '<div class="sec">Checklist</div><div class="rds">' + rd + "</div>" +
         '<button type="button" id="b_rst" class="danger">Reset everything</button>'
@@ -631,7 +714,16 @@
       applyPrefs();
       return;
     }
+    if (e.target.id === "p_backStyle") {
+      prefs.backStyle = BACK_OPTIONS[e.target.value] ? e.target.value : "custom";
+      applyPrefs();
+      renderCard();
+      return;
+    }
     if (e.target.id === "f_img" && e.target.files[0]) { loadImg(e.target.files[0]); e.target.value = ""; }
+    if (e.target.id === "f_frame") { cc().frame = FRAME_OPTIONS[e.target.value] ? e.target.value : "auto"; commit(); }
+    if (e.target.id === "f_artStatus") { cc().artStatus = ["pending", "draft", "approved"].indexOf(e.target.value) >= 0 ? e.target.value : "pending"; commit(); }
+    if (e.target.id === "f_decision") { cc().decision = ["keep", "maybe", "cut"].indexOf(e.target.value) >= 0 ? e.target.value : "maybe"; commit(); }
     if (e.target.id === "f_framefx") { cc().frameEffect = e.target.value; commit(); }
     if (e.target.id === "f_afterburn") { cc().afterburnMode = e.target.value; commit(); }
   });
@@ -684,6 +776,10 @@
 
     switch (b.id) {
       case "b_rm": d.img = null; d.fit = 0; save(); renderCard(); renderPanel(); break;
+      case "b_variant_save": saveArtVariant(); break;
+      case "b_variant_use": useArtVariant(); break;
+      case "b_variant_delete": deleteArtVariant(); break;
+      case "b_variant_compare": compareArtVariants(); break;
       case "b_prs":
         var name = FX[d.effect || "auto"].n + " " + (d.intensity == null ? 75 : d.intensity) + "%";
         presets.push({ name: name, effect: d.effect || "auto", intensity: d.intensity == null ? 75 : +d.intensity });
@@ -722,15 +818,36 @@
         msg("Applied " + FX[fx].n + " to " + n + " " + R[rar].n + " card" + (n === 1 ? "" : "s") + ". Tap Undo to revert.");
         break;
       case "b_rst":
-        if (confirm("Reset all cards and settings to the defaults? This cannot be undone.")) {
+        if (!confirm("Reset all cards and settings to defaults? A full project backup will be exported first. Continue?")) break;
+        if (typeof window.kblExportProject === "function") {
+          if (!window.kblExportProject()) { msg("Backup export failed; reset cancelled."); break; }
+        } else if (!confirm("The backup tool is unavailable. Reset without a project backup?")) {
+          break;
+        }
+        setTimeout(function () {
           try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
           location.reload();
-        }
+        }, 500);
         break;
     }
   });
 
   /* ---------- Before and after, fullscreen ---------- */
+
+  function compareArtVariants() {
+    var card = cc();
+    var variants = (card.artVariants || []).filter(function (variant) {
+      return variant && typeof variant.img === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(variant.img) && variant.img.length <= 28 * 1024 * 1024;
+    });
+    if (variants.length < 2) { msg("Save at least two image variants to compare them."); return; }
+    var modal = document.getElementById("md");
+    modal.innerHTML = '<div class="mb variant-compare"><button class="studio-close" data-close>Close</button><h3>Art variant comparison</h3><div class="variant-compare-grid">' + variants.map(function (variant, index) {
+      return '<figure><figcaption>' + esc(variant.name || ("Variant " + (index + 1))) + (variant._artId === card.activeVariant ? ' · Active' : '') + '</figcaption><img alt="' + esc(variant.name || ("Art variant " + (index + 1))) + '" src="' + esc(variant.img) + '" style="object-fit:' + (variant.fit ? "contain" : "cover") + '"></figure>';
+    }).join("") + '</div></div>';
+    modal.hidden = false;
+    var close = q("[data-close]", modal);
+    if (close) close.addEventListener("click", function () { modal.hidden = true; modal.innerHTML = ""; });
+  }
 
   function compare() {
     flush();

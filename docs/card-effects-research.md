@@ -12,7 +12,7 @@ Digital TCG effects work best when they support the card art, keep text readable
 | Pokémon TCG Pocket | Pokémon describes digital-only parallax and immersive cards that add depth or let viewers explore the illustration. It also presents card flair separately from collection presentation and sleeves. [4] [5] | Use digital motion to reveal the artwork rather than cover it with a pattern. |
 | Shadowverse: Worlds Beyond | Cygames distinguishes premium from fully animated cards, with the latter using more elaborate motion, ornate frames, and play effects. [6] | Set a clear intensity tier and reserve the busiest presentation for special cards. |
 
-![Same Rare vehicle card shown with each of Kablamity’s ten remaining effects](/home/ubuntu/work/kablamity/effects-review-clean.png)
+![Same Rare vehicle card shown with each of Kablamity’s ten remaining effects](effects-review-clean.png)
 
 ## Replacement concepts for Kablamity
 

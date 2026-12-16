@@ -185,6 +185,24 @@ var R = {
   }
 };
 
+var FRAME_OPTIONS = {
+  auto: "Follow rarity",
+  none: "No frame overlay",
+  common: "Common · Bronze",
+  uncommon: "Uncommon · Silver",
+  rare: "Rare · Gold",
+  epic: "Epic · Magenta",
+  legendary: "Legendary · Holo"
+};
+var FRAME_FILES = {
+  common: "assets/frames/common-bronze.svg",
+  uncommon: "assets/frames/uncommon-silver.svg",
+  rare: "assets/frames/rare-gold.svg",
+  epic: "assets/frames/epic-magenta.svg",
+  legendary: "assets/frames/legendary-holo.svg"
+};
+var FRAME_NONE = { r1: "#30283a", r2: "#625a69", rw: "0cqw", hl: "transparent", f: 0, pop: 0, s: "", d: "No frame overlay" };
+
 var FX = {
   auto: { n: "Rarity default", d: "Use the finish assigned by Common, Rare, Epic, or Legendary" },
   prism: { n: "Prism foil", d: "Rainbow refraction with a moving specular highlight" },
@@ -229,6 +247,7 @@ function C(type, name, cost, sub, variant, heat, st, spk, spn, spt, fl, no, rar,
     fl: fl,
     no: no,
     rar: rar,
+    frame: "auto",
     effect: "auto",
     limit: 6,
     tags: "",
@@ -270,24 +289,28 @@ window.revokeExportPreviewUrl = function () {
 
 
 try {
-  var j = localStorage.getItem(STORAGE_KEY);
-  if (j) {
-    var o = JSON.parse(j);
-    if (o && o.cards && o.cards.length) S = o;
+  if (window.KBLStorage && window.KBLStorage.initialState) {
+    S = window.KBLStorage.initialState;
+  } else {
+    var j = localStorage.getItem(STORAGE_KEY);
+    if (j) {
+      var o = JSON.parse(j);
+      if (o && o.cards && o.cards.length) S = o;
+    }
   }
 } catch (e) {}
 
 function save() {
+  if (window.KBLStorage) {
+    window.KBLStorage.save(S).catch(function (e) {
+      if (window.kblStorageStatus) window.kblStorageStatus(e.message || "Could not save project.", "error");
+    });
+    return;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
   } catch (e) {
-    try {
-      var c = JSON.parse(JSON.stringify(S));
-      c.cards.forEach(function (x) {
-        x.img = null;
-      });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
-    } catch (e2) {}
+    if (window.kblStorageStatus) window.kblStorageStatus("Could not save project data. Export a project backup.", "error");
   }
 }
 
@@ -365,12 +388,16 @@ var st = document.getElementById("stage");
 
 function renderCard() {
   var d = cc();
-  var ty = TY[d.type];
+  var ty = Object.prototype.hasOwnProperty.call(TY, d.type) ? TY[d.type] : TY.character;
   var k = SK[ty.k];
-  var r = R[d.rar];
-  var n = parseFloat((d.pos || "50% 35%").split(" ")[1]) || 35;
+  var rarKey = Object.prototype.hasOwnProperty.call(R, d.rar) ? d.rar : "common";
+  var frameKey = Object.prototype.hasOwnProperty.call(FRAME_OPTIONS, d.frame) ? d.frame : "auto";
+  var r = frameKey === "auto" ? R[rarKey] : frameKey === "none" ? FRAME_NONE : R[frameKey];
+  var frameSrc = frameKey === "auto" ? FRAME_FILES[rarKey] : FRAME_FILES[frameKey];
+  var pos = typeof d.pos === "string" && /^\d{1,3}%\s+\d{1,3}%$/.test(d.pos) && d.pos.split(/\s+/).every(function (part) { return parseInt(part, 10) <= 100; }) ? d.pos : "50% 35%";
+  var n = parseFloat(pos.split(" ")[1]) || 35;
 
-  var art = d.img
+  var art = typeof d.img === "string" && d.img.length <= 28 * 1024 * 1024 && /^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(d.img)
     ? d.fit
       ? '<img class="bgi" alt="" src="' + d.img + '"><img class="fgi" alt="" src="' + d.img + '">'
       : '<img class="cvr" alt="" src="' + d.img + '">'
@@ -379,7 +406,7 @@ function renderCard() {
   var cr = crew(d.type);
   var loc = d.type === "location";
   var ev = d.type === "event";
-  var fx = d.effect || "auto";
+  var fx = Object.prototype.hasOwnProperty.call(FX, d.effect) ? d.effect : "auto";
 
 
   var mx = cr
@@ -408,7 +435,7 @@ function renderCard() {
         .join("")
     : "";
 
-  var gl = d.img
+  var gl = typeof d.img === "string" && d.img.length <= 28 * 1024 * 1024 && /^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(d.img)
     ? ""
     : '<div class="gl' + (r.pop ? " pop" : "") + '"><svg viewBox="0 0 200 140">' + G[d.type] + "</svg></div>";
 
@@ -450,7 +477,7 @@ function renderCard() {
     ";--foil:" +
     r.f +
     '"><div class="card ' +
-    d.rar +
+    rarKey +
     ' k-' +
     esc(fx) +
     '"><div class="face" data-skin="' +
@@ -460,7 +487,7 @@ function renderCard() {
     "--ty:" +
     (10 + n * 0.35).toFixed(1) +
     ";--pos:" +
-    esc(d.pos || "50% 35%") +
+    esc(pos) +
     '">' +
     '<div class="artl">' +
     art +
@@ -493,7 +520,9 @@ function renderCard() {
     '</i></span><span class="rs">' +
     r.s +
     '</span><span class="fm">Fan-made · Unofficial</span></div></div>' +
-    "</div></div></div>";
+    "</div>" +
+    (frameSrc ? '<img class="kbl-frame-overlay" alt="" src="' + frameSrc + '">' : "") +
+    "</div></div>";
 
   var tl = st.querySelector(".title");
   var fs = 8.4;
@@ -591,7 +620,7 @@ function renderSel() {
       "><td>" +
       esc(cardLabel(c.no, false)) +
       '</td><td><u style="background:' +
-      SK[TY[c.type].k].ac +
+      SK[(Object.prototype.hasOwnProperty.call(TY, c.type) ? TY[c.type] : TY.character).k].ac +
       '"></u>' +
       esc(c.name) +
       "</td><td>" +
@@ -601,7 +630,7 @@ function renderSel() {
       "</td><td>" +
       (cr ? esc(c.heat) : "-") +
       "</td><td>" +
-      R[c.rar].s +
+      (Object.prototype.hasOwnProperty.call(R, c.rar) ? R[c.rar] : R.common).s +
       "</td><td>" +
       (c.img ? "Added" : "Missing") +
       "</td></tr>";
@@ -812,34 +841,6 @@ function buildEditor() {
     location.reload();
   };
 }
-function loadImg(file) {
-  var fr = new FileReader();
-
-  fr.onload = function () {
-    var im = new Image();
-
-    im.onload = function () {
-      var s = Math.min(1, 1100 / Math.max(im.naturalWidth, im.naturalHeight));
-      var c = document.createElement("canvas");
-
-      c.width = Math.round(im.naturalWidth * s);
-      c.height = Math.round(im.naturalHeight * s);
-      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-
-      var d = cc();
-      d.img = c.toDataURL("image/jpeg", 0.86);
-      d.fit = im.naturalWidth / im.naturalHeight > 0.9 ? 1 : 0;
-
-      save();
-      renderCard();
-    };
-
-    im.src = fr.result;
-  };
-
-  fr.readAsDataURL(file);
-}
-
 function renderPng() {
   return new Promise(function (resolve, reject) {
     var cardW = 340;
@@ -1296,5 +1297,5 @@ if (window.claude && claude.use) {
     .catch(function () {});
 }
 
-renderAll();
+// The editor module performs the first render after storage and artwork are ready.
 sheet();
