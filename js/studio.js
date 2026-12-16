@@ -288,8 +288,10 @@
 
   function closeModal() {
     if (q(".studio-crop-modal")) commit("Saving crop…");
+    if (window.revokeExportPreviewUrl) window.revokeExportPreviewUrl();
     md.hidden = true; md.innerHTML = "";
   }
+
 
   function projectData() { ensureCardIds(); return { format: "kablamity-card-studio", version: 2, project: { name: S.setName || "The Leonida Collection", modified: new Date().toISOString() }, set: { code: S.code || "KBL", name: S.setName || "The Leonida Collection", total: S.total }, workspace: { theme: theme }, cards: S.cards, total: S.total }; }
   function saveProject() { download(new Blob([JSON.stringify(projectData(), null, 2)], { type: "application/json" }), (S.code || "KBL") + "-the-leonida-collection.kblset.json"); setStatus("Project downloaded", "saved"); }

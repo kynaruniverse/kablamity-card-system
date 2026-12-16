@@ -229,6 +229,55 @@
   to { box-shadow: inset 0 0 0 .5cqw #1e7bff, inset 0 0 4cqw #1e7bffaa; }
 }
 
+.wrap[data-afterburn=true] {
+  position: relative;
+  isolation: isolate;
+  filter:
+    drop-shadow(0 8px 12px #000b)
+    drop-shadow(0 0 10px color-mix(in srgb, var(--r1) 50%, transparent));
+}
+
+.wrap[data-afterburn=true]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  pointer-events: none;
+  background: #ff572e;
+  clip-path: polygon(
+    5cqw 0,
+    calc(100% - 5cqw) 0,
+    100% 5cqw,
+    100% calc(100% - 5cqw),
+    calc(100% - 5cqw) 100%,
+    5cqw 100%,
+    0 calc(100% - 5cqw),
+    0 5cqw
+  );
+  filter: blur(12px);
+  opacity: .45;
+  animation: afterburn-aura-opacity 4.8s ease-in-out infinite alternate;
+}
+
+.wrap[data-afterburn=true] .card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: inset 0 0 2.6cqw #ff572ecc;
+  opacity: .35;
+  animation: afterburn-rim-opacity 4.8s ease-in-out infinite alternate;
+}
+
+@keyframes afterburn-aura-opacity {
+  to { opacity: .82; }
+}
+
+@keyframes afterburn-rim-opacity {
+  to { opacity: .75; }
+}
+
 /* ---------- Neon haze ---------- */
 [data-fx=haze] .fxl.a,
 [data-fx=haze] .fxl.b,
@@ -279,6 +328,57 @@
   animation: none !important;
   display: none;
 }
+.saver .wrap[data-afterburn=true],
+.reduce-motion .wrap[data-afterburn=true],
+.exporting .wrap[data-afterburn=true],
+.wrap.exporting[data-afterburn=true],
+.saver .card::before,
+.reduce-motion .card::before,
+.exporting .card::before {
+  animation: none !important;
+}
+
+.reduce-motion #stage .card,
+.saver #stage .card {
+  transform: none !important;
+}
+
+.motion-paused #stage .wrap,
+.motion-paused #stage .wrap * {
+  animation-play-state: paused !important;
+}
+
+
+.saver .wrap[data-afterburn=true] .card,
+.reduce-motion .wrap[data-afterburn=true] .card,
+.exporting .wrap[data-afterburn=true] .card,
+.wrap.exporting[data-afterburn=true] .card {
+  animation: none !important;
+}
+
+.saver .wrap[data-afterburn=true]::after,
+.reduce-motion .wrap[data-afterburn=true]::after,
+.exporting .wrap[data-afterburn=true]::after,
+.wrap.exporting[data-afterburn=true]::after {
+  animation: none !important;
+  opacity: .62 !important;
+}
+
+.saver .wrap[data-afterburn=true] .card::after,
+.reduce-motion .wrap[data-afterburn=true] .card::after,
+.exporting .wrap[data-afterburn=true] .card::after,
+.wrap.exporting[data-afterburn=true] .card::after {
+  animation: none !important;
+  opacity: .5 !important;
+}
+
+.saver .wrap[data-afterburn=true] {
+  filter:
+    drop-shadow(0 8px 12px #000b)
+    drop-shadow(0 0 10px color-mix(in srgb, var(--r1) 50%, transparent))
+    drop-shadow(0 0 .8cqw #ff753c66);
+}
+
 
 .saver .fxl { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .saver .wrap::before { filter: none; }

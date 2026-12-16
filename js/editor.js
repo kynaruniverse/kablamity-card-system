@@ -18,10 +18,27 @@
   }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
+  var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var storedPrefs = read("kbl_ui", {});
   var prefs = Object.assign(
-    { pin: true, ambient: true, saver: false, reduce: matchMedia("(prefers-reduced-motion: reduce)").matches, contrast: false },
-    read("kbl_ui", {})
+    { pin: true, ambient: true, saver: false, reduceMode: "system", exportScale: 3, contrast: false },
+    storedPrefs
   );
+
+  if (["system", "on", "off"].indexOf(prefs.reduceMode) === -1) {
+    prefs.reduceMode = typeof storedPrefs.reduce === "boolean"
+      ? (storedPrefs.reduce ? "on" : "off")
+      : "system";
+  }
+
+  prefs.exportScale = Number(prefs.exportScale) === 2 ? 2 : 3;
+  delete prefs.reduce;
+
+  function reduceMotionActive() {
+    return prefs.reduceMode === "on" ||
+      (prefs.reduceMode === "system" && motionQuery.matches);
+  }
+
   var migratedCards = false;
   (S.cards || []).forEach(function (card) {
     if (card.effect && !FX[card.effect]) { card.effect = "auto"; migratedCards = true; }
@@ -43,13 +60,37 @@
     var c = body.classList;
     c.toggle("pin", !!prefs.pin);
     c.toggle("saver", !!prefs.saver);
-    c.toggle("reduce-motion", !!prefs.reduce);
+    c.toggle("reduce-motion", reduceMotionActive());
     c.toggle("high-contrast", !!prefs.contrast);
+
+    prefs.exportScale = Number(prefs.exportScale) === 2 ? 2 : 3;
+    window.kblExportScale = prefs.exportScale;
+    window.kblMotionAllowed = function () {
+      return !prefs.saver && !reduceMotionActive();
+    };
+
+    if (!window.kblMotionAllowed()) {
+      tg.x = cu.x = 0.5;
+      tg.y = cu.y = 0.5;
+      lastIn = 0;
+    }
+
     write("kbl_ui", prefs);
     kick();
     syncDock();
     drawBar();
   }
+
+  function onMotionPreferenceChange() {
+    if (prefs.reduceMode === "system") applyPrefs();
+  }
+
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener("change", onMotionPreferenceChange);
+  } else if (motionQuery.addListener) {
+    motionQuery.addListener(onMotionPreferenceChange);
+  }
+
 
   function syncDock() {
     var pinned = body.classList.contains("pin") && !matchMedia("(min-width: 900px)").matches;
@@ -134,19 +175,53 @@
   var lastIn = 0;
   var asleep = false;
   var lastG = null;
+  var stageVisible = true;
+  var framePending = false;
 
-  function ambient() { return prefs.ambient && !prefs.saver && !prefs.reduce; }
+  function ambient() {
+    return prefs.ambient && !prefs.saver && !reduceMotionActive();
+  }
+
+  function scheduleTick() {
+    if (framePending || document.hidden || !stageVisible) return;
+
+    framePending = true;
+    requestAnimationFrame(function () {
+      framePending = false;
+      window.tick();
+    });
+  }
 
   function kick() {
-    if (asleep) { asleep = false; requestAnimationFrame(window.tick); }
+    if (document.hidden || !stageVisible) {
+      asleep = true;
+      return;
+    }
+    asleep = false;
+    scheduleTick();
   }
+
   window.kick = window.wakeCardRenderer = kick;
 
-  function touched() { lastIn = performance.now(); kick(); }
+  function touched() {
+    if (window.kblMotionAllowed && !window.kblMotionAllowed()) return;
+    lastIn = performance.now();
+    kick();
+  }
 
   window.tick = function () {
+    if (document.hidden || !stageVisible) {
+      asleep = true;
+      return;
+    }
+
     var now = performance.now();
     var amb = ambient();
+
+    if (window.kblMotionAllowed && !window.kblMotionAllowed()) {
+      tg.x = cu.x = 0.5;
+      tg.y = cu.y = 0.5;
+    }
 
     if (amb && now - lastIn > 2200) {
       tg.x = 0.5 + 0.3 * Math.sin(now / 2300);
@@ -166,21 +241,47 @@
     }
 
     var moving = Math.abs(tg.x - cu.x) + Math.abs(tg.y - cu.y) > 0.0008;
-    if (amb || moving || now - lastIn < 1500) requestAnimationFrame(window.tick);
+    if (amb || moving || now - lastIn < 1500) scheduleTick();
     else asleep = true;
   };
 
   st.addEventListener("pointermove", touched);
   st.addEventListener("pointerdown", touched);
   st.addEventListener("pointerleave", kick);
+
   window.addEventListener("deviceorientation", function (e) {
     if (e.gamma == null) return;
-    if (!lastG) { lastG = [e.gamma, e.beta]; return; }
+    if (window.kblMotionAllowed && !window.kblMotionAllowed()) return;
+    if (!lastG) {
+      lastG = [e.gamma, e.beta];
+      return;
+    }
     if (Math.abs(e.gamma - lastG[0]) > 1.2 || Math.abs(e.beta - lastG[1]) > 1.2) {
       lastG = [e.gamma, e.beta];
       touched();
     }
   });
+
+  function updateMotionVisibility() {
+    var visible = !document.hidden && stageVisible;
+    body.classList.toggle("motion-paused", !visible);
+
+    if (visible) kick();
+    else asleep = true;
+  }
+
+  document.addEventListener("visibilitychange", updateMotionVisibility);
+
+  if ("IntersectionObserver" in window) {
+    var stageObserver = new IntersectionObserver(function (entries) {
+      stageVisible = entries.length > 0 && entries[0].isIntersecting;
+      updateMotionVisibility();
+    });
+    stageObserver.observe(st);
+  }
+
+  updateMotionVisibility();
+
 
   /* ---------- Image import ---------- */
 
@@ -422,7 +523,17 @@
         '<div class="sec">Display</div>' +
         check("p_ambient", "Ambient light (the card shimmers when idle)", prefs.ambient) +
         check("p_saver", "Battery saver (less motion and blur)", prefs.saver) +
-        check("p_reduce", "Reduce motion", prefs.reduce) +
+        field("Reduced motion",
+          '<select id="p_reduceMode">' +
+          '<option value="system"' + (prefs.reduceMode === "system" ? " selected" : "") + '>System preference</option>' +
+          '<option value="on"' + (prefs.reduceMode === "on" ? " selected" : "") + '>On</option>' +
+          '<option value="off"' + (prefs.reduceMode === "off" ? " selected" : "") + '>Off</option>' +
+          '</select>') +
+        field("PNG export resolution",
+          '<select id="p_exportScale">' +
+          '<option value="2"' + (prefs.exportScale === 2 ? " selected" : "") + '>2× — lower memory</option>' +
+          '<option value="3"' + (prefs.exportScale === 3 ? " selected" : "") + '>3× — higher detail</option>' +
+          '</select>') +
         check("p_contrast", "High contrast", prefs.contrast) +
         '<div class="sec">Checklist</div><div class="rds">' + rd + "</div>" +
         '<button type="button" id="b_rst" class="danger">Reset everything</button>'
@@ -485,7 +596,12 @@
       if (o) o.textContent = t.value + "%";
     }
     if (id === "f_img") { if (t.files[0]) loadImg(t.files[0]); t.value = ""; return; }
-    if (/^p_/.test(id)) { prefs[id.slice(2)] = t.checked; applyPrefs(); return; }
+    if (/^p_/.test(id) && t.type === "checkbox") {
+      prefs[id.slice(2)] = t.checked;
+      applyPrefs();
+      return;
+    }
+
 
     var m = id.match(/^f_s([lv])(\d)$/);
     if (m) { d.st[+m[2]][m[1] === "l" ? 0 : 1] = t.value; commit(); return; }
@@ -505,8 +621,21 @@
   });
 
   ed.addEventListener("change", function (e) {
+    if (e.target.id === "p_reduceMode") {
+      prefs.reduceMode = e.target.value;
+      applyPrefs();
+      return;
+    }
+    if (e.target.id === "p_exportScale") {
+      prefs.exportScale = Number(e.target.value) === 2 ? 2 : 3;
+      applyPrefs();
+      return;
+    }
     if (e.target.id === "f_img" && e.target.files[0]) { loadImg(e.target.files[0]); e.target.value = ""; }
+    if (e.target.id === "f_framefx") { cc().frameEffect = e.target.value; commit(); }
+    if (e.target.id === "f_afterburn") { cc().afterburnMode = e.target.value; commit(); }
   });
+
 
   ed.addEventListener("click", function (e) {
     var b = e.target.closest("button");

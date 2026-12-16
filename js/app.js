@@ -260,6 +260,14 @@ var S = {
   setName: KBL_SET1.name
 };
 var DL = null;
+var exportPreviewUrl = null;
+
+window.revokeExportPreviewUrl = function () {
+  if (!exportPreviewUrl) return;
+  URL.revokeObjectURL(exportPreviewUrl);
+  exportPreviewUrl = null;
+};
+
 
 try {
   var j = localStorage.getItem(STORAGE_KEY);
@@ -833,64 +841,130 @@ function loadImg(file) {
 }
 
 function renderPng() {
-  return new Promise(function (res, rej) {
-    var w = 340;
-    var h = Math.round((w * 88) / 63);
-    var wrap = st.querySelector(".wrap").cloneNode(true);
+  return new Promise(function (resolve, reject) {
+    var cardW = 340;
+    var cardH = Math.round((cardW * 88) / 63);
+    var pad = 48;
+    var outW = cardW + pad * 2;
+    var outH = cardH + pad * 2;
+    var scale = Number(window.kblExportScale) === 2 ? 2 : 3;
+    var liveWrap = st.querySelector(".wrap");
+
+    if (!liveWrap) {
+      reject(new Error("Card not found"));
+      return;
+    }
+
+    var wrap = liveWrap.cloneNode(true);
 
     ["--px", "--py", "--rx", "--ry", "--spark"].forEach(function (p) {
       wrap.style.removeProperty(p);
     });
 
     wrap.style.cssText +=
-      ";filter:none;perspective:none;cursor:auto;width:" + w + "px;height:" + h + "px";
+      ";filter:none;position:absolute;left:" + pad + "px;top:" + pad +
+      "px;perspective:none;cursor:auto;width:" + cardW + "px;height:" + cardH + "px";
 
-    exportAssets(wrap)
-      .then(function (r) {
-        return r.text();
+    function waitForImages(root) {
+      return Promise.all(
+        Array.prototype.slice.call(root.querySelectorAll("img")).map(function (img) {
+          if (typeof img.decode === "function") return img.decode();
+
+          if (img.complete) {
+            return img.naturalWidth
+              ? Promise.resolve()
+              : Promise.reject(new Error("Image failed to load"));
+          }
+
+          return new Promise(function (resolveImage, rejectImage) {
+            img.onload = resolveImage;
+            img.onerror = function () {
+              rejectImage(new Error("Image failed to load"));
+            };
+          });
+        })
+      );
+    }
+
+    var fontsReady = document.fonts && document.fonts.ready
+      ? document.fonts.ready
+      : Promise.resolve();
+
+    Promise.resolve(fontsReady)
+      .then(function () {
+        return exportAssets(wrap);
+      })
+      .then(function (response) {
+        return response.text();
       })
       .then(function (css) {
-        var xml =
-          '<svg xmlns="http://www.w3.org/2000/svg" width="' +
-          w +
-          '" height="' +
-          h +
-          '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style><![CDATA[' +
-          css +
-          "]]></style>" +
-          new XMLSerializer().serializeToString(wrap) +
-          "</div></foreignObject></svg>";
+        return waitForImages(wrap).then(function () {
+          var xml =
+            '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+            outW +
+            '" height="' +
+            outH +
+            '" viewBox="0 0 ' +
+            outW +
+            " " +
+            outH +
+            '"><foreignObject x="0" y="0" width="' +
+            outW +
+            '" height="' +
+            outH +
+            '"><div xmlns="http://www.w3.org/1999/xhtml"><style><![CDATA[' +
+            css +
+            "]]></style><div style=\"position:relative;width:" +
+            outW +
+            "px;height:" +
+            outH +
+            "px;overflow:visible\">" +
+            new XMLSerializer().serializeToString(wrap) +
+            "</div></div></foreignObject></svg>";
 
-        var im = new Image();
+          return new Promise(function (resolveImage, rejectImage) {
+            var img = new Image();
 
-        im.onload = function () {
-          setTimeout(function () {
-            var s = 3;
-            var c = document.createElement("canvas");
+            img.onload = function () {
+              try {
+                var canvas = document.createElement("canvas");
+                canvas.width = outW * scale;
+                canvas.height = outH * scale;
 
-            c.width = w * s;
-            c.height = h * s;
-            c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+                var context = canvas.getContext("2d");
+                if (!context) {
+                  rejectImage(new Error("Canvas unavailable"));
+                  return;
+                }
 
-            try {
-              c.toBlob(function (b) {
-                b ? res(b) : rej(new Error("render"));
-              }, "image/png");
-            } catch (e) {
-              rej(e);
-            }
-          }, 150);
-        };
+                context.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-        im.onerror = function () {
-          rej(new Error("render"));
-        };
+                if (typeof canvas.toBlob !== "function") {
+                  rejectImage(new Error("PNG export unavailable"));
+                  return;
+                }
 
-        im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+                canvas.toBlob(function (blob) {
+                  if (blob) resolveImage(blob);
+                  else rejectImage(new Error("PNG export failed"));
+                }, "image/png");
+              } catch (err) {
+                rejectImage(err);
+              }
+            };
+
+            img.onerror = function () {
+              rejectImage(new Error("SVG render failed"));
+            };
+
+            img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+          });
+        });
       })
-      .catch(rej);
+      .then(resolve, reject);
   });
 }
+
 
 function exportPng() {
   var d = cc();
@@ -914,7 +988,10 @@ function exportPng() {
           });
       } else {
         var m = document.getElementById("md");
-        var u = URL.createObjectURL(b);
+        window.revokeExportPreviewUrl();
+        exportPreviewUrl = URL.createObjectURL(b);
+        var u = exportPreviewUrl;
+
 
         m.innerHTML =
           '<div class="mb"><h3>Your card</h3><img alt="Exported card" src="' +
@@ -1132,7 +1209,15 @@ function cl(v) {
   return Math.max(0, Math.min(1, v));
 }
 
+function motionEnabled() {
+  return !window.kblMotionAllowed || window.kblMotionAllowed();
+}
+
 window.addEventListener("deviceorientation", function (e) {
+  if (!motionEnabled()) {
+    tg.x = tg.y = 0.5;
+    return;
+  }
   if (e.gamma == null || e.beta == null) return;
   gy = true;
   tg.x = cl(0.5 + e.gamma / 60);
@@ -1140,6 +1225,10 @@ window.addEventListener("deviceorientation", function (e) {
 });
 
 st.addEventListener("pointermove", function (e) {
+  if (!motionEnabled()) {
+    tg.x = tg.y = 0.5;
+    return;
+  }
   if (gy) return;
   var c = st.querySelector(".card");
   if (!c) return;
@@ -1149,10 +1238,7 @@ st.addEventListener("pointermove", function (e) {
 });
 
 st.addEventListener("pointerleave", function () {
-  if (!gy) {
-    tg.x = 0.5;
-    tg.y = 0.5;
-  }
+  tg.x = tg.y = 0.5;
 });
 
 st.addEventListener("click", function (e) {
@@ -1160,8 +1246,12 @@ st.addEventListener("click", function (e) {
 });
 
 document.getElementById("md").addEventListener("click", function (e) {
-  if (e.target === this) this.hidden = true;
+  if (e.target === this) {
+    this.hidden = true;
+    window.revokeExportPreviewUrl();
+  }
 });
+
 
 function tick() {
   cu.x += (tg.x - cu.x) * 0.12;
