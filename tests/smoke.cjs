@@ -394,7 +394,20 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   await test("no new errors after all interactions", async () => { assert(errors.length === 0, errors.join(" | ")); });
 
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: false });
-  await browser.close(); server.close();
+  let closeTimer;
+  let closeError;
+  const browserClosed = await Promise.race([
+    browser.close().then(() => true, (error) => { closeError = error; return false; }),
+    new Promise((resolve) => { closeTimer = setTimeout(() => resolve(false), 10000); })
+  ]);
+  clearTimeout(closeTimer);
+  server.closeAllConnections?.();
+  server.close();
+  if (!browserClosed) {
+    const message = closeError ? closeError.message : "timed out after 10 seconds";
+    console.error("FAIL Playwright browser cleanup: " + message);
+    results.push([false, "Playwright browser cleanup", message]);
+  }
   const failed = results.filter((r) => !r[0]);
   console.log("\n" + (results.length - failed.length) + "/" + results.length + " passed");
   process.exit(failed.length ? 1 : 0);
