@@ -24,10 +24,12 @@
     selected: {},
     texture: "holo-rainbow",
   };
-  var theme = localStorage.getItem("kbl_workspace_theme") || "default";
+  var theme = localStorage.getItem("kbl_workspace_theme") || "gunmetal";
   var accentColor = localStorage.getItem("kbl_workspace_accent") || "#ff4fa8";
   var BACKUP_KEY = "kbl_last_backup";
   var gesture = null;
+  var artPointers = {};
+  var artPinch = null;
   var saveTimer = null;
   var statusText = "Saved locally";
   var PRINT_GUIDES = {
@@ -168,22 +170,21 @@
     body.classList.toggle("mobile-editor-open", mobile && sheet.open);
     var button = q('#studio-mobile-actions [data-studio="edit-sheet"]');
     if (button) button.setAttribute("aria-expanded", String(mobile && sheet.open));
-    if (mobile) {
-      window.requestAnimationFrame(function () {
-        var dock = q("#dock");
-        if (sheet.open && dock) {
-          var sheetTop = sheet.getBoundingClientRect().top + window.scrollY;
-          var previewHeight = dock.getBoundingClientRect().height;
-          window.scrollTo({
-            top: Math.max(0, sheetTop - previewHeight - 8),
-            behavior: "smooth"
-          });
-        } else if (dock) {
-          dock.scrollIntoView({ block: "start", behavior: "smooth" });
-        }
-      });
-    }
     if (restoreFocus && button) button.focus({ preventScroll: true });
+  }
+
+  function setEditorContext(label) {
+    var summary = q("#editor-sheet > summary");
+    if (summary) summary.textContent = label || "Edit card";
+  }
+
+  function openEditorTab(tab, contextLabel) {
+    setEditorContext(contextLabel || "Edit card");
+    setEditorSheet(true);
+    window.requestAnimationFrame(function () {
+      var button = q('.tabs [data-tab="' + tab + '"]');
+      if (button) button.click();
+    });
   }
 
 
@@ -405,6 +406,15 @@
       '</span><em data-studio-status data-state="saved">' +
       esc(statusText) +
       "</em>";
+    var topLabel = q("#studio-mobile-card-label");
+    if (topLabel) {
+      topLabel.textContent =
+        (window.cardLabel
+          ? window.cardLabel(c.no, true)
+          : "KBL " + c.no + "/" + S.total) +
+        " · " +
+        (c.name || "Untitled card");
+    }
   }
 
   function addShell() {
@@ -440,10 +450,26 @@
       <div class="studio-status" data-studio-status data-state="saved">Saved locally</div>`;
     panel.insertBefore(tools, bar.nextSibling);
     applyTheme(theme);
+    var topbar = document.createElement("div");
+    topbar.id = "studio-mobile-topbar";
+    topbar.setAttribute("role", "navigation");
+    topbar.setAttribute("aria-label", "Card controls");
+    topbar.innerHTML =
+      '<button type="button" data-studio="prev" class="studio-top-icon" aria-label="Previous card">‹</button>' +
+      '<button type="button" data-studio="next" class="studio-top-icon" aria-label="Next card">›</button>' +
+      '<button type="button" data-studio="picker" id="studio-mobile-card-picker" class="studio-mobile-card-picker" title="Search and choose card"><span id="studio-mobile-card-label">KBL 001 / 050</span></button>' +
+      '<button type="button" data-studio="undo" class="studio-top-icon" aria-label="Undo">↶</button>' +
+      '<button type="button" data-studio="redo" class="studio-top-icon" aria-label="Redo">↷</button>' +
+      '<button type="button" data-studio="export" class="studio-top-icon" aria-label="Export current card">⇩</button>';
+    document.body.insertBefore(topbar, document.body.firstChild);
+    topbar.addEventListener("click", toolClick);
     var mobile = document.createElement("nav");
     mobile.id = "studio-mobile-actions";
     mobile.innerHTML =
-      '<button data-studio="prev" aria-label="Prev card">Prev</button><button data-studio="next" aria-label="Next card">Next</button><button data-studio="edit-sheet" aria-label="Edit card fields" aria-controls="editor-sheet" aria-expanded="false">Edit</button><button data-studio="save">Save</button><button data-studio="more" aria-expanded="false">More</button>';
+      '<button data-studio="cards" aria-label="Open cards gallery">Cards</button>' +
+      '<button data-studio="look" aria-label="Open card look controls">Look</button>' +
+      '<button data-studio="edit-sheet" aria-label="Edit card fields" aria-controls="editor-sheet" aria-expanded="false">Edit</button>' +
+      '<button data-studio="export-center" aria-label="Open export actions">Export</button>';
     panel.appendChild(mobile);
     var mobileMenu = document.createElement("div");
     mobileMenu.id = "studio-mobile-menu";
@@ -498,11 +524,22 @@
     installCardSwipe();
   }
 
+  function closeMobileMenu() {
+    var menu = q("#studio-mobile-menu");
+    if (!menu) return;
+    menu.hidden = true;
+    var more = q('#studio-mobile-actions [data-studio="more"]');
+    if (more) more.setAttribute("aria-expanded", "false");
+  }
+
   function toolClick(e) {
     var b = e.target.closest("[data-studio]");
     if (!b) return;
     var action = b.dataset.studio;
-    if (action === "gallery") showGallery();
+    if (action !== "more") closeMobileMenu();
+    if (action === "picker") showCardPicker();
+    else if (action === "cards" || action === "gallery") showGallery();
+    else if (action === "look") openEditorTab("look", "Adjust look");
     else if (action === "dashboard") showDashboard();
     else if (action === "texture") showTextureLibrary();
     else if (action === "crop") showCropTool();
@@ -528,6 +565,7 @@
       }
     } else if (action === "edit-sheet") {
       var sheet = q("#editor-sheet");
+      if (!sheet || !sheet.open) setEditorContext("Edit card");
       setEditorSheet(sheet ? !sheet.open : true);
     } else if (action === "duplicate") {
       var d = clone(current());
@@ -590,11 +628,20 @@
             esc(c.no) +
             " · " +
             (rd.ok ? "Ready" : rd.problems.join(", ")) +
-            '</i></button><div class="studio-card-review">Art: ' +
+            '</i></button><div class="studio-card-review"><div class="studio-review-group" aria-label="Review decision">' +
+            '<span>Decision</span>' +
+            ['keep', 'maybe', 'cut'].map(function (decision) {
+              return '<button type="button" data-gallery-review="' + decision + '" aria-label="Mark ' + decision + '" aria-pressed="' + (c.decision === decision) + '" class="' + (c.decision === decision ? 'active' : '') + '">' + decision + '</button>';
+            }).join('') +
+            '</div><div class="studio-review-group" aria-label="Artwork status"><span>Art</span>' +
+            ['pending', 'draft', 'approved'].map(function (status) {
+              return '<button type="button" data-gallery-art-status="' + status + '" aria-label="Mark art ' + status + '" aria-pressed="' + (c.artStatus === status) + '" class="' + (c.artStatus === status ? 'active' : '') + '">' + status + '</button>';
+            }).join('') +
+            '</div><div class="studio-review-summary">Art: ' +
             esc(c.artStatus || "pending") +
             " · Decision: " +
             esc(c.decision || "maybe") +
-            '</div><div class="studio-card-actions">' +
+            '</div></div><div class="studio-card-actions">' +
             '<button type="button" data-gallery-action="up" title="Move card earlier">↑</button>' +
             '<button type="button" data-gallery-action="down" title="Move card later">↓</button>' +
             '<button type="button" data-gallery-action="duplicate" title="Duplicate card">＋</button>' +
@@ -637,25 +684,25 @@
         .join("");
     }
     return [
-      '<div class="studio-gallery-controls">',
+      '<details class="studio-filter-panel"><summary>Filters <span id="studio-filter-summary">Search and refine cards</span></summary><div class="studio-gallery-controls">',
       '<input id="studio-search" placeholder="Search name, number, or tag" value="' +
         esc(galleryState.query) +
         '">',
-      '<select id="studio-type"><option value="all"' +
+      '<select id="studio-type" aria-label="Filter by card type"><option value="all"' +
         selected("all", galleryState.type) +
         ">All types</option>" +
         options(Object.keys(TY), galleryState.type, function (key) {
           return TY[key].l;
         }) +
         "</select>",
-      '<select id="studio-rar"><option value="all"' +
+      '<select id="studio-rar" aria-label="Filter by rarity"><option value="all"' +
         selected("all", galleryState.rar) +
         ">All rarities</option>" +
         options(Object.keys(R), galleryState.rar, function (key) {
           return R[key].n;
         }) +
         "</select>",
-      '<select id="studio-art"><option value="all"' +
+      '<select id="studio-art" aria-label="Filter by artwork"><option value="all"' +
         selected("all", galleryState.art) +
         ">All artwork</option>" +
         '<option value="ready"' +
@@ -664,7 +711,7 @@
         '<option value="missing"' +
         selected("missing", galleryState.art) +
         ">No image attached</option></select>",
-      '<select id="studio-status"><option value="all"' +
+      '<select id="studio-status" aria-label="Filter by art status"><option value="all"' +
         selected("all", galleryState.status) +
         ">All art statuses</option>" +
         '<option value="pending"' +
@@ -676,7 +723,7 @@
         '<option value="approved"' +
         selected("approved", galleryState.status) +
         ">Approved</option></select>",
-      '<select id="studio-decision"><option value="all"' +
+      '<select id="studio-decision" aria-label="Filter by review decision"><option value="all"' +
         selected("all", galleryState.decision) +
         ">All decisions</option>" +
         '<option value="keep"' +
@@ -688,7 +735,7 @@
         '<option value="cut"' +
         selected("cut", galleryState.decision) +
         ">Cut</option></select>",
-      '<select id="studio-sort"><option value="order"' +
+      '<select id="studio-sort" aria-label="Sort cards by"><option value="order"' +
         selected("order", galleryState.sort) +
         ">Set order</option>" +
         '<option value="number"' +
@@ -709,7 +756,7 @@
         '<option value="art"' +
         selected("art", galleryState.sort) +
         ">Artwork presence</option></select>",
-      '<span id="studio-count"></span></div>',
+      '<span id="studio-count"></span></div></details>',
       '<div class="studio-gallery-actions">',
       '<button data-gallery-bulk="select-all">Select visible</button>',
       '<button data-gallery-bulk="clear">Clear selection</button>',
@@ -725,10 +772,39 @@
     ].join("");
   }
 
+  function showCardPicker() {
+    md.hidden = false;
+    md.innerHTML = '<div class="mb studio-modal studio-card-picker-modal" role="dialog" aria-modal="true" aria-labelledby="studio-picker-title"><button class="studio-close" data-close>Close</button><h2 id="studio-picker-title">Choose a card</h2><label class="studio-picker-search">Search cards<input id="studio-picker-search" type="search" placeholder="Name, number, or tag" autocomplete="off"></label><div id="studio-picker-grid" class="studio-picker-grid"></div></div>';
+    var box = q(".studio-card-picker-modal");
+    function renderPicker() {
+      var query = (q("#studio-picker-search").value || "").toLowerCase().trim();
+      q("#studio-picker-grid").innerHTML = S.cards.map(function (c, i) {
+        var haystack = (c.name + " " + c.no + " " + (c.tags || "")).toLowerCase();
+        if (query && haystack.indexOf(query) < 0) return "";
+        var skin = TY[c.type] ? SK[TY[c.type].k] : SK.neon;
+        var bg = hasSafeImageData(c.img) ? "" : "background:linear-gradient(145deg," + skin.s1 + "," + skin.s3 + ")";
+        return '<button type="button" class="studio-picker-card ' + (i === S.sel ? "selected" : "") + '" data-picker-index="' + i + '"><span class="studio-mini" style="' + bg + '"><b>' + esc(c.cost == null ? "" : c.cost) + '</b><strong>' + esc(c.name || "Untitled") + '</strong><small>' + esc(c.no || "") + '</small></span><span>' + esc(c.name || "Untitled") + '</span></button>';
+      }).join("") || '<p class="studio-empty">No cards match that search.</p>';
+      S.cards.forEach(function (c, i) {
+        if (!hasSafeImageData(c.img)) return;
+        var tile = q('[data-picker-index="' + i + '"] .studio-mini', box);
+        if (tile) tile.style.backgroundImage = 'url("' + c.img + '")';
+      });
+    }
+    box.addEventListener("click", function (e) {
+      if (e.target.matches("[data-close]")) return closeModal();
+      var card = e.target.closest("[data-picker-index]");
+      if (card) selectCard(+card.dataset.pickerIndex);
+    });
+    q("#studio-picker-search").addEventListener("input", renderPicker);
+    renderPicker();
+    q("#studio-picker-search").focus();
+  }
+
   function showGallery() {
     md.hidden = false;
     md.innerHTML =
-      '<div class="mb studio-modal studio-gallery-modal"><button class="studio-close" data-close>Close</button><h2>Set gallery</h2><p>Review the set as an artwork design library. Select a card to edit it.</p>' +
+      '<div class="mb studio-modal studio-gallery-modal" role="dialog" aria-modal="true" aria-labelledby="studio-gallery-title"><button class="studio-close" data-close>Close</button><h2 id="studio-gallery-title">Set gallery</h2><p>Review the set as an artwork design library. Select a card to edit it.</p>' +
       galleryControls() +
       '<div id="studio-dropzone">Drop multiple images here to assign them in visible-card order</div><div id="studio-gallery-grid"></div></div>';
     var box = q(".studio-gallery-modal");
@@ -743,6 +819,10 @@
       }
       var item = e.target.closest("[data-card-index]");
       if (!item) return;
+      var review = e.target.closest("[data-gallery-review]");
+      if (review) return galleryAction("decision:" + review.dataset.galleryReview, +item.dataset.cardIndex);
+      var artStatus = e.target.closest("[data-gallery-art-status]");
+      if (artStatus) return galleryAction("art-status:" + artStatus.dataset.galleryArtStatus, +item.dataset.cardIndex);
       var action = e.target.closest("[data-gallery-action]");
       if (action)
         return galleryAction(
@@ -947,7 +1027,13 @@
 
   function galleryAction(action, index) {
     if (index < 0 || index >= S.cards.length) return;
-    if (action === "duplicate") {
+    if (action.indexOf("decision:") === 0) {
+      S.cards[index].decision = action.slice(9);
+      commit("Saving review decision…");
+    } else if (action.indexOf("art-status:") === 0) {
+      S.cards[index].artStatus = action.slice(11);
+      commit("Saving artwork status…");
+    } else if (action === "duplicate") {
       S.cards.splice(index + 1, 0, assignNewCardId(clone(S.cards[index])));
       S.sel = index + 1;
       commit("Duplicating card…");
@@ -984,6 +1070,7 @@
   }
 
   function closeModal() {
+    closeMobileMenu();
     if (q(".studio-crop-modal")) commit("Saving crop…");
     if (window.revokeExportPreviewUrl) window.revokeExportPreviewUrl();
     md.hidden = true;
@@ -1689,14 +1776,35 @@
       art.dataset.studioBound = "1";
       art.addEventListener("pointerdown", startArtGesture);
       art.addEventListener("wheel", zoomArt, { passive: false });
+      art.addEventListener("click", function (event) {
+        if (window.matchMedia("(max-width: 720px)").matches) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      });
     }
     face = w.querySelector(".face");
     if (face) face.dataset.studioZoom = d.zoom || 1;
   }
 
   function startArtGesture(e) {
-    if (e.button !== 0) return;
+    if (e.pointerType !== "touch" && e.button !== 0) return;
     var target = e.currentTarget;
+    if (e.pointerType === "touch") {
+      artPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(artPointers);
+      if (ids.length >= 2) {
+        var a = artPointers[ids[0]], b = artPointers[ids[1]];
+        artPinch = {
+          distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+          zoom: Math.max(0.8, Math.min(2, +current().zoom || 1)),
+          moved: false,
+        };
+        gesture = null;
+        e.preventDefault();
+        return;
+      }
+    }
     gesture = {
       x: e.clientX,
       y: e.clientY,
@@ -1705,9 +1813,28 @@
       }),
       moved: false,
       target: target,
+      pointerId: e.pointerId,
     };
-    target.setPointerCapture(e.pointerId);
+    if (target.setPointerCapture) {
+      try {
+        target.setPointerCapture(e.pointerId);
+      } catch (err) {}
+    }
     function move(ev) {
+      if (ev.pointerType === "touch") {
+        artPointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+        var ids = Object.keys(artPointers);
+        if (artPinch && ids.length >= 2) {
+          var p1 = artPointers[ids[0]], p2 = artPointers[ids[1]];
+          var distance = Math.max(1, Math.hypot(p1.x - p2.x, p1.y - p2.y));
+          var d = current();
+          d.zoom = Math.max(0.8, Math.min(2, artPinch.zoom * distance / artPinch.distance));
+          artPinch.moved = true;
+          var wrap = q(".wrap", stage);
+          if (wrap) wrap.style.setProperty("--studio-zoom", d.zoom);
+          return;
+        }
+      }
       if (!gesture) return;
       var dx = ev.clientX - gesture.x,
         dy = ev.clientY - gesture.y;
@@ -1722,16 +1849,33 @@
         "%";
       window.renderCard();
     }
-    function end() {
+    function end(ev) {
+      if (ev && ev.pointerType === "touch") delete artPointers[ev.pointerId];
+      if (artPinch) {
+        if (Object.keys(artPointers).length < 2) {
+          if (artPinch.moved) commit("Saving artwork scale…");
+          artPinch = null;
+        }
+        return;
+      }
       if (gesture && gesture.moved) {
         commit("Saving artwork position…");
+      } else if (
+        gesture &&
+        ev &&
+        ev.pointerType === "touch" &&
+        window.matchMedia("(max-width: 720px)").matches
+      ) {
+        openEditorTab("art", "Adjust artwork");
       }
       gesture = null;
       target.removeEventListener("pointermove", move);
       target.removeEventListener("pointerup", end);
+      target.removeEventListener("pointercancel", end);
     }
     target.addEventListener("pointermove", move);
     target.addEventListener("pointerup", end);
+    target.addEventListener("pointercancel", end);
     e.preventDefault();
   }
 
@@ -1750,15 +1894,26 @@
     var el = e.target.closest("[data-studio-field]");
     if (!el) return;
     e.stopPropagation();
-    if (window.matchMedia("(max-width: 720px)").matches) setEditorSheet(true);
     var tabName = el.dataset.studioTab;
     var btn = q('[data-tab="' + tabName + '"]');
-    if (btn) btn.click();
+    var labels = {
+      f_name: "Edit name",
+      f_type: "Edit type",
+      f_cost: "Edit cost",
+      f_spt: "Edit ability",
+      f_spn: "Edit ability name",
+      f_heat: "Edit heat",
+      f_no: "Edit card number",
+    };
+    if (window.matchMedia("(max-width: 720px)").matches) {
+      openEditorTab(tabName, labels[el.dataset.studioField] || "Edit card");
+    } else if (btn) btn.click();
     setTimeout(function () {
       var f = document.getElementById(el.dataset.studioField);
       if (f) {
         f.focus();
-        f.scrollIntoView({ block: "center", behavior: "smooth" });
+        if (!window.matchMedia("(max-width: 720px)").matches)
+          f.scrollIntoView({ block: "center", behavior: "smooth" });
       }
     }, 30);
   }

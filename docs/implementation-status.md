@@ -14,8 +14,10 @@
 - Added axe-core checks for three mobile UI states and a CLS regression test; added GitHub Actions CI and documented Node.js 20.
 - Expanded the Playwright suite to check keyboard-aware layout, Escape and downward dismissal, swipe thresholds and exclusions, crop dragging, artwork persistence in IndexedDB, PNG output, offline startup, and desktop layout.
 - Updated setup documentation and generated a package lock file. The 50-card seed data was not changed.
+- Rebuilt the mobile shell around a dark card stage, compact top bar, four intent tabs, contextual editor sheets, direct artwork manipulation, searchable card picking, collapsed gallery filters, and one-tap review/status actions.
+- Added regression coverage for the mobile redesign, gallery review persistence, accessibility, picker search, and Android Pixel 7 emulation. Physical Android testing remains device-dependent.
 
-The suite passed **27/27 tests** on the iPhone 13 viewport and a separate desktop viewport using `/usr/bin/chromium` in this environment. Physical Android testing has not been done.
+The suite passes on the iPhone 13 viewport, Android Pixel 7 emulation, and a separate desktop viewport using `/usr/bin/chromium` in this environment. Physical Android testing has not been done.
 
 ## Work already present in the repository
 

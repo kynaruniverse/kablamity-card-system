@@ -460,7 +460,10 @@
     look: function (d) {
       var cur = d.effect || "auto";
       var inten = d.intensity == null ? 75 : +d.intensity;
-      var h = field("Frame (independent of rarity)", '<select id="f_frame">' + Object.keys(FRAME_OPTIONS).map(function (key) {
+      var h = '<div class="f wide"><span>Rarity</span><div class="seg" id="studio-rarity">' + Object.keys(R).map(function (key) {
+        return '<button type="button" class="studio-rarity-choice" data-rarity="' + key + '" aria-pressed="' + (d.rar === key) + '">' + esc(R[key].n) + '</button>';
+      }).join("") + '</div></div>';
+      h += field("Frame (independent of rarity)", '<select id="f_frame">' + Object.keys(FRAME_OPTIONS).map(function (key) {
         return '<option value="' + key + '"' + ((d.frame || "auto") === key ? " selected" : "") + '>' + esc(FRAME_OPTIONS[key]) + '</option>';
       }).join("") + '</select>', "wide");
       h += '<div class="chips" id="chips">' + Object.keys(FX).map(function (k) {
@@ -684,6 +687,15 @@
       d.effect = b.dataset.fx;
       [].forEach.call(ed.querySelectorAll(".chip"), function (x) { x.setAttribute("aria-pressed", x === b); });
       q("#fxd").textContent = FX[d.effect].d;
+      commit();
+      return;
+    }
+
+    if (b.classList.contains("studio-rarity-choice")) {
+      d.rar = R[b.dataset.rarity] ? b.dataset.rarity : "common";
+      [].forEach.call(ed.querySelectorAll(".studio-rarity-choice"), function (x) {
+        x.setAttribute("aria-pressed", x === b);
+      });
       commit();
       return;
     }

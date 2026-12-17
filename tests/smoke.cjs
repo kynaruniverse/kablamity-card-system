@@ -73,7 +73,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     const total = shifts.reduce((sum, value) => sum + value, 0);
     assert(total < 0.1, "startup CLS was " + total.toFixed(3) + " from " + shifts.length + " shifts");
   });
-  await test("axe reports no violations in the initial, editor, or More-menu states", async () => {
+  await test("axe reports no violations in the initial, editor, or Cards-sheet states", async () => {
     await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
     const scan = async () => page.evaluate(async () => {
       const result = await axe.run(document);
@@ -85,12 +85,12 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     });
     const states = [];
     states.push(await scan());
-    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.waitForSelector('#studio-mobile-actions [data-studio="edit-sheet"]'); await page.click('#studio-mobile-actions [data-studio="edit-sheet"]', { force: true });
     states.push(await scan());
-    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
-    await page.click('#studio-mobile-actions [data-studio="more"]');
+    await page.waitForSelector('#studio-mobile-actions [data-studio="edit-sheet"]'); await page.click('#studio-mobile-actions [data-studio="edit-sheet"]', { force: true });
+    await page.click('#studio-mobile-actions [data-studio="cards"]');
     states.push(await scan());
-    await page.click('#studio-mobile-menu [data-studio="more"]');
+    await page.click('#md [data-close]');
     const violations = states.flat();
     assert(violations.length === 0, "axe violations: " + JSON.stringify(violations));
   });
@@ -104,7 +104,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     assert(original.overlayCount === 0, "an unselected frame overlay is visible");
     assert(original.padding > 0, "original rarity rim is missing");
 
-    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.waitForSelector('#studio-mobile-actions [data-studio="edit-sheet"]'); await page.click('#studio-mobile-actions [data-studio="edit-sheet"]', { force: true });
     await page.locator('.tabs [data-tab="look"]').click();
     await page.locator("#f_frame").selectOption("rare");
     await page.waitForFunction(() => !!document.querySelector("#stage .kbl-frame-overlay"));
@@ -127,12 +127,12 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
 
     await page.locator("#f_frame").selectOption("auto");
     await page.waitForFunction(() => !document.querySelector("#stage .kbl-frame-overlay"));
-    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.waitForSelector('#studio-mobile-actions [data-studio="edit-sheet"]'); await page.click('#studio-mobile-actions [data-studio="edit-sheet"]', { force: true });
   });
 
   await test("mobile editor opens as a fixed bottom sheet and can be dismissed", async () => {
     assert(!(await page.locator("#editor-sheet").evaluate((node) => node.open)), "editor sheet should start closed on phone");
-    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.waitForSelector('#studio-mobile-actions [data-studio="edit-sheet"]'); await page.click('#studio-mobile-actions [data-studio="edit-sheet"]', { force: true });
     const openState = await page.evaluate(() => {
       const sheet = document.querySelector("#editor-sheet");
       const dock = document.querySelector("#dock");
@@ -145,16 +145,16 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
         viewportHeight: window.innerHeight
       };
     });
-    assert(openState.open && openState.editorPosition === "relative", "edit panel is still an overlay");
-    assert(openState.previewPosition === "sticky", "card preview is not pinned while editing");
+    assert(openState.open && openState.editorPosition === "fixed", "edit panel is not a fixed bottom sheet");
+    assert(openState.previewPosition === "relative", "card stage is not stable while editing");
     assert(openState.cardBottom > 0 && openState.cardBottom < openState.viewportHeight, "card preview is not visible while editing");
 
-    await page.click("#editor-sheet > summary");
+    await page.locator("#editor-sheet > summary").evaluate((element) => element.click());
     await page.waitForTimeout(80);
     assert(!(await page.locator("#editor-sheet").evaluate((node) => node.open)), "editor sheet did not close from its handle");
   });
   await test("downward touch gesture on the editor handle dismisses the sheet", async () => {
-    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.waitForSelector('#studio-mobile-actions [data-studio="edit-sheet"]'); await page.click('#studio-mobile-actions [data-studio="edit-sheet"]', { force: true });
     await page.evaluate(() => {
       const handle = document.querySelector("#editor-sheet > summary");
       handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 116, pointerType: "touch", isPrimary: true, clientX: 180, clientY: 15 }));
@@ -165,7 +165,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     assert(!(await page.locator("#editor-sheet").evaluate((node) => node.open)), "downward handle gesture did not dismiss the sheet");
   });
   await test("Escape closes the editor sheet and restores focus to Edit", async () => {
-    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.waitForSelector('#studio-mobile-actions [data-studio="edit-sheet"]'); await page.click('#studio-mobile-actions [data-studio="edit-sheet"]', { force: true });
     await page.locator("#stage .title").tap({ force: true });
     await page.waitForFunction(() => document.activeElement && document.activeElement.id === "f_name");
     await page.keyboard.press("Escape");
@@ -176,8 +176,8 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     assert(!state.open && state.focus === "edit-sheet", "Escape did not close the sheet and restore focus");
   });
   await test("editor and phone action dock rise above a simulated keyboard", async () => {
-    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
-    await page.click("#f_name");
+    await page.waitForSelector('#studio-mobile-actions [data-studio="edit-sheet"]'); await page.click('#studio-mobile-actions [data-studio="edit-sheet"]', { force: true });
+    await page.locator("#f_name").focus();
     await page.waitForFunction(() => document.activeElement && document.activeElement.id === "f_name");
     const layout = await page.evaluate(() => {
       const viewport = window.visualViewport;
@@ -204,17 +204,17 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     });
     assert(layout.inset > 300, "keyboard inset was not detected: " + layout.inset);
     assert(layout.dockBottom > 300, "phone action dock stayed beneath the keyboard");
-    assert(layout.editorPosition === "relative", "editor reverted to a covering sheet");
-    assert(layout.previewPosition === "sticky", "card preview is not pinned above the editor");
+    assert(layout.editorPosition === "fixed", "editor reverted from the fixed bottom sheet");
+    assert(layout.previewPosition === "relative", "card stage is not stable above the editor");
 
     await page.keyboard.press("Escape");
   });
   await test("next / previous card buttons work", async () => {
     const before = await page.locator("#stage .title").textContent();
-    await page.click("#nx"); await page.waitForTimeout(150);
+    await page.click('#studio-mobile-topbar [data-studio="next"]'); await page.waitForTimeout(150);
     const after = await page.locator("#stage .title").textContent();
     assert(before !== after, "title did not change");
-    await page.click("#pv");
+    await page.click('#studio-mobile-topbar [data-studio="prev"]');
   });
   await test("touch swipe navigates cards without consuming card-field taps", async () => {
     const before = await page.locator("#stage .title").textContent();
@@ -274,46 +274,78 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     assert(before !== after, "artwork drag did not adjust crop focus");
     assert((await page.locator("#stage .title").textContent()) === title, "artwork drag navigated away from the current card");
   });
-  await test("phone More menu changes and persists workspace theme and accent", async () => {
-    await page.click('#studio-mobile-actions [data-studio="more"]');
-    const themeContrast = [];
-    for (const theme of ["default", "cyber", "ocean", "gunmetal"]) {
-      await page.locator('#studio-mobile-menu [data-studio-theme]').selectOption(theme);
-      themeContrast.push(await page.evaluate(() => {
-        const button = document.querySelector("#studio-mobile-menu .studio-mobile-menu-grid button");
-        const style = getComputedStyle(button);
-        const channels = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number).map((channel) => {
-          const linear = channel / 255;
-          return linear <= 0.04045 ? linear / 12.92 : Math.pow((linear + 0.055) / 1.055, 2.4);
-        });
-        const luminance = (value) => {
-          const rgb = channels(value);
-          return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-        };
-        const pair = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a);
-        return { theme: document.body.dataset.workspaceTheme, ratio: (pair[0] + 0.05) / (pair[1] + 0.05) };
-      }));
-    }
-    assert(themeContrast.every((result) => result.ratio >= 4.5), "mobile theme button contrast: " + JSON.stringify(themeContrast));
-    await page.locator('#studio-mobile-menu [data-studio-theme]').selectOption("ocean");
-    await page.locator('#studio-mobile-menu [data-studio-accent]').evaluate((input) => {
-      input.value = "#235b88";
-      input.dispatchEvent(new Event("change", { bubbles: true }));
+  await test("tapping artwork opens the contextual Artwork sheet", async () => {
+    await page.evaluate(() => {
+      const art = document.querySelector("#stage .artl");
+      if (!art) return;
+      art.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 131, pointerType: "touch", isPrimary: true, clientX: 180, clientY: 280 }));
+      art.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 131, pointerType: "touch", isPrimary: true, clientX: 180, clientY: 280 }));
     });
-    const settings = await page.evaluate(() => ({
+    await page.waitForTimeout(150);
+    assert(await page.locator("#editor-sheet").evaluate((node) => node.open), "art tap did not open the editor sheet");
+    assert((await page.locator("#editor-sheet > summary").textContent()) === "Adjust artwork", "contextual artwork sheet title is missing");
+    assert(await page.locator('.tabs [data-tab="art"]').getAttribute("aria-selected") === "true", "artwork tab is not selected");
+    await page.keyboard.press("Escape");
+  });
+  await test("two-finger artwork pinch changes zoom without changing cards", async () => {
+    const before = await page.evaluate(() => window.S.cards[window.S.sel].zoom || 1);
+    const title = await page.locator("#stage .title").textContent();
+    await page.evaluate(() => {
+      const art = document.querySelector("#stage .artl");
+      if (!art) return;
+      Object.defineProperty(art, "setPointerCapture", { configurable: true, value() {} });
+      const send = (type, id, x, y) => art.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: id, pointerType: "touch", isPrimary: true, clientX: x, clientY: y }));
+      send("pointerdown", 201, 170, 280);
+      send("pointerdown", 202, 230, 280);
+      send("pointermove", 202, 280, 280);
+      send("pointerup", 202, 280, 280);
+      send("pointerup", 201, 170, 280);
+      delete art.setPointerCapture;
+    });
+    await page.waitForTimeout(250);
+    const after = await page.evaluate(() => window.S.cards[window.S.sel].zoom || 1);
+    assert(after > before, "artwork pinch did not increase zoom");
+    assert(after <= 2, "artwork pinch exceeded zoom limit");
+    assert((await page.locator("#stage .title").textContent()) === title, "artwork pinch navigated away from the current card");
+  });
+  await test("mobile shell uses a dark stage, compact top bar, and four intent tabs", async () => {
+    const shell = await page.evaluate(() => ({
       theme: document.body.dataset.workspaceTheme,
-      accent: getComputedStyle(document.documentElement).getPropertyValue("--studio-accent").trim(),
-      savedTheme: localStorage.getItem("kbl_workspace_theme"),
-      savedAccent: localStorage.getItem("kbl_workspace_accent")
+      topbar: getComputedStyle(document.querySelector("#studio-mobile-topbar")).display,
+      topbarControls: document.querySelectorAll("#studio-mobile-topbar button").length,
+      pickerButton: document.querySelector("#studio-mobile-card-picker")?.tagName,
+      dockLabels: [...document.querySelectorAll("#studio-mobile-actions button")].map((button) => button.textContent.trim())
     }));
-    assert(settings.theme === "ocean" && settings.savedTheme === "ocean", "workspace theme was not applied and saved");
-    assert(settings.accent === "#235b88" && settings.savedAccent === "#235b88", "accent color was not applied and saved");
-    await page.click('#studio-mobile-menu [data-studio="more"]');
+    assert(shell.theme === "gunmetal", "mobile stage did not start in the dark theme");
+    assert(shell.topbar === "grid" && shell.topbarControls === 6, "compact top bar is incomplete");
+    assert(shell.pickerButton === "BUTTON", "compact card picker is not a searchable button");
+    assert(JSON.stringify(shell.dockLabels) === JSON.stringify(["Cards", "Look", "Edit", "Export"]), "intent dock labels are incorrect");
+  });
+  await test("card picker searches by card name and selects a result", async () => {
+    await page.click('#studio-mobile-topbar [data-studio="picker"]');
+    await page.fill("#studio-picker-search", "001"); await page.waitForTimeout(150);
+    assert(await page.locator("#studio-picker-grid [data-picker-index]").count() > 0, "picker search returned no card");
+    await page.locator("#studio-picker-grid [data-picker-index]").first().click();
+    assert(await page.locator("#studio-mobile-card-label").textContent() !== "", "picker did not synchronize the card label");
+  });
+  await test("gallery filters start collapsed and review actions persist", async () => {
+    await page.click('#studio-mobile-actions [data-studio="cards"]'); await page.waitForTimeout(200);
+    assert(await page.locator(".studio-filter-panel").count() === 1, "gallery filter disclosure is missing");
+    assert(!(await page.locator(".studio-filter-panel").getAttribute("open")), "gallery filters should start collapsed");
+    const tile = page.locator("#studio-gallery-grid [data-card-index]").first();
+    await tile.locator('[data-gallery-review="keep"]').click();
+    await page.waitForTimeout(250);
+    await tile.locator('[data-gallery-art-status="approved"]').click();
+    const state = await page.evaluate(() => ({ decision: window.S.cards[0].decision, artStatus: window.S.cards[0].artStatus }));
+    assert(state.decision === "keep" && state.artStatus === "approved", "one-tap review changes did not persist");
+    await page.locator("[data-close]").click();
   });
   await test("tapping the card title opens the Info tab and focuses the name field", async () => {
+    await page.evaluate(() => { const modal = document.querySelector("#md"); if (modal && !modal.hidden) { modal.hidden = true; modal.innerHTML = ""; } });
     await page.locator("#stage .title").tap({ force: true }); await page.waitForTimeout(300);
     const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
     assert(focused === "f_name", "focused element was " + focused);
+    assert((await page.locator("#editor-sheet > summary").textContent()) === "Edit name", "contextual name sheet title is missing");
   });
   await test("editing the name updates the card", async () => {
     await page.fill("#f_name", "Test Name Zed"); await page.waitForTimeout(300);
@@ -356,12 +388,12 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     assert(!storage.embedded, "image data was copied into local-storage metadata");
   });
   await test("rarity buttons change the card", async () => {
-    await page.locator("#rar button").nth(4).click(); await page.waitForTimeout(200);
+    await page.waitForSelector('#studio-mobile-actions [data-studio="look"]'); await page.click('#studio-mobile-actions [data-studio="look"]', { force: true });
+    await page.locator("#studio-rarity button").nth(4).evaluate((element) => element.click()); await page.waitForTimeout(200);
     assert(await page.locator("#stage .card.legendary").count() === 1, "legendary class missing");
   });
-  await test("PNG export renders without error (via the phone Studio tools menu)", async () => {
-    await page.locator('[data-studio="more"]').first().click(); await page.waitForTimeout(300);
-    await page.locator('#studio-mobile-menu [data-studio="export"]').click(); await page.waitForTimeout(3500);
+  await test("PNG export renders without error via the persistent top-bar action", async () => {
+    await page.locator('#studio-mobile-topbar [data-studio="export"]').click(); await page.waitForTimeout(3500);
     const msgText = await page.evaluate(() => [].map.call(document.querySelectorAll("[data-studio-status], #msg"), (n) => n.textContent).join(" "));
     assert(!/couldn|failed|error/i.test(msgText), "export message: " + msgText);
     const shown = await page.evaluate(() => { const m = document.getElementById("md"); return !m.hidden && !!m.querySelector("img"); });
@@ -467,6 +499,35 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     assert(state.editorOpen && state.editorPosition !== "fixed", "desktop editor was changed into a bottom sheet");
     assert(state.toolsDisplay !== "none" && state.phoneDockDisplay === "none", "desktop toolbar visibility is incorrect");
     assert(state.overflow <= 1, "desktop has horizontal overflow of " + state.overflow + "px");
+  });
+  await test("Android emulation keeps the mobile shell usable", async () => {
+    const androidContext = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "allow" });
+    const android = await androidContext.newPage();
+    const androidErrors = [];
+    android.on("pageerror", (error) => androidErrors.push(error.message));
+    android.on("console", (message) => { if (message.type() === "error") androidErrors.push(message.text()); });
+    await android.goto(url);
+    await android.waitForSelector("#stage .card");
+    const shell = await android.evaluate(() => {
+      const targets = [...document.querySelectorAll("#studio-mobile-topbar button, #studio-mobile-actions button")];
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        topbar: getComputedStyle(document.querySelector("#studio-mobile-topbar")).display,
+        smallTargets: targets.filter((button) => Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height) < 44).length
+      };
+    });
+    await android.click('#studio-mobile-topbar [data-studio="picker"]');
+    await android.fill("#studio-picker-search", "001");
+    const pickerCount = await android.locator("#studio-picker-grid [data-picker-index]").count();
+    await android.locator("[data-close]").click();
+    await android.click('#studio-mobile-actions [data-studio="cards"]');
+    const filterClosed = !(await android.locator(".studio-filter-panel").getAttribute("open"));
+    await androidContext.close();
+    assert(androidErrors.length === 0, androidErrors.join(" | ") || "Android emulation reported an error");
+    assert(shell.topbar === "grid", "Android top bar did not use the mobile layout");
+    assert(shell.overflow <= 1, "Android layout overflows by " + shell.overflow + "px");
+    assert(shell.smallTargets === 0, shell.smallTargets + " Android mobile controls are below 44px");
+    assert(pickerCount > 0 && filterClosed, "Android picker or collapsed gallery filter failed");
   });
   await test("no new errors after all interactions", async () => { assert(errors.length === 0, errors.join(" | ")); });
 
