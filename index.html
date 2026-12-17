@@ -76,7 +76,13 @@
   <script src="js/storage.js"></script>
   <script>
     if ("serviceWorker" in navigator && window.isSecureContext) {
-      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function (error) {
+          window.__kblServiceWorkerRegistrationError = error && error.name
+            ? error.name + ": " + error.message
+            : String(error);
+        });
+      });
     }
   </script>
 </body>

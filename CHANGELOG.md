@@ -7,6 +7,7 @@
 - Added axe-core and CLS regression checks for the initial phone view, editor sheet, and More menu.
 - Added GitHub Actions CI for the Playwright suite and documented Node.js 20 as the supported test runtime.
 - Added a 10-minute CI job timeout and bounded Playwright browser shutdown to prevent a completed test suite from hanging during teardown.
+- Bounded service-worker readiness in CI and added registration-state diagnostics when activation stalls.
 - Added a web app manifest, app icons and a service worker so the studio can be installed on a phone and opened offline.
 - Added a Playwright smoke-test suite (`npm test`) and a package.json.
 - Restored the missing 192px and 512px install icons referenced by the manifest and service-worker shell cache.

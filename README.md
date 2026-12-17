@@ -38,7 +38,7 @@ Open `http://localhost:8000`. Opening `index.html` directly can block PNG export
 
 ## Tests
 
-Use Node.js 20 or newer. Run `npm ci`, then `npx playwright install chromium`, then `npm test`. The Playwright suite checks mobile layout stability and runs axe-core on the initial view, editor sheet, and More menu. It also covers card swipes and their exclusions, editor dismissal and keyboard positioning, tap-to-edit, crop dragging, persistent workspace themes and accent, IndexedDB artwork, PNG output, offline opening, and desktop layout. If Chromium is already installed system-wide, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` (for example `/usr/bin/chromium`) when running `npm test`. GitHub Actions runs the same tests on pushes and pull requests to `main`, with a 10-minute job limit. The test runner also fails with a clear message if Chromium does not shut down within 10 seconds after the suite.
+Use Node.js 20 or newer. Run `npm ci`, then `npx playwright install chromium`, then `npm test`. The Playwright suite checks mobile layout stability and runs axe-core on the initial view, editor sheet, and More menu. It also covers card swipes and their exclusions, editor dismissal and keyboard positioning, tap-to-edit, crop dragging, persistent workspace themes and accent, IndexedDB artwork, PNG output, offline opening, and desktop layout. If Chromium is already installed system-wide, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` (for example `/usr/bin/chromium`) when running `npm test`. GitHub Actions runs the same tests on pushes and pull requests to `main`, with a 10-minute job limit. The test runner bounds both service-worker readiness and browser shutdown at 10 seconds, reporting diagnostics when service-worker activation stalls.
 
 ## Storage and backups
 

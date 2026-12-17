@@ -342,7 +342,43 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   await test("manifest and service worker are valid", async () => {
     const pwa = await page.evaluate(async () => {
       const manifest = await fetch("manifest.webmanifest").then((r) => r.json());
-      const registration = await navigator.serviceWorker.ready;
+      const serviceWorkerSupported = "serviceWorker" in navigator;
+      if (!serviceWorkerSupported) {
+        return {
+          timedOut: true,
+          serviceWorkerSupported,
+          secureContext: window.isSecureContext,
+          controlled: false,
+          registrationError: null,
+          registrationStates: []
+        };
+      }
+      let readinessTimer;
+      const readiness = await Promise.race([
+        navigator.serviceWorker.ready.then((registration) => ({ registration })),
+        new Promise((resolve) => {
+          readinessTimer = setTimeout(() => resolve({ timedOut: true }), 10000);
+        })
+      ]);
+      clearTimeout(readinessTimer);
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      const registrationStates = registrations.map((registration) => ({
+        scope: registration.scope,
+        installing: registration.installing && registration.installing.state,
+        waiting: registration.waiting && registration.waiting.state,
+        active: registration.active && registration.active.state
+      }));
+      if (readiness.timedOut) {
+        return {
+          timedOut: true,
+          serviceWorkerSupported,
+          secureContext: window.isSecureContext,
+          controlled: !!navigator.serviceWorker.controller,
+          registrationError: window.__kblServiceWorkerRegistrationError || null,
+          registrationStates
+        };
+      }
+      const registration = readiness.registration;
       const cache = await caches.open("kbl-shell-v2");
       const cached = (await cache.keys()).map((request) => new URL(request.url).pathname);
       const iconResults = await Promise.all(manifest.icons.map(async (icon) => {
@@ -350,12 +386,15 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
         return response.ok && cached.includes(new URL(icon.src, location.href).pathname);
       }));
       return {
+        timedOut: false,
         iconCount: manifest.icons && manifest.icons.length,
         active: !!registration.active,
+        registrationStates,
         iconsCached: iconResults.every(Boolean),
         exportModuleCached: cached.includes(new URL("js/export-assets.js", location.href).pathname)
       };
     });
+    assert(!pwa.timedOut, "service worker did not become ready within 10 seconds: " + JSON.stringify(pwa));
     assert(pwa.iconCount === 2, "manifest icons missing");
     assert(pwa.active, "service worker did not activate (precache may have failed)");
     assert(pwa.iconsCached, "one or more install icons were not cached");
