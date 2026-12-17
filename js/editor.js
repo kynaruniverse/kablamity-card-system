@@ -439,7 +439,8 @@
       var h = '<label class="pick">Upload image<input type="file" accept="image/*" id="f_img" hidden></label>';
       h += '<p class="hint">' + (d.img
         ? "Image added. Upload another to replace it, or drop one onto the card."
-        : "No image yet, so this card shows generated art. You can also drop an image onto the card.") + "</p>";
+        : "No image yet, so this card shows generated art. Add artwork to make this card review-ready, or drop an image onto the card.") + "</p>";
+      if (!d.img) h += '<button type="button" id="b_add_art" class="studio-add-art">Add artwork</button>';
       if (d.img) {
         h += seg("fit", [["0", "Fill card"], ["1", "Fit with blur"]], d.fit ? 1 : 0);
         h += slider("f_py", "Move art up and down", y);
@@ -460,13 +461,13 @@
     look: function (d) {
       var cur = d.effect || "auto";
       var inten = d.intensity == null ? 75 : +d.intensity;
-      var h = '<div class="f wide"><span>Rarity</span><div class="seg" id="studio-rarity">' + Object.keys(R).map(function (key) {
+      var h = '<div class="f wide"><span>Rarity</span><div class="seg studio-look-carousel" id="studio-rarity">' + Object.keys(R).map(function (key) {
         return '<button type="button" class="studio-rarity-choice" data-rarity="' + key + '" aria-pressed="' + (d.rar === key) + '">' + esc(R[key].n) + '</button>';
       }).join("") + '</div></div>';
       h += field("Frame (independent of rarity)", '<select id="f_frame">' + Object.keys(FRAME_OPTIONS).map(function (key) {
         return '<option value="' + key + '"' + ((d.frame || "auto") === key ? " selected" : "") + '>' + esc(FRAME_OPTIONS[key]) + '</option>';
       }).join("") + '</select>', "wide");
-      h += '<div class="chips" id="chips">' + Object.keys(FX).map(function (k) {
+      h += '<div class="chips studio-look-carousel" id="chips">' + Object.keys(FX).map(function (k) {
         return '<button type="button" class="chip" data-fx="' + k + '" aria-pressed="' + (k === cur) + '"><i></i><span>' + esc(FX[k].n) + "</span></button>";
       }).join("") + "</div>";
       h += '<p class="hint" id="fxd">' + esc(FX[cur].d) + "</p>";
@@ -719,6 +720,9 @@
     }
 
     switch (b.id) {
+      case "b_add_art":
+        q("#f_img").click();
+        break;
       case "b_rm": d.img = null; d.fit = 0; save(); renderCard(); renderPanel(); break;
       case "b_variant_save": saveArtVariant(); break;
       case "b_variant_use": useArtVariant(); break;

@@ -115,6 +115,11 @@
       n.textContent = t;
       n.dataset.state = kind || "saved";
     });
+    var mobileSaved = q("#studio-mobile-saved");
+    if (mobileSaved) {
+      mobileSaved.textContent = kind === "saving" ? "Saving…" : kind === "error" ? "Needs attention" : "Saved";
+      mobileSaved.dataset.state = kind || "saved";
+    }
   }
   function backupLabel() {
     var value = "";
@@ -458,9 +463,11 @@
       '<button type="button" data-studio="prev" class="studio-top-icon" aria-label="Previous card">‹</button>' +
       '<button type="button" data-studio="next" class="studio-top-icon" aria-label="Next card">›</button>' +
       '<button type="button" data-studio="picker" id="studio-mobile-card-picker" class="studio-mobile-card-picker" title="Search and choose card"><span id="studio-mobile-card-label">KBL 001 / 050</span></button>' +
+      '<button type="button" data-studio="tools" class="studio-top-icon" aria-label="Open tools">⋯</button>' +
       '<button type="button" data-studio="undo" class="studio-top-icon" aria-label="Undo">↶</button>' +
       '<button type="button" data-studio="redo" class="studio-top-icon" aria-label="Redo">↷</button>' +
-      '<button type="button" data-studio="export" class="studio-top-icon" aria-label="Export current card">⇩</button>';
+      '<button type="button" data-studio="export" class="studio-top-icon" aria-label="Export current card">⇩</button>' +
+      '<span id="studio-mobile-saved" aria-live="polite">Saved</span>';
     document.body.insertBefore(topbar, document.body.firstChild);
     topbar.addEventListener("click", toolClick);
     var mobile = document.createElement("nav");
@@ -475,16 +482,12 @@
     mobileMenu.id = "studio-mobile-menu";
     mobileMenu.hidden = true;
     mobileMenu.innerHTML = `
-      <div class="studio-mobile-menu-head"><strong>Studio tools</strong><button data-studio="more">Close</button></div>
-      <div class="studio-mobile-menu-grid">
-        <button data-studio="undo">Undo</button><button data-studio="redo">Redo</button>
-        <button data-studio="export">Current card PNG</button><button data-studio="gallery">Organize gallery</button>
-        <button data-studio="crop">Crop &amp; focus</button><button data-studio="texture">Texture library</button>
-        <button data-studio="dashboard">Set readiness</button><button data-studio="capture">Capture mode</button>
-        <button data-studio="light">Studio light</button><button data-studio="compare">Compare effects</button>
-        <button data-studio="export-center">Export center</button><button data-studio="project-save">Save project</button>
-        <button data-studio="project-open">Open project</button>
-      </div>
+      <div class="studio-mobile-menu-head"><strong>Tools</strong><button data-studio="tools">Done</button></div>
+      <label class="studio-tools-search">Search tools<input type="search" id="studio-tools-search" placeholder="Search tools" autocomplete="off"></label>
+      <div class="studio-tool-group"><h3>Review</h3><div class="studio-mobile-menu-grid"><button data-studio="gallery">Organize gallery</button><button data-studio="dashboard">Set readiness</button><button data-studio="all-cards">All cards</button><button data-studio="design-guide">Design guide</button></div></div>
+      <div class="studio-tool-group"><h3>Adjust</h3><div class="studio-mobile-menu-grid"><button data-studio="crop">Crop &amp; focus</button><button data-studio="texture">Texture library</button><button data-studio="light">Studio light</button><button data-studio="compare">Compare effects</button></div></div>
+      <div class="studio-tool-group"><h3>Export and project</h3><div class="studio-mobile-menu-grid"><button data-studio="export-center">Export center</button><button data-studio="zip">Export set ZIP</button><button data-studio="project-save">Save project</button><button data-studio="project-open">Open project</button></div></div>
+      <div class="studio-tool-group"><h3>History</h3><div class="studio-mobile-menu-grid"><button data-studio="undo">Undo</button><button data-studio="redo">Redo</button><button data-studio="export">Current card PNG</button><button data-studio="capture">Capture mode</button></div></div>
       <div class="studio-mobile-settings">
         <label>Workspace <select data-studio-theme>${Object.keys(THEMES).map(function (k) { return '<option value="' + k + '">' + THEMES[k].n + '</option>'; }).join("")}</select></label>
         <label>Accent <input type="color" data-studio-accent value="${esc(accentColor)}"></label>
@@ -495,6 +498,18 @@
     tools.addEventListener("click", toolClick);
     mobile.addEventListener("click", toolClick);
     mobileMenu.addEventListener("click", toolClick);
+    q("#studio-tools-search").addEventListener("input", function (e) {
+      var query = e.target.value.toLowerCase().trim();
+      qa(".studio-tool-group", mobileMenu).forEach(function (group) {
+        var matches = false;
+        qa("button", group).forEach(function (button) {
+          var visible = !query || button.textContent.toLowerCase().indexOf(query) >= 0;
+          button.hidden = !visible;
+          matches = matches || visible;
+        });
+        group.hidden = !matches;
+      });
+    });
     q("#studio-project-file").addEventListener("change", function (e) {
       if (e.target.files[0]) importProject(e.target.files[0]);
       e.target.value = "";
@@ -532,13 +547,31 @@
     if (more) more.setAttribute("aria-expanded", "false");
   }
 
+  function openMobileSection(id) {
+    var section = q("#" + id);
+    if (!section) return;
+    section.open = true;
+    section.classList.add("mobile-section-open");
+    closeMobileMenu();
+    section.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
   function toolClick(e) {
     var b = e.target.closest("[data-studio]");
     if (!b) return;
     var action = b.dataset.studio;
     if (action !== "more") closeMobileMenu();
     if (action === "picker") showCardPicker();
+    else if (action === "tools") {
+      var toolsMenu = q("#studio-mobile-menu");
+      if (toolsMenu) {
+        toolsMenu.hidden = !toolsMenu.hidden;
+        if (!toolsMenu.hidden) q("#studio-tools-search").focus();
+      }
+    }
     else if (action === "cards" || action === "gallery") showGallery();
+    else if (action === "all-cards") openMobileSection("all-cards-sheet");
+    else if (action === "design-guide") openMobileSection("design-guide-sheet");
     else if (action === "look") openEditorTab("look", "Adjust look");
     else if (action === "dashboard") showDashboard();
     else if (action === "texture") showTextureLibrary();
@@ -804,10 +837,26 @@
   function showGallery() {
     md.hidden = false;
     md.innerHTML =
-      '<div class="mb studio-modal studio-gallery-modal" role="dialog" aria-modal="true" aria-labelledby="studio-gallery-title"><button class="studio-close" data-close>Close</button><h2 id="studio-gallery-title">Set gallery</h2><p>Review the set as an artwork design library. Select a card to edit it.</p>' +
+      '<div class="mb studio-modal studio-gallery-modal" role="dialog" aria-modal="true" aria-labelledby="studio-gallery-title"><button class="studio-close" data-close>Close</button><h2 id="studio-gallery-title">Set gallery</h2><p>Review the set as an artwork design library. Select a card to edit it.</p><p class="studio-gallery-card-swipe">Swipe a card right to Keep, left to Cut, or use the one-tap review buttons for Maybe and art status.</p>' +
       galleryControls() +
       '<div id="studio-dropzone">Drop multiple images here to assign them in visible-card order</div><div id="studio-gallery-grid"></div></div>';
     var box = q(".studio-gallery-modal");
+    var swipeStart = null;
+    box.addEventListener("touchstart", function (e) {
+      var item = e.target.closest("[data-card-index]");
+      if (!item || e.touches.length !== 1) return;
+      swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, index: +item.dataset.cardIndex };
+    }, { passive: true });
+    box.addEventListener("touchend", function (e) {
+      if (!swipeStart || e.changedTouches.length !== 1) return;
+      var end = e.changedTouches[0];
+      var dx = end.clientX - swipeStart.x;
+      var dy = end.clientY - swipeStart.y;
+      var index = swipeStart.index;
+      swipeStart = null;
+      if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+      galleryAction(dx > 0 ? "decision:keep" : "decision:cut", index);
+    }, { passive: true });
     box.addEventListener("click", function (e) {
       if (e.target.matches("[data-close]")) return closeModal();
       var bulk = e.target.closest("[data-gallery-bulk]");

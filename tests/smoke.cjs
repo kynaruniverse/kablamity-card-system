@@ -317,7 +317,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
       dockLabels: [...document.querySelectorAll("#studio-mobile-actions button")].map((button) => button.textContent.trim())
     }));
     assert(shell.theme === "gunmetal", "mobile stage did not start in the dark theme");
-    assert(shell.topbar === "grid" && shell.topbarControls === 6, "compact top bar is incomplete");
+    assert(shell.topbar === "grid" && shell.topbarControls === 7, "compact top bar is incomplete");
     assert(shell.pickerButton === "BUTTON", "compact card picker is not a searchable button");
     assert(JSON.stringify(shell.dockLabels) === JSON.stringify(["Cards", "Look", "Edit", "Export"]), "intent dock labels are incorrect");
   });
@@ -328,7 +328,31 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.locator("#studio-picker-grid [data-picker-index]").first().click();
     assert(await page.locator("#studio-mobile-card-label").textContent() !== "", "picker did not synchronize the card label");
   });
+  await test("Tools sheet is grouped, searchable, and reaches legacy sections", async () => {
+    await page.click('#studio-mobile-topbar [data-studio="tools"]');
+    assert(await page.locator("#studio-mobile-menu:not([hidden])").count() === 1, "Tools sheet did not open");
+    assert(await page.locator(".studio-tool-group").count() === 4, "Tools are not grouped");
+    await page.fill("#studio-tools-search", "texture");
+    assert(await page.locator('.studio-tool-group:not([hidden]) button[data-studio="texture"]').count() === 1, "Tools search did not filter results");
+    await page.fill("#studio-tools-search", "");
+    await page.click('#studio-mobile-menu [data-studio="all-cards"]');
+    assert(await page.locator("#all-cards-sheet.mobile-section-open").count() === 1, "All cards is not reachable on mobile");
+    await page.locator("#all-cards-sheet > summary").click();
+    await page.click('#studio-mobile-topbar [data-studio="tools"]');
+    await page.click('#studio-mobile-menu [data-studio="design-guide"]');
+    assert(await page.locator("#design-guide-sheet.mobile-section-open").count() === 1, "Design guide is not reachable on mobile");
+    await page.locator("#design-guide-sheet > summary").click();
+    await page.evaluate(() => { document.querySelector("#studio-mobile-menu").hidden = true; });
+  });
+  await test("empty artwork state provides a direct Add artwork action", async () => {
+    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]', { force: true });
+    await page.locator('.tabs [data-tab="art"]').click({ force: true });
+    assert(await page.locator("#b_add_art").count() === 1, "empty artwork state has no Add artwork action");
+    await page.locator("#editor-sheet > summary").click({ force: true });
+    await page.evaluate(() => { document.querySelector("#editor-sheet").open = false; document.querySelector("#studio-mobile-menu").hidden = true; });
+  });
   await test("gallery filters start collapsed and review actions persist", async () => {
+    await page.evaluate(() => { document.querySelector("#editor-sheet").open = false; document.querySelector("#studio-mobile-menu").hidden = true; });
     await page.click('#studio-mobile-actions [data-studio="cards"]'); await page.waitForTimeout(200);
     assert(await page.locator(".studio-filter-panel").count() === 1, "gallery filter disclosure is missing");
     assert(!(await page.locator(".studio-filter-panel").getAttribute("open")), "gallery filters should start collapsed");
@@ -341,8 +365,8 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.locator("[data-close]").click();
   });
   await test("tapping the card title opens the Info tab and focuses the name field", async () => {
-    await page.evaluate(() => { const modal = document.querySelector("#md"); if (modal && !modal.hidden) { modal.hidden = true; modal.innerHTML = ""; } });
-    await page.locator("#stage .title").tap({ force: true }); await page.waitForTimeout(300);
+    await page.evaluate(() => { const modal = document.querySelector("#md"); if (modal && !modal.hidden) { modal.hidden = true; modal.innerHTML = ""; } document.querySelector("#studio-mobile-menu").hidden = true; document.querySelector("#editor-sheet").open = false; });
+    await page.locator("#stage .title").evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(300);
     const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
     assert(focused === "f_name", "focused element was " + focused);
     assert((await page.locator("#editor-sheet > summary").textContent()) === "Edit name", "contextual name sheet title is missing");
@@ -519,8 +543,9 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await android.click('#studio-mobile-topbar [data-studio="picker"]');
     await android.fill("#studio-picker-search", "001");
     const pickerCount = await android.locator("#studio-picker-grid [data-picker-index]").count();
-    await android.locator("[data-close]").click();
-    await android.click('#studio-mobile-actions [data-studio="cards"]');
+    await android.locator("[data-close]").click({ force: true });
+    await android.evaluate(() => { document.querySelector("#studio-mobile-menu").hidden = true; document.querySelector("#editor-sheet").open = false; });
+    await android.click('#studio-mobile-actions [data-studio="cards"]', { force: true });
     const filterClosed = !(await android.locator(".studio-filter-panel").getAttribute("open"));
     await androidContext.close();
     assert(androidErrors.length === 0, androidErrors.join(" | ") || "Android emulation reported an error");

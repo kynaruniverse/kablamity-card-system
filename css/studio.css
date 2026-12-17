@@ -1544,3 +1544,127 @@ body.studio-exporting #dock {
     background: #0b0614;
   }
 }
+
+/* Final mobile polish: sheets are full-width, opaque, and finish at the thumb edge. */
+@media (max-width: 720px) {
+  #studio-mobile-topbar {
+    grid-template-columns: 44px 44px minmax(0, 1fr) repeat(4, 44px);
+  }
+
+  #studio-mobile-saved {
+    position: absolute;
+    top: calc(1px + env(safe-area-inset-top));
+    right: 10px;
+    z-index: 2;
+    padding: 1px 4px;
+    color: #9ffaff;
+    font-size: 9px;
+    font-weight: 800;
+    pointer-events: none;
+  }
+  #studio-mobile-saved[data-state="saving"] { color: var(--studio-warn); }
+  #studio-mobile-saved[data-state="error"] { color: #ff6e7a; }
+
+  #studio-mobile-menu:not([hidden]) {
+    display: block !important;
+    max-height: min(78dvh, 680px);
+    overflow: auto;
+  }
+
+  .studio-tools-search {
+    display: grid;
+    gap: 4px;
+    margin: 0 0 12px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .studio-tools-search input {
+    min-height: 44px;
+    border: 1px solid var(--studio-line);
+    border-radius: 9px;
+    padding: 8px 10px;
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+  }
+  .studio-tool-group { margin-top: 10px; }
+  .studio-tool-group h3 {
+    margin: 0 0 5px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    opacity: .7;
+  }
+
+  #panel > .edw.mobile-section-open {
+    display: block;
+    margin: 8px;
+    padding: 10px;
+    border-color: var(--studio-cyan);
+    background: var(--studio-panel);
+    scroll-margin-top: 68px;
+  }
+
+  .md:not([hidden]) {
+    display: grid;
+    place-items: end stretch;
+    padding: 0;
+    background: #000e;
+  }
+  .studio-modal {
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    margin: 0;
+    padding: 18px 14px calc(76px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    background: var(--studio-panel);
+    box-shadow: 0 -12px 40px #000b;
+  }
+  .studio-modal .studio-close {
+    position: absolute;
+    top: auto;
+    left: 14px;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 5;
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    border-radius: 10px;
+    font-size: 0;
+  }
+  .studio-modal .studio-close::after {
+    content: "Done";
+    font-size: 14px;
+    font-weight: 800;
+  }
+}
+.studio-add-art {
+  min-height: 44px;
+  border: 1px solid var(--studio-cyan);
+  border-radius: 9px;
+  background: #4ff0ff22;
+  color: var(--studio-ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+.studio-look-carousel {
+  display: flex !important;
+  gap: 7px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  padding: 3px 2px 8px;
+}
+.studio-look-carousel > * {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.studio-gallery-card-swipe {
+  margin: 5px 0 9px;
+  font-size: 11px;
+  opacity: .7;
+}

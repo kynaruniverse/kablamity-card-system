@@ -16,6 +16,7 @@
 - Updated setup documentation and generated a package lock file. The 50-card seed data was not changed.
 - Rebuilt the mobile shell around a dark card stage, compact top bar, four intent tabs, contextual editor sheets, direct artwork manipulation, searchable card picking, collapsed gallery filters, and one-tap review/status actions.
 - Added regression coverage for the mobile redesign, gallery review persistence, accessibility, picker search, and Android Pixel 7 emulation. Physical Android testing remains device-dependent.
+- Completed the remaining mobile audit polish: grouped and searchable Tools, mobile access to All cards and Design guide, full-width opaque mobile sheets with bottom Done actions, a swipeable Look presentation, a direct Add artwork empty state, and left/right gallery review swipes.
 
 The suite passes on the iPhone 13 viewport, Android Pixel 7 emulation, and a separate desktop viewport using `/usr/bin/chromium` in this environment. Physical Android testing has not been done.
 
