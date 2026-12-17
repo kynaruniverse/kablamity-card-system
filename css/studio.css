@@ -1186,3 +1186,43 @@ body.studio-exporting #dock {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+@media (max-width: 720px) {
+  body.mobile-editor-open #dock {
+    position: sticky !important;
+    top: 0;
+    z-index: 85;
+    width: 100%;
+    background: var(--page);
+  }
+
+  body.mobile-editor-open #dock .cs,
+  body.mobile-editor-open #rar {
+    display: none !important;
+  }
+
+  body.mobile-editor-open #stage .wrap {
+    width: min(240px, 64vw, calc(38dvh * 0.716));
+  }
+
+  body.mobile-editor-open #editor-sheet[open] {
+    position: relative !important;
+    inset: auto !important;
+    z-index: auto;
+    max-height: none;
+    margin: 0 8px 12px !important;
+    overflow: visible;
+  }
+
+  body.mobile-editor-open #editor-sheet[open] > summary {
+    position: relative;
+    top: auto;
+  }
+
+  body.mobile-editor-open #editor-sheet[open] > .ed {
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}

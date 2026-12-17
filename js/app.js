@@ -392,8 +392,8 @@ function renderCard() {
   var k = SK[ty.k];
   var rarKey = Object.prototype.hasOwnProperty.call(R, d.rar) ? d.rar : "common";
   var frameKey = Object.prototype.hasOwnProperty.call(FRAME_OPTIONS, d.frame) ? d.frame : "auto";
-  var r = frameKey === "auto" ? R[rarKey] : frameKey === "none" ? FRAME_NONE : R[frameKey];
-  var frameSrc = frameKey === "auto" ? FRAME_FILES[rarKey] : FRAME_FILES[frameKey];
+  var r = R[rarKey];
+  var frameSrc = frameKey === "auto" || frameKey === "none" ? "" : FRAME_FILES[frameKey];
   var pos = typeof d.pos === "string" && /^\d{1,3}%\s+\d{1,3}%$/.test(d.pos) && d.pos.split(/\s+/).every(function (part) { return parseInt(part, 10) <= 100; }) ? d.pos : "50% 35%";
   var n = parseFloat(pos.split(" ")[1]) || 35;
 
@@ -471,7 +471,7 @@ function renderCard() {
     ";--r2:" +
     r.r2 +
     ";--rw:" +
-    r.rw +
+    (frameSrc ? "0cqw" : r.rw) +
     ";--hl:" +
     r.hl +
     ";--foil:" +

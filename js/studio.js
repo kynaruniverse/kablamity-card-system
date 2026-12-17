@@ -168,8 +168,24 @@
     body.classList.toggle("mobile-editor-open", mobile && sheet.open);
     var button = q('#studio-mobile-actions [data-studio="edit-sheet"]');
     if (button) button.setAttribute("aria-expanded", String(mobile && sheet.open));
+    if (mobile) {
+      window.requestAnimationFrame(function () {
+        var dock = q("#dock");
+        if (sheet.open && dock) {
+          var sheetTop = sheet.getBoundingClientRect().top + window.scrollY;
+          var previewHeight = dock.getBoundingClientRect().height;
+          window.scrollTo({
+            top: Math.max(0, sheetTop - previewHeight - 8),
+            behavior: "smooth"
+          });
+        } else if (dock) {
+          dock.scrollIntoView({ block: "start", behavior: "smooth" });
+        }
+      });
+    }
     if (restoreFocus && button) button.focus({ preventScroll: true });
   }
+
 
   function syncMobileViewport() {
     if (!window.matchMedia("(max-width: 720px)").matches) {

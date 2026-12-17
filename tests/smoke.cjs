@@ -94,8 +94,22 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     const violations = states.flat();
     assert(violations.length === 0, "axe violations: " + JSON.stringify(violations));
   });
-  await test("rarity-frame overlay has intrinsic dimensions and fills the card", async () => {
-    const overlay = await page.locator(".kbl-frame-overlay").evaluate((image) => {
+  await test("original frame is the default and selected frames replace its rim", async () => {
+    const original = await page.evaluate(() => ({
+      frame: window.S.cards[window.S.sel].frame,
+      overlayCount: document.querySelectorAll("#stage .kbl-frame-overlay").length,
+      padding: parseFloat(getComputedStyle(document.querySelector("#stage .card")).padding)
+    }));
+    assert(original.frame === "auto", "default frame is not set to follow rarity");
+    assert(original.overlayCount === 0, "an unselected frame overlay is visible");
+    assert(original.padding > 0, "original rarity rim is missing");
+
+    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
+    await page.locator('.tabs [data-tab="look"]').click();
+    await page.locator("#f_frame").selectOption("rare");
+    await page.waitForFunction(() => !!document.querySelector("#stage .kbl-frame-overlay"));
+
+    const preview = await page.locator(".kbl-frame-overlay").evaluate((image) => {
       const frame = image.getBoundingClientRect();
       const card = image.parentElement.getBoundingClientRect();
       return {
@@ -103,17 +117,38 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
         height: image.getAttribute("height"),
         position: getComputedStyle(image).position,
         widthDifference: Math.abs(frame.width - card.width),
-        heightDifference: Math.abs(frame.height - card.height)
+        heightDifference: Math.abs(frame.height - card.height),
+        cardPadding: parseFloat(getComputedStyle(document.querySelector("#stage .card")).padding)
       };
     });
-    assert(overlay.width === "630" && overlay.height === "880", "frame dimensions were not reserved");
-    assert(overlay.position === "absolute" && overlay.widthDifference < 1 && overlay.heightDifference < 1, "frame did not cover its card bounds");
+    assert(preview.width === "630" && preview.height === "880", "frame dimensions were not reserved");
+    assert(preview.position === "absolute" && preview.widthDifference < 1 && preview.heightDifference < 1, "frame did not cover its card bounds");
+    assert(preview.cardPadding === 0, "the old rarity rim is still underneath the selected frame");
+
+    await page.locator("#f_frame").selectOption("auto");
+    await page.waitForFunction(() => !document.querySelector("#stage .kbl-frame-overlay"));
+    await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
   });
+
   await test("mobile editor opens as a fixed bottom sheet and can be dismissed", async () => {
     assert(!(await page.locator("#editor-sheet").evaluate((node) => node.open)), "editor sheet should start closed on phone");
     await page.click('#studio-mobile-actions [data-studio="edit-sheet"]');
-    const openState = await page.locator("#editor-sheet").evaluate((node) => ({ open: node.open, position: getComputedStyle(node).position }));
-    assert(openState.open && openState.position === "fixed", "edit panel did not open as a bottom sheet");
+    const openState = await page.evaluate(() => {
+      const sheet = document.querySelector("#editor-sheet");
+      const dock = document.querySelector("#dock");
+      const card = document.querySelector("#stage .wrap");
+      return {
+        open: sheet.open,
+        editorPosition: getComputedStyle(sheet).position,
+        previewPosition: getComputedStyle(dock).position,
+        cardBottom: card.getBoundingClientRect().bottom,
+        viewportHeight: window.innerHeight
+      };
+    });
+    assert(openState.open && openState.editorPosition === "relative", "edit panel is still an overlay");
+    assert(openState.previewPosition === "sticky", "card preview is not pinned while editing");
+    assert(openState.cardBottom > 0 && openState.cardBottom < openState.viewportHeight, "card preview is not visible while editing");
+
     await page.click("#editor-sheet > summary");
     await page.waitForTimeout(80);
     assert(!(await page.locator("#editor-sheet").evaluate((node) => node.open)), "editor sheet did not close from its handle");
@@ -157,9 +192,10 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
       const values = {
         inset: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--studio-keyboard-inset")),
         dockBottom: parseFloat(getComputedStyle(document.querySelector("#studio-mobile-actions")).bottom),
-        sheetBottom: parseFloat(getComputedStyle(document.querySelector("#editor-sheet")).bottom),
-        sheetMax: parseFloat(getComputedStyle(document.querySelector("#editor-sheet")).maxHeight)
+        editorPosition: getComputedStyle(document.querySelector("#editor-sheet")).position,
+        previewPosition: getComputedStyle(document.querySelector("#dock")).position
       };
+
       document.activeElement.blur();
       delete window.visualViewport;
       delete window.innerHeight;
@@ -167,8 +203,10 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
       return values;
     });
     assert(layout.inset > 300, "keyboard inset was not detected: " + layout.inset);
-    assert(layout.dockBottom > 300 && layout.sheetBottom > 300, "fixed phone controls stayed beneath the keyboard");
-    assert(layout.sheetMax < 260, "editor sheet did not fit the reduced visual viewport");
+    assert(layout.dockBottom > 300, "phone action dock stayed beneath the keyboard");
+    assert(layout.editorPosition === "relative", "editor reverted to a covering sheet");
+    assert(layout.previewPosition === "sticky", "card preview is not pinned above the editor");
+
     await page.keyboard.press("Escape");
   });
   await test("next / previous card buttons work", async () => {
