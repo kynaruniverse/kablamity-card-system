@@ -73,7 +73,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     const total = shifts.reduce((sum, value) => sum + value, 0);
     assert(total < 0.1, "startup CLS was " + total.toFixed(3) + " from " + shifts.length + " shifts");
   });
-  await test("axe reports no violations in the initial, editor, or Cards-sheet states", async () => {
+  await test("axe reports no violations in the initial, editor, or mobile gallery states", async () => {
     await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
     const scan = async () => page.evaluate(async () => {
       const result = await axe.run(document);
@@ -335,13 +335,23 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.fill("#studio-tools-search", "texture");
     assert(await page.locator('.studio-tool-group:not([hidden]) button[data-studio="texture"]').count() === 1, "Tools search did not filter results");
     await page.fill("#studio-tools-search", "");
+
     await page.click('#studio-mobile-menu [data-studio="all-cards"]');
-    assert(await page.locator("#all-cards-sheet.mobile-section-open").count() === 1, "All cards is not reachable on mobile");
-    await page.locator("#all-cards-sheet > summary").click();
+    const allCardsSheet = page.locator("#all-cards-sheet");
+    assert(await allCardsSheet.evaluate((node) => node.open), "All cards section did not open");
+    assert(await allCardsSheet.isVisible(), "All cards section is not visible");
+    assert(await allCardsSheet.locator("#tbl").count() === 1, "All cards content is missing");
+
+    await allCardsSheet.locator("> summary").click();
+
     await page.click('#studio-mobile-topbar [data-studio="tools"]');
     await page.click('#studio-mobile-menu [data-studio="design-guide"]');
-    assert(await page.locator("#design-guide-sheet.mobile-section-open").count() === 1, "Design guide is not reachable on mobile");
-    await page.locator("#design-guide-sheet > summary").click();
+    const designGuideSheet = page.locator("#design-guide-sheet");
+    assert(await designGuideSheet.evaluate((node) => node.open), "Design guide section did not open");
+    assert(await designGuideSheet.isVisible(), "Design guide section is not visible");
+    assert(await designGuideSheet.locator("#sheet").count() === 1, "Design guide content is missing");
+
+    await designGuideSheet.locator("> summary").click();
     await page.evaluate(() => { document.querySelector("#studio-mobile-menu").hidden = true; });
   });
   await test("empty artwork state provides a direct Add artwork action", async () => {
@@ -357,13 +367,84 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     assert(await page.locator(".studio-filter-panel").count() === 1, "gallery filter disclosure is missing");
     assert(!(await page.locator(".studio-filter-panel").getAttribute("open")), "gallery filters should start collapsed");
     const tile = page.locator("#studio-gallery-grid [data-card-index]").first();
+    const tileIndex = Number(await tile.getAttribute("data-card-index"));
+
     await tile.locator('[data-gallery-review="keep"]').click();
     await page.waitForTimeout(250);
-    await tile.locator('[data-gallery-art-status="approved"]').click();
-    const state = await page.evaluate(() => ({ decision: window.S.cards[0].decision, artStatus: window.S.cards[0].artStatus }));
+
+    const refreshedTile = page.locator('#studio-gallery-grid [data-card-index="' + tileIndex + '"]');
+    await refreshedTile.locator('[data-gallery-art-status="approved"]').click();
+
+    const state = await page.evaluate((index) => ({
+      decision: window.S.cards[index].decision,
+      artStatus: window.S.cards[index].artStatus
+    }), tileIndex);
+
     assert(state.decision === "keep" && state.artStatus === "approved", "one-tap review changes did not persist");
     await page.locator("[data-close]").click();
   });
+  
+  await test("gallery swipes mark the selected card Keep or Cut", async () => {
+    await page.evaluate(() => {
+      document.querySelector("#editor-sheet").open = false;
+      document.querySelector("#studio-mobile-menu").hidden = true;
+    });
+
+    await page.click('#studio-mobile-actions [data-studio="cards"]');
+    await page.waitForTimeout(200);
+
+    const targetTile = page.locator("#studio-gallery-grid [data-card-index]").nth(1);
+    const targetIndex = Number(await targetTile.getAttribute("data-card-index"));
+
+    const swipeTile = async (dx) => {
+      const tile = page.locator('#studio-gallery-grid [data-card-index="' + targetIndex + '"]');
+
+      await tile.evaluate((item, deltaX) => {
+        const dispatchTouch = (type, points, changedPoints) => {
+          const event = new Event(type, { bubbles: true, cancelable: true });
+
+          Object.defineProperty(event, "touches", {
+            configurable: true,
+            value: points
+          });
+
+          Object.defineProperty(event, "changedTouches", {
+            configurable: true,
+            value: changedPoints || points
+          });
+
+          item.dispatchEvent(event);
+        };
+
+        const start = { clientX: 120, clientY: 180 };
+        const end = { clientX: 120 + deltaX, clientY: 180 };
+
+        dispatchTouch("touchstart", [start], []);
+        dispatchTouch("touchend", [], [end]);
+      }, dx);
+
+      await page.waitForTimeout(250);
+    };
+
+    await swipeTile(80);
+
+    let state = await page.evaluate((index) => ({
+      decision: window.S.cards[index].decision
+    }), targetIndex);
+
+    assert(state.decision === "keep", "right gallery swipe did not mark the card Keep");
+
+    await swipeTile(-80);
+
+    state = await page.evaluate((index) => ({
+      decision: window.S.cards[index].decision
+    }), targetIndex);
+
+    assert(state.decision === "cut", "left gallery swipe did not mark the card Cut");
+
+    await page.locator("[data-close]").click();
+  });
+
   await test("tapping the card title opens the Info tab and focuses the name field", async () => {
     await page.evaluate(() => { const modal = document.querySelector("#md"); if (modal && !modal.hidden) { modal.hidden = true; modal.innerHTML = ""; } document.querySelector("#studio-mobile-menu").hidden = true; document.querySelector("#editor-sheet").open = false; });
     await page.locator("#stage .title").evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(300);
@@ -546,13 +627,15 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await android.locator("[data-close]").click({ force: true });
     await android.evaluate(() => { document.querySelector("#studio-mobile-menu").hidden = true; document.querySelector("#editor-sheet").open = false; });
     await android.click('#studio-mobile-actions [data-studio="cards"]', { force: true });
+    await android.waitForSelector("#studio-gallery-grid [data-card-index]");
+    const galleryVisible = await android.locator("#studio-gallery-grid").isVisible();
     const filterClosed = !(await android.locator(".studio-filter-panel").getAttribute("open"));
     await androidContext.close();
     assert(androidErrors.length === 0, androidErrors.join(" | ") || "Android emulation reported an error");
     assert(shell.topbar === "grid", "Android top bar did not use the mobile layout");
     assert(shell.overflow <= 1, "Android layout overflows by " + shell.overflow + "px");
     assert(shell.smallTargets === 0, shell.smallTargets + " Android mobile controls are below 44px");
-    assert(pickerCount > 0 && filterClosed, "Android picker or collapsed gallery filter failed");
+    assert(pickerCount > 0 && galleryVisible && filterClosed, "Android picker, gallery, or collapsed filter failed");
   });
   await test("no new errors after all interactions", async () => { assert(errors.length === 0, errors.join(" | ")); });
 
