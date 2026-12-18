@@ -50,7 +50,7 @@ Use **Save project backup** or the Export Center to download a portable `.kblset
 
 The editor tabs are **Art**, **Look**, **Info**, **Stats**, **Text**, and **More**. Uploads use a shared validator and image resizer. Saved art variants keep their own crop settings and can be previewed side by side.
 
-On phone widths, swipe horizontally across the card to navigate. Short and mostly vertical swipes are ignored, and card fields and artwork remain available for tap-to-edit and crop dragging. The fixed action bar opens the editor bottom sheet; swipe down on its handle or press Escape to dismiss it. When a text field opens the virtual keyboard, the sheet and action bar move above it. Workspace themes and a custom accent color are available in the phone **More** menu.
+On phone widths the studio is a single-screen app: top bar (card chip, undo, menu), the card, a pager, and a five-tab bar (Cards, Edit, Style, Review, Share). Edit, Style and Review open as half-height sheets above the tab bar so the card stays visible while you work; Cards, the menu and the export tools open as full-screen pages. Swipe the card to change cards, press and hold it to see the art without its effect, swipe a sheet header down (or press Android Back) to dismiss. Workspace themes and the accent colour are in the menu page. Layering rule: chrome < live sheets < pages < legacy modal host < toasts (see `css/mobile.css`).
 
 Each card has an art status: **Pending art**, **Draft**, or **Approved**. It also has a set decision: **Keep**, **Maybe**, or **Cut**. The gallery filters on these fields, and its comparison action shows exactly two selected cards side by side.
 

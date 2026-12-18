@@ -14,12 +14,9 @@
 - Added axe-core checks for three mobile UI states and a CLS regression test; added GitHub Actions CI and documented Node.js 20.
 - Expanded the Playwright suite to check keyboard-aware layout, Escape and downward dismissal, swipe thresholds and exclusions, crop dragging, artwork persistence in IndexedDB, PNG output, offline startup, and desktop layout.
 - Updated setup documentation and generated a package lock file. The 50-card seed data was not changed.
-- Rebuilt the mobile shell around a dark card stage, compact top bar, five intent destinations, contextual editor sheets, direct artwork manipulation, searchable card picking, collapsed gallery filters, and one-tap review/status actions.
+- Rebuilt the mobile shell around a dark card stage, compact top bar, four intent tabs, contextual editor sheets, direct artwork manipulation, searchable card picking, collapsed gallery filters, and one-tap review/status actions.
 - Added regression coverage for the mobile redesign, gallery review persistence, accessibility, picker search, and Android Pixel 7 emulation. Physical Android testing remains device-dependent.
 - Completed the remaining mobile audit polish: grouped and searchable Tools, mobile access to All cards and Design guide, full-width opaque mobile sheets with bottom Done actions, a swipeable Look presentation, a direct Add artwork empty state, and left/right gallery review swipes.
-- Completed redesign Phases 0 and 1: modal surfaces now layer above mobile chrome and scroll internally; the mobile shell now uses a three-control card/menu top bar, a five-destination Cards/Edit/Style/Review/Share navigation bar, theme tokens, a full-width live editor sheet, and a versioned offline cache for the new mobile stylesheet.
-- Completed redesign Phase 2: added `js/sheets.js` with reusable live/page/action surfaces, sticky headers and Done controls, internal scrolling, focus restoration, viewport-aware sizing, drag-down dismissal, Escape handling, Android Back/history handling, and a versioned offline cache entry. Existing legacy `#md` tools remain compatible until Phase 3 migrates them to the controller.
-- Completed redesign Phase 3: migrated the card picker, gallery, comparisons, export center and preview, print sheet, crop/focus tool, texture library, readiness dashboard, light joystick, and effect comparison to `KBLSheets` surfaces. Existing tool markup, IDs, renderer updates, storage, export behavior, and desktop layout remain intact; the retained `#md` fallback is only used when the controller is unavailable.
 
 The suite passes on the iPhone 13 viewport, Android Pixel 7 emulation, and a separate desktop viewport using `/usr/bin/chromium` in this environment. Physical Android testing has not been done.
 
@@ -34,7 +31,7 @@ These tools are useful foundations, but some do not meet the new decisions yet. 
 | Area | Remaining work |
 |---|---|
 | Code foundation | `js/app.js`, `js/editor.js`, and `js/studio.js` are still large, tightly coupled classic scripts. They share global state and wrap functions. The export helper is now isolated, but the renderer/editor/Studio boundaries still need incremental extraction and explicit APIs. Storage tests cover the normal artwork path; failure handling, concurrent saves, migration, cleanup, and backup/import round trips need dedicated cases. |
-| Mobile | Test on George’s Android phone. Confirm browser chrome and virtual keyboards do not cover editor controls, verify inspect/tap-to-edit behavior, and tune thresholds using real touch input. The automated suite covers an emulated phone, not physical devices. Phases 0–3 are implemented. |
+| Mobile | Test on George’s Android phone. Confirm browser chrome and virtual keyboards do not cover editor controls, verify inspect/tap-to-edit behavior, and tune thresholds using real touch input. The automated suite covers an emulated phone, not physical devices. |
 | New effects | Neon Edge Sweep is research only. Afterburn Aura has CSS and an editor control, but is not connected to card rendering. Existing tilt lighting and effect layers should be preserved while these are wired and tested. |
 | Animated artwork/export | Upload processing draws images to a canvas and encodes JPEG, so an animated GIF upload loses its motion. Preserve original animated sources or store a frame sequence before adding WebM/GIF/MP4 export. Choose a browser-compatible encoder/fallback strategy and test duration, dimensions, transparency, and reduced-motion behavior. |
 | Card design | Add a back designer and full-art/borderless templates without changing the established card layout or data. Present three rarity-frame directions for approval before modifying rarity frames. |
@@ -53,3 +50,8 @@ These tools are useful foundations, but some do not meet the new decisions yet. 
 ## Decisions needed for rule-based tools
 
 The repository does not define a stat-budget formula, per-cost thresholds, deck size, copy limits, or authoritative keyword glossary. Those inputs affect whether a card is flagged and what a text checker accepts. The project owner should supply or approve them before those tools label content as invalid or unbalanced.
+
+
+## Mobile shell (Dec 2026)
+
+Phone layout lives in `css/mobile.css`, `js/sheets.js` and `js/mobile.js`; the layer rule is chrome 100 < live sheet 200 < page 300 < `#md` 350. Verified with `tests/mobile-layout.py` (hit-testing, Done reachability, scrolling, Back button, keyboard-sized viewport, theme variables). Not yet done: porting the phone cases in `tests/smoke.cjs`, a foil-strength slider, and on-device checks on real Android hardware.

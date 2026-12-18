@@ -2,6 +2,12 @@
 
 ## Unreleased — installable offline app
 
+- **Mobile UI redesign.** Phones (<= 720px) now use one app shell: a 3-control top bar (card chip with save dot, undo, menu), the card stage with a pager, and a flush 5-tab bar (Cards, Edit, Style, Review, Share). Added `css/mobile.css`, `js/sheets.js` and `js/mobile.js`.
+- One sheet component for every popup: live sheets (Edit, Style, Review) sit above the tab bar so the card stays visible; pages (menu, info, and the legacy `#md` modals such as the gallery, picker and export center) are full screen above all chrome; Share is an action sheet. Android Back closes the top layer.
+- Fixed popups opening underneath the bottom bar (`.md` was z-index 50 under bars at 110 and 120) and the Done button scrolling away with the content.
+- Removed the stacked legacy phone chrome from `css/studio.css` (84 rules, and every `!important` in the phone layer). Desktop layout is unchanged.
+- Press and hold the card to see the artwork without foil or texture layers; card tilt pauses while a sheet is open.
+- Added `tests/mobile-layout.py` (71 checks). The phone sections of `tests/smoke.cjs` still target the removed phone chrome and need porting.
 - Fixed the mobile editor's first-paint layout shift, corrected its accessible name, and moved the page heading into the banner landmark.
 - Added intrinsic dimensions and overlay positioning for rarity-frame images without changing any frame artwork.
 - Added axe-core and CLS regression checks for the initial phone view, editor sheet, and More menu.

@@ -9,13 +9,8 @@
   >
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1, viewport-fit=cover"
+    content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
   >
-  <script>
-    if (window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
-      document.documentElement.classList.add("kbl-mobile-preinit");
-    }
-  </script>
   <meta name="theme-color" content="#0e0615">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon-192.png" type="image/png">
@@ -29,9 +24,20 @@
   <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body>
+  <div id="app">
   <header class="page-heading">
     <h1>Kablamity Card Studio</h1>
   </header>
+
+  <div id="topbar" role="navigation" aria-label="Card controls">
+    <button type="button" class="cardchip" id="studio-mobile-card-picker" data-studio="picker" aria-label="Choose card">
+      <i class="savedot" id="studio-mobile-saved" data-state="saved" aria-hidden="true"></i>
+      <span id="studio-mobile-card-label">KBL 001 / 050</span>
+      <span class="chev" aria-hidden="true">&#9662;</span>
+    </button>
+    <button type="button" class="ico" data-studio="undo" aria-label="Undo" data-icon="undo"></button>
+    <button type="button" class="ico" data-studio="tools" aria-label="Menu" data-icon="menu"></button>
+  </div>
 
   <main class="layout">
   <div id="dock">
@@ -44,6 +50,11 @@
 
   <div id="stage"></div>
   <div class="row" id="rar" role="group" aria-label="Rarity"></div>
+  <div id="pager" role="group" aria-label="Card pager">
+    <button type="button" data-studio="prev" aria-label="Previous card">&#8249;</button>
+    <span id="pager-count" aria-live="polite">1 / 50</span>
+    <button type="button" data-studio="next" aria-label="Next card">&#8250;</button>
+  </div>
   </div>
   <div id="panel">
 
@@ -72,8 +83,101 @@
   </details>
   </div>
   </main>
+
+  <nav id="tabbar" aria-label="Main"></nav>
+  </div>
+
+  <!-- Mobile surfaces. Live sheets sit above the tab bar; pages and action sheets cover it. -->
+  <section class="ksheet ksheet--live" id="sheet-edit" aria-hidden="true" inert>
+    <div class="ksheet__panel" role="dialog" aria-modal="false" aria-labelledby="sheet-edit-t" tabindex="-1">
+      <header class="ksheet__head"><span class="ksheet__grab"></span><h2 id="sheet-edit-t">Edit</h2><button type="button" class="ksheet__done" data-sheet-close>Done</button></header>
+      <div class="ksheet__body" data-scope="edit"></div>
+    </div>
+  </section>
+
+  <section class="ksheet ksheet--live" id="sheet-style" aria-hidden="true" inert>
+    <div class="ksheet__panel" role="dialog" aria-modal="false" aria-labelledby="sheet-style-t" tabindex="-1">
+      <header class="ksheet__head"><span class="ksheet__grab"></span><h2 id="sheet-style-t">Style</h2><button type="button" class="ksheet__done" data-sheet-close>Done</button></header>
+      <div class="ksheet__body" data-scope="style">
+        <div class="quickrow" role="group" aria-label="Look tools">
+          <button type="button" data-studio="crop">Crop &amp; focus</button>
+          <button type="button" data-studio="texture">Textures</button>
+          <button type="button" data-studio="light">Light</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ksheet ksheet--live" id="sheet-review" aria-hidden="true" inert>
+    <div class="ksheet__panel" role="dialog" aria-modal="false" aria-labelledby="sheet-review-t" tabindex="-1">
+      <header class="ksheet__head"><span class="ksheet__grab"></span><h2 id="sheet-review-t">Review</h2><button type="button" class="ksheet__done" data-sheet-close>Done</button></header>
+      <div class="ksheet__body" id="review-body"></div>
+    </div>
+  </section>
+
+  <section class="ksheet ksheet--action" id="sheet-share" aria-hidden="true" inert>
+    <div class="ksheet__scrim" data-sheet-close></div>
+    <div class="ksheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheet-share-t" tabindex="-1">
+      <header class="ksheet__head"><span class="ksheet__grab"></span><h2 id="sheet-share-t">Share and export</h2><button type="button" class="ksheet__done" data-sheet-close>Done</button></header>
+      <div class="ksheet__body list">
+        <button type="button" data-studio="share-card">Share card image</button>
+        <button type="button" data-studio="export">Save card as PNG</button>
+        <button type="button" data-studio="export-center">Export center</button>
+        <button type="button" data-studio="zip">Export whole set (ZIP)</button>
+        <button type="button" data-studio="project-save">Save project backup</button>
+        <button type="button" data-studio="project-open">Open project file</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="ksheet ksheet--page" id="pg-menu" aria-hidden="true" inert>
+    <div class="ksheet__panel" role="dialog" aria-modal="true" aria-labelledby="pg-menu-t" tabindex="-1">
+      <header class="ksheet__head"><span class="ksheet__grab"></span><h2 id="pg-menu-t">Menu</h2><button type="button" class="ksheet__done" data-sheet-close>Done</button></header>
+      <div class="ksheet__body">
+        <h3 class="grp">Review</h3>
+        <div class="grid2">
+          <button type="button" data-studio="gallery">Set gallery</button>
+          <button type="button" data-studio="dashboard">Set readiness</button>
+          <button type="button" data-studio="all-cards">All cards</button>
+          <button type="button" data-studio="design-guide">Design guide</button>
+        </div>
+        <h3 class="grp">Adjust</h3>
+        <div class="grid2">
+          <button type="button" data-studio="crop">Crop &amp; focus</button>
+          <button type="button" data-studio="texture">Texture library</button>
+          <button type="button" data-studio="light">Studio light</button>
+          <button type="button" data-studio="compare">Compare effects</button>
+          <button type="button" data-studio="capture">Capture mode</button>
+          <button type="button" data-studio="redo">Redo</button>
+        </div>
+        <h3 class="grp">Project</h3>
+        <div class="grid2">
+          <button type="button" data-studio="export-center">Export center</button>
+          <button type="button" data-studio="zip">Export set ZIP</button>
+          <button type="button" data-studio="project-save">Save project</button>
+          <button type="button" data-studio="project-open">Open project</button>
+        </div>
+        <h3 class="grp">Settings</h3>
+        <div class="settings">
+          <label>Workspace theme <select data-studio-theme></select></label>
+          <label>Accent colour <input type="color" data-studio-accent value="#4ff0ff"></label>
+        </div>
+        <p class="studio-status" data-studio-status data-state="saved">Saved locally</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ksheet ksheet--page" id="pg-info" aria-hidden="true" inert>
+    <div class="ksheet__panel" role="dialog" aria-modal="true" aria-labelledby="pg-info-t" tabindex="-1">
+      <header class="ksheet__head"><span class="ksheet__grab"></span><h2 id="pg-info-t">Info</h2><button type="button" class="ksheet__done" data-sheet-close>Done</button></header>
+      <div class="ksheet__body" id="pg-info-body"></div>
+    </div>
+  </section>
+
+  <input id="studio-project-file" type="file" accept=".json,.kblset.json,application/json" hidden>
   <div class="md" id="md" hidden></div>
 
+  <script src="js/sheets.js"></script>
   <script src="js/storage.js"></script>
   <script>
     if ("serviceWorker" in navigator && window.isSecureContext) {

@@ -1,27 +1,44 @@
-/* Kablamity mobile shell: Phase 0 modal safety and Phase 1 navigation. */
+/* Kablamity mobile shell (phones, <= 720px).
+   One layout system: top bar / stage / tab bar in a grid, plus one sheet component.
+   Layer scale: chrome 100 < live sheet 200 < page + action sheet 300 < legacy #md 350 < toast 400.
+   Colours come from the workspace theme variables only, so themes and accent apply. */
+
 :root {
-  --kbl-z-chrome: 100;
-  --kbl-z-live: 200;
-  --kbl-z-page: 300;
-  --kbl-top-h: 52px;
-  --kbl-nav-h: 58px;
-  --kbl-visible-height: 100dvh;
+  --z-chrome: 100;
+  --z-sheet: 200;
+  --z-page: 300;
+  --z-md: 350;
+  --z-toast: 400;
+  --top-h: 52px;
+  --nav-h: 58px;
+  --sheet-h: 0px;
+  --vvh: 100dvh;
+  --kb: 0px;
 }
 
-@media (max-width: 720px) {
-  html,
-  body {
-    height: 100%;
-    overflow: hidden;
-    overscroll-behavior: none;
-  }
+/* desktop: none of the mobile chrome exists */
+#app { display: contents; }
+#topbar, #tabbar, #pager, .ksheet { display: none; }
 
+@media (max-width: 720px) {
+  body { --sf: var(--panel, var(--btn)); }
+
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   body {
     display: block;
-    min-height: 100dvh;
+    margin: 0;
     padding: 0;
-    background: var(--page);
-    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #app {
+    display: grid;
+    height: 100vh;
+    height: 100dvh;
+    grid-template-rows:
+      calc(var(--top-h) + env(safe-area-inset-top))
+      minmax(0, 1fr)
+      calc(var(--nav-h) + env(safe-area-inset-bottom));
   }
 
   .page-heading {
@@ -29,522 +46,399 @@
     width: 1px;
     height: 1px;
     margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  .layout {
-    display: block;
-    width: 100%;
-    height: 100dvh;
-    min-height: 0;
-    margin: 0;
-  }
-
-  #dock {
-    position: relative !important;
-    display: grid;
-    width: 100%;
-    height: calc(100dvh - var(--kbl-top-h) - var(--kbl-nav-h));
-    min-height: 0;
     padding: 0;
-    margin: 0;
-    background: var(--page);
-  }
-
-  #dock .cs,
-  #dock > #rar,
-  #panel > #studio-identity,
-  #panel > #studio-tools,
-  #panel > #labbar,
-  #panel > .note {
-    display: none !important;
-  }
-
-  #stage {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    padding: 8px 12px;
     overflow: hidden;
-    background: var(--page);
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
-  #stage .wrap,
-  body.mobile-editor-open #stage .wrap {
-    width: min(100%, calc((100dvh - var(--kbl-top-h) - var(--kbl-nav-h) - 24px) * .716));
-    max-width: 420px;
-  }
-
-  #panel {
-    display: block;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    background: var(--page);
-  }
-
-  #studio-mobile-topbar {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: var(--kbl-z-chrome);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px 44px;
-    gap: 8px;
+  /* ---------- top bar: card chip, undo, menu ---------- */
+  #topbar {
+    display: flex;
     align-items: center;
-    width: 100%;
-    min-height: var(--kbl-top-h);
+    gap: 8px;
     padding: env(safe-area-inset-top) 10px 0;
-    background: var(--studio-panel);
+    background: var(--sf);
     border-bottom: 1px solid var(--studio-line);
-    box-shadow: 0 3px 14px color-mix(in srgb, var(--ink) 18%, transparent);
+    z-index: var(--z-chrome);
   }
-
-  .studio-top-icon,
-  .studio-mobile-card-picker {
-    min-width: 44px;
+  #topbar .cardchip {
+    flex: 1;
+    min-width: 0;
     min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
     border: 1px solid var(--studio-line);
     border-radius: 12px;
     background: var(--btn);
     color: var(--ink);
     font: inherit;
+    font-size: 15px;
     font-weight: 800;
-  }
-
-  .studio-top-icon {
-    display: grid;
-    place-items: center;
-    padding: 0;
-    font-size: 22px;
-  }
-
-  .studio-mobile-card-picker {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding: 0 12px;
-    overflow: hidden;
     text-align: left;
+    cursor: pointer;
   }
-
-  .studio-mobile-card-picker:hover,
-  .studio-top-icon:hover,
-  #studio-mobile-actions button:hover {
-    border-color: var(--studio-accent);
-  }
-
-  #studio-mobile-card-label {
+  #topbar #studio-mobile-card-label {
+    flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 14px;
   }
-
-  .studio-mobile-card-picker > span:last-child {
-    flex: none;
-    color: var(--studio-cyan);
-    font-size: 18px;
+  #topbar .chev { color: var(--studio-cyan); }
+  #topbar .ico {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--studio-line);
+    border-radius: 12px;
+    background: var(--btn);
+    color: var(--ink);
+    cursor: pointer;
   }
-
-  .studio-saved-dot {
+  #topbar .ico svg { width: 22px; height: 22px; }
+  #topbar .ico:disabled { opacity: .45; }
+  .savedot {
     flex: none;
-    width: 8px;
-    height: 8px;
+    align-self: center;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     background: var(--studio-cyan);
-    box-shadow: 0 0 8px var(--studio-cyan);
   }
+  .savedot[data-state="saving"] { background: var(--studio-warn); }
+  .savedot[data-state="error"] { background: #ff6e7a; }
 
-  .studio-saved-dot[data-state="saving"] {
-    background: var(--studio-warn);
-    box-shadow: 0 0 8px var(--studio-warn);
-  }
-
-  .studio-saved-dot[data-state="error"] {
-    background: var(--studio-accent);
-    box-shadow: 0 0 8px var(--studio-accent);
-  }
-
-  #studio-mobile-actions {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: var(--kbl-z-chrome);
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0;
+  /* ---------- stage: the card gets all the room that is left ---------- */
+  .layout {
+    display: block;
     width: 100%;
-    min-height: var(--kbl-nav-h);
-    bottom: var(--studio-keyboard-inset, 0px);
-    padding: 4px 4px env(safe-area-inset-bottom);
-    margin: 0;
-    background: var(--studio-panel);
-    border-top: 1px solid var(--studio-line);
-    box-shadow: 0 -3px 14px color-mix(in srgb, var(--ink) 18%, transparent);
-  }
-
-  #studio-mobile-actions button {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 4px 2px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 800;
-  }
-
-  #studio-mobile-actions button[aria-current="page"],
-  #studio-mobile-actions button:focus-visible {
-    color: var(--studio-cyan);
-    background: color-mix(in srgb, var(--studio-cyan) 12%, transparent);
-    outline: 2px solid var(--studio-cyan);
-    outline-offset: -2px;
-  }
-
-  #editor-sheet[open],
-  body.mobile-editor-open #editor-sheet[open] {
-    position: fixed !important;
-    left: 0;
-    right: 0;
-    bottom: calc(var(--kbl-nav-h) + env(safe-area-inset-bottom));
-    z-index: var(--kbl-z-live);
-    width: 100%;
-    max-height: min(55dvh, calc(var(--kbl-visible-height) - var(--kbl-top-h) - var(--kbl-nav-h)));
-    margin: 0 !important;
-    padding: 0;
+    min-height: 0;
     overflow: hidden;
-    border: 1px solid var(--studio-line);
-    border-bottom: 0;
-    border-radius: 18px 18px 0 0;
-    background: var(--studio-panel);
-    color: var(--ink);
-    box-shadow: 0 -10px 30px color-mix(in srgb, var(--ink) 30%, transparent);
+    padding: 8px 12px calc(8px + var(--sheet-h));
+    transition: padding-bottom .22s ease;
   }
-
-  #editor-sheet[open] > summary {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: block !important;
-    min-height: 48px;
-    padding: 14px 44px 10px;
-    background: var(--studio-panel);
-    border-bottom: 1px solid var(--studio-line);
-    color: var(--ink);
-    text-align: center;
-    font-size: 16px;
-  }
-
-  #editor-sheet[open] > .ed {
-    max-height: calc(min(55dvh, var(--kbl-visible-height) - var(--kbl-top-h) - var(--kbl-nav-h)) - 48px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 10px 14px calc(16px + env(safe-area-inset-bottom));
-  }
-
-  /* Phase 0: every legacy modal is above chrome and scrolls inside itself. */
-  .md:not([hidden]) {
-    position: fixed;
-    z-index: var(--kbl-z-page);
-    inset: 0;
+  #panel, #dock .cs, #dock #rar { display: none; }
+  #dock {
+    position: static;
     display: grid;
-    place-items: stretch;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
     padding: 0;
-    overscroll-behavior: contain;
+    background: none;
   }
+  #stage { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; container-type: size; }
+  #stage .wrap { margin: 0 auto; }
+  html body.pin .layout #stage .wrap,
+  html body .layout #stage .wrap {
+    width: min(100cqw, calc(100cqh * .716), 420px);
+  }
+  #pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 44px;
+  }
+  #pager button {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--studio-line);
+    border-radius: 12px;
+    background: var(--btn);
+    color: var(--ink);
+    font-size: 22px;
+    line-height: 1;
+  }
+  #pager button:disabled { opacity: .35; }
+  #pager-count { min-width: 76px; text-align: center; font-size: 14px; font-weight: 800; }
 
-  .md:not([hidden]) .studio-modal,
-  .md:not([hidden]) .mb {
-    position: relative;
+  /* hold the card to see the artwork without its foil, texture or effect layers */
+  #stage.fx-off .fxl,
+  #stage.fx-off .foil,
+  #stage.fx-off .studio-texture-layer { visibility: hidden; }
+
+  /* ---------- tab bar ---------- */
+  #tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--sf);
+    border-top: 1px solid var(--studio-line);
+    z-index: var(--z-chrome);
+  }
+  #tabbar button {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: var(--nav-h);
+    padding: 4px 0 2px;
+    border: 0;
+    border-top: 3px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--ink);
+    opacity: .72;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  #tabbar svg { width: 22px; height: 22px; }
+  #tabbar button[aria-pressed="true"] {
+    opacity: 1;
+    color: var(--studio-cyan);
+    border-top-color: var(--studio-cyan);
+  }
+  body.kb-open #tabbar { visibility: hidden; }
+
+  /* ---------- sheet component ---------- */
+  .ksheet {
+    display: block;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: var(--z-sheet);
+  }
+  .ksheet--page, .ksheet--action { z-index: var(--z-page); }
+  .ksheet[data-open] { pointer-events: auto; }
+  .ksheet--live[data-open] { pointer-events: none; }
+
+  .ksheet__scrim {
+    position: absolute;
+    inset: 0;
+    background: #000a;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .ksheet--live .ksheet__scrim { display: none; }
+  .ksheet[data-open] .ksheet__scrim { opacity: 1; }
+
+  .ksheet__panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    background: var(--sf);
+    color: var(--ink);
+    border: 1px solid var(--studio-line);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -10px 40px #0008;
+    transform: translateY(105%);
+    visibility: hidden;
+    transition: transform .24s ease, visibility 0s .24s;
+    pointer-events: auto;
+    outline: 0;
+  }
+  .ksheet[data-open] .ksheet__panel {
+    transform: none;
+    visibility: visible;
+    transition: transform .24s ease;
+  }
+
+  /* live: sits above the tab bar so tabs keep working, and the card stays visible above it */
+  .ksheet--live .ksheet__panel {
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    height: min(55dvh, calc(var(--vvh) - var(--top-h) - var(--nav-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px));
+  }
+  body.kb-open .ksheet--live .ksheet__panel {
+    bottom: var(--kb);
+    height: calc(var(--vvh) - var(--top-h) - env(safe-area-inset-top) - 12px);
+  }
+  /* page: full screen, above everything */
+  .ksheet--page .ksheet__panel {
+    top: 0;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+  }
+  .ksheet--action .ksheet__panel { max-height: min(80dvh, 560px); }
+
+  .ksheet__head {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "grab grab" "title done";
+    align-items: center;
+    column-gap: 8px;
+    min-height: 56px;
+    padding: 8px 14px;
+    background: var(--sf);
+    border-bottom: 1px solid var(--studio-line);
+    border-radius: inherit;
+    touch-action: none;
+  }
+  .ksheet__grab {
+    grid-area: grab;
+    justify-self: center;
+    width: 40px;
+    height: 4px;
+    margin-bottom: 4px;
+    border-radius: 4px;
+    background: var(--studio-line);
+  }
+  .ksheet__head h2 { grid-area: title; margin: 0; font-size: 18px; line-height: 1.2; color: var(--ink); }
+  .ksheet__done {
+    grid-area: done;
+    min-height: 44px;
+    min-width: 68px;
+    padding: 0 14px;
+    border: 1px solid var(--studio-cyan);
+    border-radius: 12px;
+    background: var(--studio-cyan);
+    color: #0c0414;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ksheet__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
+  }
+  .ksheet--live .ksheet__body { padding-top: 0; padding-bottom: 16px; }
+
+  /* editor adopted into Edit / Style sheets */
+  .ksheet__body .ed { max-width: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  .ksheet__body .tabs {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0 -14px;
+    padding: 10px 14px;
+    background: var(--sf);
+  }
+  .ksheet__body .tabs button { min-height: 44px; font-size: 13px; }
+  #ed[data-scope="edit"] .tabs [data-tab="art"],
+  #ed[data-scope="edit"] .tabs [data-tab="look"],
+  #ed[data-scope="edit"] .tabs [data-tab="more"],
+  #ed[data-scope="style"] .tabs [data-tab="info"],
+  #ed[data-scope="style"] .tabs [data-tab="stats"],
+  #ed[data-scope="style"] .tabs [data-tab="text"] { display: none; }
+
+  /* shared controls inside sheets and pages */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+  .quickrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 0 4px; }
+  .list { display: grid; gap: 8px; }
+  .grid2 button, .quickrow button, .list button, .seg button {
+    min-height: 48px;
+    padding: 8px 10px;
+    border: 1px solid var(--studio-line);
+    border-radius: 12px;
+    background: var(--btn);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .grid2 button:disabled { opacity: .45; }
+  .grp { margin: 16px 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+  .grp:first-child { margin-top: 4px; }
+  .settings { display: grid; gap: 12px; }
+  .settings label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+  .settings select, .settings input[type="color"] {
+    min-height: 48px;
+    border: 1px solid var(--studio-line);
+    border-radius: 12px;
+    background: var(--btn);
+    color: var(--ink);
+    font: inherit;
+    padding: 6px 10px;
+  }
+  .settings input[type="color"] { padding: 4px; }
+  .seg { margin: 14px 0; }
+  .seg__label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 800; opacity: .8; }
+  .seg > div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button[aria-pressed="true"] { background: var(--studio-cyan); border-color: var(--studio-cyan); color: #0c0414; }
+  .ksheet .hint { font-size: 14px; line-height: 1.4; opacity: .8; }
+
+  /* ---------- legacy #md host: pages and lightboxes above all chrome ---------- */
+  .md { z-index: var(--z-md); }
+  .md:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overscroll-behavior: contain;
+  }
+  .md:not(.md--page) .mb { max-height: calc(100dvh - 32px); overflow: auto; }
+  .md--page:not([hidden]) { padding: 0; align-items: stretch; background: var(--sf); }
+  .md--page .studio-modal {
     width: 100%;
     max-width: none;
-    height: 100dvh;
-    max-height: 100dvh;
+    height: 100%;
+    max-height: none;
     margin: 0;
-    padding: calc(12px + env(safe-area-inset-top)) 14px 0;
+    padding: 0 14px calc(24px + env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     border: 0;
     border-radius: 0;
-    background: var(--studio-panel);
+    box-shadow: none;
+    background: var(--sf);
     color: var(--ink);
   }
-
-  .md:not([hidden]) .studio-modal > .studio-close,
-  .md:not([hidden]) .mb > .studio-close {
-    position: sticky !important;
-    top: auto;
-    bottom: 0;
-    z-index: 5;
-    display: block;
-    flex: none;
-    width: 100%;
-    min-height: 48px;
-    margin: 16px 0 0;
-    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-    border: 1px solid var(--studio-line);
-    border-radius: 12px 12px 0 0;
-    background: var(--studio-panel);
-    color: var(--ink);
-    font: inherit;
-    font-weight: 800;
-  }
-
-  body:has(.md:not([hidden])) {
-    overflow: hidden;
-  }
-
-  #studio-mobile-menu:not([hidden]) {
-    position: fixed;
-    inset: 0;
-    z-index: var(--kbl-z-page);
-    display: block !important;
-    max-height: none;
-    overflow-y: auto;
-    padding: calc(12px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
-    background: var(--studio-panel);
-    color: var(--ink);
-  }
-
-  #studio-mobile-menu .studio-mobile-menu-head {
+  .md--page .studio-modal > .ksheet__head {
     position: sticky;
     top: 0;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 48px;
-    margin: -12px -14px 14px;
-    padding: 8px 14px;
-    background: var(--studio-panel);
-    border-bottom: 1px solid var(--studio-line);
+    z-index: 6;
+    margin: 0 -14px 12px;
+    padding-top: calc(8px + env(safe-area-inset-top));
+    border-radius: 0;
+  }
+  /* the original title and Close stay in the DOM (labels, handlers) but are not shown */
+  .md--page .studio-modal > h2,
+  .md--page .studio-modal > .studio-close {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 
-  #studio-mobile-menu .studio-mobile-menu-head button {
-    min-height: 44px;
-    min-width: 64px;
+  /* ---------- landscape phones: sheet moves to the right edge ---------- */
+  @media (max-height: 500px) and (orientation: landscape) {
+    :root { --top-h: 44px; --nav-h: 48px; }
+    .layout, body.sheet-open .layout { padding-bottom: 8px; }
+    body.sheet-open .layout { padding-right: min(420px, 55vw); }
+    .ksheet--live .ksheet__panel {
+      top: calc(var(--top-h) + env(safe-area-inset-top));
+      left: auto;
+      width: min(420px, 55vw);
+      height: auto;
+      border-radius: 16px 0 0 0;
+    }
   }
 
-  #studio-mobile-menu .studio-tools-search input,
-  #studio-mobile-menu button,
-  #studio-mobile-menu select,
-  #studio-mobile-menu input[type="color"] {
-    min-height: 44px;
+  @media (prefers-reduced-motion: reduce) {
+    .ksheet__panel, .ksheet__scrim, .layout { transition: none; }
   }
-
-  #panel > .edw.mobile-section-open {
-    position: fixed;
-    inset: calc(var(--kbl-top-h) + env(safe-area-inset-top)) 0 calc(var(--kbl-nav-h) + env(safe-area-inset-bottom));
-    z-index: var(--kbl-z-live);
-    display: block;
-    overflow-y: auto;
-    margin: 0;
-    padding: 12px 14px;
-    background: var(--studio-panel);
-    color: var(--ink);
-  }
-
-  #panel > .edw.mobile-section-open > summary {
-    position: sticky;
-    top: -12px;
-    z-index: 2;
-    min-height: 48px;
-    padding: 14px 0 10px;
-    background: var(--studio-panel);
-    border-bottom: 1px solid var(--studio-line);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #stage,
-  #editor-sheet,
-  .md:not([hidden]) .studio-modal {
-    transition: none !important;
-  }
-}
-
-/* Phase 2 reusable surface controller. */
-.kbl-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: var(--kbl-z-live);
-  pointer-events: none;
-  visibility: hidden;
-}
-
-.kbl-sheet[data-open] {
-  visibility: visible;
-  pointer-events: auto;
-}
-
-.kbl-sheet-scrim {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--ink) 68%, transparent);
-  opacity: 0;
-  transition: opacity .2s ease;
-}
-
-.kbl-sheet[data-open] .kbl-sheet-scrim {
-  opacity: 1;
-}
-
-.kbl-sheet-panel {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  max-height: var(--kbl-visible-height, 100dvh);
-  overflow: hidden;
-  background: var(--studio-panel);
-  color: var(--ink);
-  border: 1px solid var(--studio-line);
-  border-bottom: 0;
-  border-radius: 18px 18px 0 0;
-  box-shadow: 0 -12px 36px color-mix(in srgb, var(--ink) 30%, transparent);
-  outline: 0;
-  transform: translateY(105%);
-  transition: transform .22s ease;
-}
-
-.kbl-sheet[data-open] .kbl-sheet-panel {
-  transform: none;
-}
-
-.kbl-sheet--page {
-  z-index: var(--kbl-z-page);
-}
-
-.kbl-sheet--page .kbl-sheet-panel {
-  top: 0;
-  max-height: var(--kbl-visible-height, 100dvh);
-  border: 0;
-  border-radius: 0;
-  padding-top: env(safe-area-inset-top);
-}
-
-.kbl-sheet--action .kbl-sheet-panel {
-  max-height: min(70dvh, 560px);
-}
-
-.kbl-sheet--live {
-  pointer-events: none;
-}
-
-.kbl-sheet--live .kbl-sheet-scrim {
-  display: none;
-}
-
-.kbl-sheet--live .kbl-sheet-panel {
-  bottom: calc(var(--kbl-nav-h) + env(safe-area-inset-bottom));
-  height: 55dvh;
-  max-height: calc(var(--kbl-visible-height, 100dvh) - var(--kbl-top-h) - var(--kbl-nav-h) - 24px);
-  pointer-events: auto;
-}
-
-.kbl-sheet-head {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  flex: none;
-  align-items: center;
-  min-height: 58px;
-  padding: 8px 12px;
-  background: var(--studio-panel);
-  border-bottom: 1px solid var(--studio-line);
-  touch-action: none;
-}
-
-.kbl-sheet-grab {
-  grid-column: 2;
-  grid-row: 1;
-  width: 40px;
-  height: 4px;
-  margin-bottom: 6px;
-  justify-self: center;
-  align-self: start;
-  border-radius: 4px;
-  background: var(--studio-line);
-}
-
-.kbl-sheet-head h2 {
-  grid-column: 1;
-  grid-row: 2;
-  margin: 0;
-  font-size: 17px;
-}
-
-.kbl-sheet-done {
-  grid-column: 3;
-  grid-row: 2;
-  justify-self: end;
-  min-width: 64px;
-  min-height: 44px;
-  border: 1px solid var(--studio-line);
-  border-radius: 10px;
-  background: var(--btn);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 800;
-}
-
-.kbl-sheet-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Phase 3: migrated tools keep their desktop class names inside sheet bodies. */
-.kbl-sheet-body.studio-modal,
-.kbl-sheet-body.cmp {
-  position: static;
-  display: block;
-  width: 100%;
-  max-width: none;
-  height: auto;
-  max-height: none;
-  margin: 0;
-  padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.kbl-sheet--live .kbl-sheet-body {
-  padding-bottom: 16px;
-}
-
-body.kbl-surface-lock {
-  overflow: hidden;
 }
 
 @media (max-width: 720px) {
-  .kbl-sheet-panel,
-  .kbl-sheet--page .kbl-sheet-panel {
-    max-height: var(--kbl-visible-height, 100dvh);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kbl-sheet-panel,
-  .kbl-sheet-scrim {
-    transition: none;
-  }
+  .md--page .studio-card-review { flex-wrap: wrap; gap: 6px; }
+  .md--page .studio-card-review button { min-height: 40px; padding: 6px 10px; font-size: 13px; }
 }

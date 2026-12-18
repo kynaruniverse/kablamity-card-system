@@ -216,8 +216,8 @@
       .then(function () { return loadScript("js/app.js"); })
       .then(function () { return loadScript("js/editor.js"); })
       .then(function () { return loadScript("js/export-assets.js"); })
-      .then(function () { return loadScript("js/sheets.js"); })
-      .then(function () { return loadScript("js/studio.js"); });
+      .then(function () { return loadScript("js/studio.js"); })
+      .then(function () { return loadScript("js/mobile.js"); });
   }).catch(function (err) {
     var error = document.createElement("p");
     error.setAttribute("role", "alert");

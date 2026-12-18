@@ -988,24 +988,17 @@ function exportPng() {
             msg(e && e.code === "declined" ? "Cancelled" : "Couldn't save here");
           });
       } else {
+        var m = document.getElementById("md");
         window.revokeExportPreviewUrl();
         exportPreviewUrl = URL.createObjectURL(b);
         var u = exportPreviewUrl;
-        if (window.KBLSheets) {
-          window.KBLSheets.openPage(
-            "studio-export-preview-surface",
-            "Your card",
-            '<img alt="Exported card" src="' + u + '" style="width:100%;border-radius:8px"><p style="font-size:14px;opacity:.8">Press and hold the image to save it. Tap Done to close.</p>',
-            document.activeElement,
-          );
-        } else {
-          var m = document.getElementById("md");
-          m.innerHTML =
-            '<div class="mb"><h3>Your card</h3><img alt="Exported card" src="' +
-            u +
-            '" style="width:100%;border-radius:8px"><p style="font-size:14px;opacity:.8">Press and hold the image to save it. Tap outside to close.</p></div>';
-          m.hidden = false;
-        }
+
+
+        m.innerHTML =
+          '<div class="mb"><h3>Your card</h3><img alt="Exported card" src="' +
+          u +
+          '" style="width:100%;border-radius:8px"><p style="font-size:14px;opacity:.8">Press and hold the image to save it. Tap outside to close.</p></div>';
+        m.hidden = false;
         msg("");
       }
     })
@@ -1218,6 +1211,7 @@ function cl(v) {
 }
 
 function motionEnabled() {
+  if (document.body.classList.contains("sheet-open")) return false;
   return !window.kblMotionAllowed || window.kblMotionAllowed();
 }
 
