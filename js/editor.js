@@ -788,13 +788,15 @@
       return variant && typeof variant.img === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(variant.img) && variant.img.length <= 28 * 1024 * 1024;
     });
     if (variants.length < 2) { msg("Save at least two image variants to compare them."); return; }
-    var modal = document.getElementById("md");
-    modal.innerHTML = '<div class="mb variant-compare"><button class="studio-close" data-close>Close</button><h3>Art variant comparison</h3><div class="variant-compare-grid">' + variants.map(function (variant, index) {
+    var bodyHtml = '<div class="variant-compare"><h3>Art variant comparison</h3><div class="variant-compare-grid">' + variants.map(function (variant, index) {
       return '<figure><figcaption>' + esc(variant.name || ("Variant " + (index + 1))) + (variant._artId === card.activeVariant ? ' · Active' : '') + '</figcaption><img alt="' + esc(variant.name || ("Art variant " + (index + 1))) + '" src="' + esc(variant.img) + '" style="object-fit:' + (variant.fit ? "contain" : "cover") + '"></figure>';
     }).join("") + '</div></div>';
-    modal.hidden = false;
-    var close = q("[data-close]", modal);
-    if (close) close.addEventListener("click", function () { modal.hidden = true; modal.innerHTML = ""; });
+    if (window.KBLSheets) window.KBLSheets.openPage("studio-variant-compare-surface", "Art variant comparison", bodyHtml, document.activeElement);
+    else {
+      var modal = document.getElementById("md");
+      modal.innerHTML = '<div class="mb variant-compare"><button class="studio-close" data-close>Close</button>' + bodyHtml + '</div>';
+      modal.hidden = false;
+    }
   }
 
   function compare() {
@@ -811,10 +813,14 @@
     viewMode = vm;
     window.renderCard();
     var after = st.innerHTML;
-    var m = document.getElementById("md");
-    m.innerHTML = '<div class="mb cmp"><h3>Before and after</h3><div class="cmpgrid"><div><b>Before</b>' + before +
-      "</div><div><b>After</b>" + after + '</div></div><p style="font-size:14px;opacity:.8">Compares your last change. Tap anywhere to close.</p></div>';
-    m.hidden = false;
+    var comparisonHtml = '<div class="cmp"><h3>Before and after</h3><div class="cmpgrid"><div><b>Before</b>' + before +
+      "</div><div><b>After</b>" + after + '</div></div><p style="font-size:14px;opacity:.8">Compares your last change. Tap Done to close.</p></div>';
+    if (window.KBLSheets) window.KBLSheets.openPage("studio-before-after-surface", "Before and after", comparisonHtml, document.activeElement);
+    else {
+      var m = document.getElementById("md");
+      m.innerHTML = '<div class="mb cmp">' + comparisonHtml + '</div>';
+      m.hidden = false;
+    }
   }
 
   function setFs(on) {
