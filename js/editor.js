@@ -71,6 +71,11 @@
   var tab = "art";
   var viewMode = "front";
 
+  window.kblSetCardView = function (mode) {
+    viewMode = mode === "back" ? "back" : "front";
+    window.renderCard();
+  };
+
   /* ---------- Preferences ---------- */
 
   function applyPrefs() {
@@ -789,7 +794,7 @@
     });
     if (variants.length < 2) { msg("Save at least two image variants to compare them."); return; }
     var modal = document.getElementById("md");
-    modal.innerHTML = '<div class="mb variant-compare"><button class="studio-close" data-close>Close</button><h3>Art variant comparison</h3><div class="variant-compare-grid">' + variants.map(function (variant, index) {
+    modal.innerHTML = '<div class="mb studio-modal variant-compare" role="dialog" aria-modal="true" aria-labelledby="studio-variant-compare-title"><button class="studio-close" data-close>Close</button><h3 id="studio-variant-compare-title">Art variant comparison</h3><div class="variant-compare-grid">' + variants.map(function (variant, index) {
       return '<figure><figcaption>' + esc(variant.name || ("Variant " + (index + 1))) + (variant._artId === card.activeVariant ? ' · Active' : '') + '</figcaption><img alt="' + esc(variant.name || ("Art variant " + (index + 1))) + '" src="' + esc(variant.img) + '" style="object-fit:' + (variant.fit ? "contain" : "cover") + '"></figure>';
     }).join("") + '</div></div>';
     modal.hidden = false;
@@ -812,9 +817,10 @@
     window.renderCard();
     var after = st.innerHTML;
     var m = document.getElementById("md");
-    m.innerHTML = '<div class="mb cmp"><h3>Before and after</h3><div class="cmpgrid"><div><b>Before</b>' + before +
-      "</div><div><b>After</b>" + after + '</div></div><p style="font-size:14px;opacity:.8">Compares your last change. Tap anywhere to close.</p></div>';
+    m.innerHTML = '<div class="mb studio-modal cmp" role="dialog" aria-modal="true" aria-labelledby="studio-before-after-title"><button class="studio-close" data-close>Close</button><h3 id="studio-before-after-title">Before and after</h3><div class="cmpgrid"><div><b>Before</b>' + before +
+      "</div><div><b>After</b>" + after + '</div></div><p style="font-size:14px;opacity:.8">Compares your last change.</p></div>';
     m.hidden = false;
+    m.querySelector("[data-close]").addEventListener("click", function () { m.hidden = true; m.innerHTML = ""; });
   }
 
   function setFs(on) {
@@ -857,8 +863,8 @@
     var r = q("#t_redo");
     if (u) u.disabled = hi <= 0 && !hTimer;
     if (r) r.disabled = hi >= history.length - 1;
-    var mobileUndo = q('#topbar [data-studio="undo"]');
-    var mobileRedo = q('#pg-menu [data-studio="redo"]');
+    var mobileUndo = q('#studio-mobile-menu [data-studio="undo"]');
+    var mobileRedo = q('#studio-mobile-menu [data-studio="redo"]');
     if (mobileUndo) mobileUndo.disabled = hi <= 0 && !hTimer;
     if (mobileRedo) mobileRedo.disabled = hi >= history.length - 1;
   }

@@ -117,9 +117,8 @@
     });
     var mobileSaved = q("#studio-mobile-saved");
     if (mobileSaved) {
+      mobileSaved.textContent = kind === "saving" ? "Saving…" : kind === "error" ? "Needs attention" : "Saved";
       mobileSaved.dataset.state = kind || "saved";
-      var chip = q("#studio-mobile-card-picker");
-      if (chip) chip.title = kind === "saving" ? "Saving…" : kind === "error" ? "Needs attention" : "Saved";
     }
   }
   function backupLabel() {
@@ -168,18 +167,15 @@
     });
   }
 
-  function isMobileView() {
-    return !!(window.KBLSheets && window.KBLSheets.isMobile());
-  }
-
   function setEditorSheet(open, restoreFocus) {
-    if (isMobileView()) {
-      if (open) window.KBLSheets.open("sheet-edit");
-      else window.KBLSheets.closeLive();
-      return;
-    }
     var sheet = q("#editor-sheet");
-    if (sheet) sheet.open = !!open;
+    if (!sheet) return;
+    sheet.open = !!open;
+    var mobile = window.matchMedia("(max-width: 720px)").matches;
+    body.classList.toggle("mobile-editor-open", mobile && sheet.open);
+    var button = q('#studio-mobile-actions [data-studio="edit-sheet"]');
+    if (button) button.setAttribute("aria-expanded", String(mobile && sheet.open));
+    if (restoreFocus && button) button.focus({ preventScroll: true });
   }
 
   function setEditorContext(label) {
@@ -188,17 +184,93 @@
   }
 
   function openEditorTab(tab, contextLabel) {
-    var mobile = isMobileView();
-    if (mobile) {
-      window.KBLSheets.open(window.KBLMobile && window.KBLMobile.scopeForTab(tab) === "style" ? "sheet-style" : "sheet-edit");
-    } else {
-      setEditorContext(contextLabel || "Edit card");
-      setEditorSheet(true);
-    }
+    setEditorContext(contextLabel || "Edit card");
+    setEditorSheet(true);
     window.requestAnimationFrame(function () {
       var button = q('.tabs [data-tab="' + tab + '"]');
       if (button) button.click();
     });
+  }
+
+
+  function syncMobileViewport() {
+    if (!window.matchMedia("(max-width: 720px)").matches) {
+      root.style.removeProperty("--studio-visible-height");
+      root.style.removeProperty("--studio-keyboard-inset");
+      return;
+    }
+    var viewport = window.visualViewport;
+    var visibleHeight = viewport ? viewport.height : window.innerHeight;
+    var active = document.activeElement;
+    var editing =
+      active &&
+      active.matches &&
+      active.matches(
+        'input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]),textarea,[contenteditable="true"]',
+      ) &&
+      active.closest("#editor-sheet");
+    var keyboardInset = 0;
+    if (viewport && editing) {
+      var hiddenHeight = window.innerHeight - (viewport.offsetTop + viewport.height);
+      if (hiddenHeight > 120) keyboardInset = hiddenHeight;
+    }
+    root.style.setProperty(
+      "--studio-visible-height",
+      Math.max(180, visibleHeight) + "px",
+    );
+    root.style.setProperty("--studio-keyboard-inset", keyboardInset + "px");
+  }
+
+  function installMobileViewport() {
+    syncMobileViewport();
+    window.addEventListener("resize", syncMobileViewport, { passive: true });
+    window.addEventListener("orientationchange", syncMobileViewport, {
+      passive: true,
+    });
+    document.addEventListener("focusin", syncMobileViewport, true);
+    document.addEventListener("focusout", function () {
+      window.requestAnimationFrame(syncMobileViewport);
+    }, true);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncMobileViewport, {
+        passive: true,
+      });
+      window.visualViewport.addEventListener("scroll", syncMobileViewport, {
+        passive: true,
+      });
+    }
+  }
+
+  function installSheetGestures(sheet) {
+    var handle = q(":scope > summary", sheet);
+    if (!handle || handle.dataset.dismissBound) return;
+    handle.dataset.dismissBound = "1";
+    var start = null;
+    var suppressClick = false;
+    handle.addEventListener("click", function (event) {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    });
+    handle.addEventListener("pointerdown", function (event) {
+      if (event.pointerType !== "touch" || !event.isPrimary) return;
+      start = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    }, { passive: true });
+    handle.addEventListener("pointerup", function (event) {
+      if (!start || event.pointerId !== start.id) return;
+      var dx = event.clientX - start.x;
+      var dy = event.clientY - start.y;
+      start = null;
+      if (dy < 64 || dy < Math.abs(dx) * 1.2) return;
+      suppressClick = true;
+      window.setTimeout(function () { suppressClick = false; }, 350);
+      event.preventDefault();
+      setEditorSheet(false);
+    });
+    handle.addEventListener("pointercancel", function () {
+      start = null;
+    }, { passive: true });
   }
 
   function installCardSwipe() {
@@ -383,17 +455,61 @@
       <div class="studio-status" data-studio-status data-state="saved">Saved locally</div>`;
     panel.insertBefore(tools, bar.nextSibling);
     applyTheme(theme);
-    var themeOptions = Object.keys(THEMES)
-      .map(function (k) { return '<option value="' + k + '">' + THEMES[k].n + "</option>"; })
-      .join("");
-    qa("select[data-studio-theme]").forEach(function (sel) {
-      if (!sel.options.length) sel.innerHTML = themeOptions;
-    });
-    applyTheme(theme);
-    document.addEventListener("click", function (e) {
-      if (e.target.closest("#topbar")) toolClick(e);
-    });
+    var topbar = document.createElement("div");
+    topbar.id = "studio-mobile-topbar";
+    topbar.setAttribute("role", "navigation");
+    topbar.setAttribute("aria-label", "Card controls");
+    topbar.innerHTML =
+      '<button type="button" data-studio="prev" class="studio-top-icon" aria-label="Previous card">‹</button>' +
+      '<button type="button" data-studio="next" class="studio-top-icon" aria-label="Next card">›</button>' +
+      '<button type="button" data-studio="picker" id="studio-mobile-card-picker" class="studio-mobile-card-picker" title="Search and choose card"><span id="studio-mobile-card-label">KBL 001 / 050</span></button>' +
+      '<button type="button" data-studio="tools" class="studio-top-icon" aria-label="Open tools">⋯</button>' +
+      '<button type="button" data-studio="undo" class="studio-top-icon" aria-label="Undo">↶</button>' +
+      '<button type="button" data-studio="redo" class="studio-top-icon" aria-label="Redo">↷</button>' +
+      '<button type="button" data-studio="export" class="studio-top-icon" aria-label="Export current card">⇩</button>' +
+      '<span id="studio-mobile-saved" aria-live="polite">Saved</span>';
+    document.body.insertBefore(topbar, document.body.firstChild);
+    topbar.addEventListener("click", toolClick);
+    var mobile = document.createElement("nav");
+    mobile.id = "studio-mobile-actions";
+    mobile.innerHTML =
+      '<button data-studio="cards" aria-label="Open cards gallery">Cards</button>' +
+      '<button data-studio="look" aria-label="Open card look controls">Look</button>' +
+      '<button data-studio="edit-sheet" aria-label="Edit card fields" aria-controls="editor-sheet" aria-expanded="false">Edit</button>' +
+      '<button data-studio="export-center" aria-label="Open export actions">Export</button>';
+    panel.appendChild(mobile);
+    var mobileMenu = document.createElement("div");
+    mobileMenu.id = "studio-mobile-menu";
+    mobileMenu.hidden = true;
+    mobileMenu.innerHTML = `
+      <div class="studio-mobile-menu-head"><strong>Tools</strong><button data-studio="tools">Done</button></div>
+      <label class="studio-tools-search">Search tools<input type="search" id="studio-tools-search" placeholder="Search tools" autocomplete="off"></label>
+      <div class="studio-tool-group"><h3>Review</h3><div class="studio-mobile-menu-grid"><button data-studio="gallery">Organize gallery</button><button data-studio="dashboard">Set readiness</button><button data-studio="all-cards">All cards</button><button data-studio="design-guide">Design guide</button></div></div>
+      <div class="studio-tool-group"><h3>Adjust</h3><div class="studio-mobile-menu-grid"><button data-studio="crop">Crop &amp; focus</button><button data-studio="texture">Texture library</button><button data-studio="light">Studio light</button><button data-studio="compare">Compare effects</button></div></div>
+      <div class="studio-tool-group"><h3>Export and project</h3><div class="studio-mobile-menu-grid"><button data-studio="export-center">Export center</button><button data-studio="zip">Export set ZIP</button><button data-studio="project-save">Save project</button><button data-studio="project-open">Open project</button></div></div>
+      <div class="studio-tool-group"><h3>History</h3><div class="studio-mobile-menu-grid"><button data-studio="undo">Undo</button><button data-studio="redo">Redo</button><button data-studio="export">Current card PNG</button><button data-studio="capture">Capture mode</button></div></div>
+      <div class="studio-mobile-settings">
+        <label>Workspace <select data-studio-theme>${Object.keys(THEMES).map(function (k) { return '<option value="' + k + '">' + THEMES[k].n + '</option>'; }).join("")}</select></label>
+        <label>Accent <input type="color" data-studio-accent value="${esc(accentColor)}"></label>
+      </div>
+      <input id="studio-project-file" type="file" accept=".json,.kblset.json,application/json" hidden>`;
+    panel.appendChild(mobileMenu);
+
     tools.addEventListener("click", toolClick);
+    mobile.addEventListener("click", toolClick);
+    mobileMenu.addEventListener("click", toolClick);
+    q("#studio-tools-search").addEventListener("input", function (e) {
+      var query = e.target.value.toLowerCase().trim();
+      qa(".studio-tool-group", mobileMenu).forEach(function (group) {
+        var matches = false;
+        qa("button", group).forEach(function (button) {
+          var visible = !query || button.textContent.toLowerCase().indexOf(query) >= 0;
+          button.hidden = !visible;
+          matches = matches || visible;
+        });
+        group.hidden = !matches;
+      });
+    });
     q("#studio-project-file").addEventListener("change", function (e) {
       if (e.target.files[0]) importProject(e.target.files[0]);
       e.target.value = "";
@@ -402,40 +518,69 @@
       if (e.target.matches("[data-studio-theme]")) applyTheme(e.target.value);
       if (e.target.matches("[data-studio-accent]")) applyAccent(e.target.value);
     };
-    document.addEventListener("change", settingsChange);
+    tools.addEventListener("change", settingsChange);
+    mobileMenu.addEventListener("change", settingsChange);
     applyAccent(accentColor);
-    window.KBLStudio = { run: runAction, commit: commit, selectCard: selectCard };
     var editorSheet = q("#editor-sheet");
-    if (editorSheet && !isMobileView()) editorSheet.open = true;
+    if (editorSheet) {
+      var mobileViewport = window.matchMedia("(max-width: 720px)").matches;
+      if (mobileViewport) setEditorSheet(false);
+      root.classList.remove("kbl-mobile-preinit");
+      editorSheet.addEventListener("toggle", function () { setEditorSheet(editorSheet.open); });
+      window.addEventListener("resize", function () {
+        var nextMobileViewport = window.matchMedia("(max-width: 720px)").matches;
+        if (nextMobileViewport === mobileViewport) return;
+        mobileViewport = nextMobileViewport;
+        setEditorSheet(!mobileViewport);
+      });
+      installSheetGestures(editorSheet);
+    }
+    installMobileViewport();
     installCardSwipe();
   }
 
-  function closeMobileMenu() {}
+  function closeMobileMenu() {
+    var menu = q("#studio-mobile-menu");
+    if (!menu) return;
+    menu.hidden = true;
+    var more = q('#studio-mobile-actions [data-studio="more"]');
+    if (more) more.setAttribute("aria-expanded", "false");
+  }
 
   function openMobileSection(id) {
-    if (window.KBLMobile) window.KBLMobile.openInfo(id);
+    var section = q("#" + id);
+    if (!section) return;
+    section.open = true;
+    section.classList.add("mobile-section-open");
+    closeMobileMenu();
+    section.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
   function toolClick(e) {
     var b = e.target.closest("[data-studio]");
     if (!b) return;
-    runAction(b.dataset.studio);
-  }
-
-  function runAction(action) {
+    var action = b.dataset.studio;
+    if (action !== "more") closeMobileMenu();
     if (action === "picker") showCardPicker();
     else if (action === "tools") {
-      if (window.KBLSheets) window.KBLSheets.open("pg-menu");
+      var toolsMenu = q("#studio-mobile-menu");
+      if (toolsMenu) {
+        toolsMenu.hidden = !toolsMenu.hidden;
+        if (!toolsMenu.hidden) q("#studio-tools-search").focus();
+      }
     }
     else if (action === "cards" || action === "gallery") showGallery();
     else if (action === "all-cards") openMobileSection("all-cards-sheet");
     else if (action === "design-guide") openMobileSection("design-guide-sheet");
     else if (action === "look") openEditorTab("look", "Adjust look");
-    else if (action === "edit") openEditorTab("info", "Edit card");
     else if (action === "dashboard") showDashboard();
     else if (action === "texture") showTextureLibrary();
     else if (action === "crop") showCropTool();
-    else if (action === "capture") captureMode(true);
+    else if (action === "capture") {
+      if (window.matchMedia("(max-width: 720px)").matches && window.KBLMobileWorkspace)
+        window.KBLMobileWorkspace.navigate("design");
+      captureMode(true);
+    }
     else if (action === "light") showLightJoystick();
     else if (action === "compare") compareEffects();
     else if (action === "zip") exportZip();
@@ -448,6 +593,13 @@
       if (S.sel > 0) selectCard(S.sel - 1);
     } else if (action === "next") {
       if (S.sel < S.cards.length - 1) selectCard(S.sel + 1);
+    } else if (action === "more") {
+      var menu = q("#studio-mobile-menu");
+      if (menu) {
+        menu.hidden = !menu.hidden;
+        var more = q('#studio-mobile-actions [data-studio="more"]');
+        if (more) more.setAttribute("aria-expanded", String(!menu.hidden));
+      }
     } else if (action === "edit-sheet") {
       var sheet = q("#editor-sheet");
       if (!sheet || !sheet.open) setEditorContext("Edit card");
@@ -907,7 +1059,7 @@
     renderAll();
     md.hidden = false;
     md.innerHTML =
-      '<div class="mb cmp"><button class="studio-close" data-close>Close</button><h3>Card comparison</h3><div class="cmpgrid">' +
+      '<div class="mb cmp studio-modal studio-card-compare-modal" role="dialog" aria-modal="true" aria-labelledby="studio-card-compare-title"><button class="studio-close" data-close>Close</button><h3 id="studio-card-compare-title">Card comparison</h3><div class="cmpgrid">' +
       previews
         .map(function (item) {
           return (
@@ -1201,9 +1353,9 @@
   function showExportCenter() {
     md.hidden = false;
     md.innerHTML = `
-      <div class="mb studio-modal studio-export-modal">
+      <div class="mb studio-modal studio-export-modal" role="dialog" aria-modal="true" aria-labelledby="studio-export-title">
         <button class="studio-close" data-close>Close</button>
-        <h2>Export center</h2>
+        <h2 id="studio-export-title">Export center</h2>
         <p>Choose a production output without leaving the card workspace.</p>
         <div class="studio-export-grid">
           <button data-export-action="png">Current card PNG<small>One rendered card</small></button>
@@ -1233,9 +1385,9 @@
       cancelled = false;
     md.hidden = false;
     md.innerHTML = `
-      <div class="mb studio-modal studio-print-modal">
+      <div class="mb studio-modal studio-print-modal" role="dialog" aria-modal="true" aria-labelledby="studio-print-title">
         <button class="studio-close" data-close>Close</button>
-        <h2>Print sheet</h2>
+        <h2 id="studio-print-title">Print sheet</h2>
         <p>Cards are arranged for review and home printing. Use your browser print dialog for PDF output.</p>
         <div class="studio-print-options">
           <label>Paper <select id="studio-paper"><option value="A4">A4</option><option value="Letter">US Letter</option></select></label>
@@ -1387,7 +1539,7 @@
     if (isNaN(y)) y = 35;
     md.hidden = false;
     md.innerHTML =
-      '<div class="mb studio-modal studio-crop-modal"><button class="studio-close" data-close>Close</button><h2>Crop & focus</h2><p>The preview mirrors the current card artwork crop and zoom. Drag on the card or use the controls to adjust composition.</p><div class="studio-crop-preview"><span></span></div><label>Horizontal focus <output id="studio-crop-x-out">' +
+      '<div class="mb studio-modal studio-crop-modal" role="dialog" aria-modal="true" aria-labelledby="studio-crop-title"><button class="studio-close" data-close>Close</button><h2 id="studio-crop-title">Crop & focus</h2><p>The preview mirrors the current card artwork crop and zoom. Drag on the card or use the controls to adjust composition.</p><div class="studio-crop-preview"><span></span></div><label>Horizontal focus <output id="studio-crop-x-out">' +
       Math.round(x) +
       '%</output><input id="studio-crop-x" type="range" min="0" max="100" value="' +
       x +
@@ -1468,12 +1620,12 @@
       selected = (d && d.texture) || "none";
     md.hidden = false;
     md.innerHTML =
-      '<div class="mb studio-modal studio-texture-modal"><button class="studio-close" data-close>Close</button><h2>Texture library</h2><p>Apply a reusable overlay to the current card. Your uploaded artwork stays separate and remains editable in Artwork.</p><div class="studio-texture-grid">' +
+      '<div class="mb studio-modal studio-texture-modal" role="dialog" aria-modal="true" aria-labelledby="studio-texture-title"><button class="studio-close" data-close>Close</button><h2 id="studio-texture-title">Texture library</h2><p>Apply a reusable overlay to the current card. Your uploaded artwork stays separate and remains editable in Artwork.</p><div class="studio-texture-grid">' +
       Object.keys(TEXTURES)
         .map(function (key) {
           var t = TEXTURES[key];
           var bg = t.file
-            ? ' style="--texture-swatch:url(assets/textures/' + t.file + ')"'
+            ? ' style="--texture-swatch:url(../assets/textures/' + t.file + ')"'
             : "";
           return (
             '<button type="button" class="studio-texture-swatch ' +
@@ -1503,7 +1655,7 @@
     var s = setStats();
     md.hidden = false;
     md.innerHTML =
-      '<div class="mb studio-modal"><button class="studio-close" data-close>Close</button><h2>Set readiness</h2><p>Design review checks for the current card set.</p><div class="studio-metrics"><div><b>' +
+      '<div class="mb studio-modal studio-readiness-modal" role="dialog" aria-modal="true" aria-labelledby="studio-readiness-title"><button class="studio-close" data-close>Close</button><h2 id="studio-readiness-title">Set readiness</h2><p>Design review checks for the current card set.</p><div class="studio-metrics"><div><b>' +
       s.ready +
       "/" +
       s.total +
@@ -1560,12 +1712,12 @@
           if (a === "freeze") body.classList.toggle("studio-frozen");
           if (a === "bleed") body.classList.toggle("studio-bleed");
           if (a === "back") {
-            var b = q("#b_back");
-            if (b && b.textContent === "Show back") b.click();
+            if (typeof window.kblSetCardView === "function") window.kblSetCardView("back");
+            else { var b = q("#b_back"); if (b && b.textContent === "Show back") b.click(); }
           }
           if (a === "front") {
-            var b2 = q("#b_back");
-            if (b2 && b2.textContent === "Show front") b2.click();
+            if (typeof window.kblSetCardView === "function") window.kblSetCardView("front");
+            else { var b2 = q("#b_back"); if (b2 && b2.textContent === "Show front") b2.click(); }
           }
         });
       }
@@ -1579,7 +1731,7 @@
   function showLightJoystick() {
     md.hidden = false;
     md.innerHTML =
-      '<div class="mb studio-modal studio-light-modal"><button class="studio-close" data-close>Close</button><h2>Studio light</h2><p>Lock the foil highlight before capturing a card.</p><div id="studio-light-joystick"><i></i></div><button id="studio-light-reset">Reset light</button></div>';
+      '<div class="mb studio-modal studio-light-modal" role="dialog" aria-modal="true" aria-labelledby="studio-light-title"><button class="studio-close" data-close>Close</button><h2 id="studio-light-title">Studio light</h2><p>Lock the foil highlight before capturing a card.</p><div id="studio-light-joystick" role="application" aria-label="Light position control"><i></i></div><button id="studio-light-reset">Reset light</button></div>';
     var dial = q("#studio-light-joystick"),
       knob = q("#studio-light-joystick i");
     function setLight(x, y) {
@@ -1606,6 +1758,22 @@
     });
     dial.addEventListener("pointerup", function () {
       dial.removeEventListener("pointermove", move);
+    });
+    dial.tabIndex = 0;
+    dial.setAttribute("role", "application");
+    dial.addEventListener("keydown", function (event) {
+      var step = event.shiftKey ? 0.1 : 0.025;
+      var x = window.tg ? tg.x : 0.5;
+      var y = window.tg ? tg.y : 0.5;
+      if (event.key === "ArrowLeft") x -= step;
+      else if (event.key === "ArrowRight") x += step;
+      else if (event.key === "ArrowUp") y -= step;
+      else if (event.key === "ArrowDown") y += step;
+      else if (event.key === "Home") { x = 0.5; y = 0.5; }
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+      setLight(x, y);
     });
     q("#studio-light-reset").onclick = function () {
       setLight(0.5, 0.5);
@@ -1835,7 +2003,7 @@
     stage.innerHTML = before;
     md.hidden = false;
     md.innerHTML =
-      '<div class="mb studio-modal"><button class="studio-close" data-close>Close</button><h2>Effect comparison</h2><div class="studio-compare"><div><b>Current · ' +
+      '<div class="mb studio-modal studio-effect-compare-modal" role="dialog" aria-modal="true" aria-labelledby="studio-effect-compare-title"><button class="studio-close" data-close>Close</button><h2 id="studio-effect-compare-title">Effect comparison</h2><div class="studio-compare"><div><b>Current · ' +
       esc(FX[old].n) +
       "</b>" +
       left +
@@ -2160,6 +2328,13 @@
       } else if (cropClose) {
         e.preventDefault();
         cropClose.click();
+      } else if (
+        q("#editor-sheet") &&
+        q("#editor-sheet").open &&
+        window.matchMedia("(max-width: 720px)").matches
+      ) {
+        e.preventDefault();
+        setEditorSheet(false, true);
       } else if (!typing) closeModal();
       captureMode(false);
       return;

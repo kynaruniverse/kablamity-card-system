@@ -1,0 +1,443 @@
+/* Mobile-first workspace shell. The existing card model, renderer, storage, and exporters remain authoritative. */
+(function () {
+  "use strict";
+
+  var mq = window.matchMedia("(max-width: 720px)");
+  var body = document.body;
+  var layout = document.querySelector(".layout");
+  var dock = document.getElementById("dock");
+  var panel = document.getElementById("panel");
+  var editor = document.getElementById("editor-sheet");
+  var topbar = document.getElementById("studio-mobile-topbar");
+  var nav = document.getElementById("studio-mobile-actions");
+  var view = "cards";
+  var section = "artwork";
+  var detailTab = "info";
+  var syncingLegacyTab = false;
+  var cardQuery = "";
+  var cardFilter = "all";
+  var reviewFilter = "all";
+  var compareIds = {};
+  var focusPreview = false;
+  var dockAnchor = document.createComment("original card dock position");
+  var panelAnchor = document.createComment("original editor panel position");
+
+  if (!layout || !dock || !panel || !nav) return;
+  layout.insertBefore(dockAnchor, dock);
+  layout.insertBefore(panelAnchor, panel);
+
+  var app = document.createElement("div");
+  app.id = "studio-workspace";
+  app.setAttribute("role", "region");
+  app.setAttribute("aria-label", "Kablamity Card Studio workspace");
+  app.innerHTML = [
+    '<section class="studio-workspace-view" id="studio-view-cards" aria-labelledby="studio-cards-heading">',
+    '  <div class="studio-view-heading"><div><p class="studio-eyebrow">The Leonida Collection</p><h1 id="studio-cards-heading">Your cards</h1><p class="studio-view-subtitle" id="studio-cards-count"></p></div><button type="button" class="studio-primary" data-ws-action="add-card">+ New card</button></div>',
+    '  <label class="studio-search"><span class="studio-sr-only">Search cards</span><span aria-hidden="true">⌕</span><input id="studio-card-search" type="search" placeholder="Search name, number, or tag" autocomplete="off"></label>',
+    '  <div class="studio-filter-chips" role="group" aria-label="Filter cards"><button type="button" data-card-filter="all">All</button><button type="button" data-card-filter="needs-art">Needs art</button><button type="button" data-card-filter="draft">Draft</button><button type="button" data-card-filter="approved">Approved</button></div>',
+    '  <div class="studio-card-grid" id="studio-card-grid" aria-live="polite"></div>',
+    '  <button type="button" class="studio-secondary studio-advanced-link" data-ws-action="advanced-gallery">Advanced set tools</button>',
+    '</section>',
+    '<section class="studio-workspace-view" id="studio-view-design" aria-labelledby="studio-design-heading" hidden>',
+    '  <div class="studio-design-head"><div><p class="studio-eyebrow">Selected card</p><h1 id="studio-design-heading">Design card</h1><p id="studio-design-meta"></p></div><div class="studio-design-head-actions"><button type="button" class="studio-icon-button" data-ws-action="undo" aria-label="Undo">↶</button><button type="button" class="studio-icon-button" data-ws-action="redo" aria-label="Redo">↷</button></div></div>',
+    '  <div id="studio-design-stage"></div>',
+    '  <div class="studio-focus-row"><button type="button" class="studio-secondary" data-ws-action="focus-preview" aria-pressed="false">Focus preview</button><button type="button" class="studio-secondary" data-ws-action="crop">Adjust crop</button></div>',
+    '  <div id="studio-design-controls"></div>',
+    '</section>',
+    '<section class="studio-workspace-view" id="studio-view-review" aria-labelledby="studio-review-heading" hidden>',
+    '  <div class="studio-view-heading"><div><p class="studio-eyebrow">Set decisions</p><h1 id="studio-review-heading">Review</h1><p class="studio-view-subtitle">Artwork progress and keep/cut decisions</p></div></div>',
+    '  <div class="studio-review-metrics" id="studio-review-metrics"></div>',
+    '  <div class="studio-filter-chips" role="group" aria-label="Filter review cards"><button type="button" data-review-filter="all">All</button><button type="button" data-review-filter="pending">Pending art</button><button type="button" data-review-filter="draft">Draft</button><button type="button" data-review-filter="approved">Approved</button><button type="button" data-review-filter="maybe">Maybe</button></div>',
+    '  <div class="studio-review-compare-bar"><span id="studio-compare-count">Select two cards to compare</span><button type="button" class="studio-secondary" data-ws-action="compare" disabled>Compare selected</button></div>',
+    '  <div class="studio-review-list" id="studio-review-list"></div>',
+    '</section>',
+    '<section class="studio-workspace-view" id="studio-view-export" aria-labelledby="studio-export-heading" hidden>',
+    '  <div class="studio-view-heading"><div><p class="studio-eyebrow">Outputs and safety</p><h1 id="studio-export-heading">Export</h1><p class="studio-view-subtitle">Create card images or back up this project.</p></div></div>',
+    '  <div class="studio-export-actions">',
+    '    <button type="button" class="studio-export-action" data-ws-action="png"><span class="studio-export-icon">▧</span><strong>Current card PNG</strong><small>Export the design you are editing</small></button>',
+    '    <button type="button" class="studio-export-action" data-ws-action="zip"><span class="studio-export-icon">▤</span><strong>Complete set ZIP</strong><small>Rendered cards and card data</small></button>',
+    '    <button type="button" class="studio-export-action" data-ws-action="backup"><span class="studio-export-icon">⬇</span><strong>Project backup</strong><small>Portable .kblset.json file</small></button>',
+    '    <button type="button" class="studio-export-action" data-ws-action="open-project"><span class="studio-export-icon">⬆</span><strong>Open project</strong><small>Import a project backup</small></button>',
+    '    <button type="button" class="studio-export-action" data-ws-action="print"><span class="studio-export-icon">▦</span><strong>Print sheet</strong><small>Preview A4 or US Letter</small></button>',
+    '  </div>',
+    '  <p class="studio-local-note"><strong>Saved on this device.</strong> Project data is stored in this browser. Download a project backup to move it or keep a separate copy.</p>',
+    '  <p class="studio-export-status" data-studio-status data-state="saved" aria-live="polite">Saved locally</p>',
+    '</section>',
+    '<nav id="studio-mobile-actions" aria-label="Main navigation"><button type="button" data-workspace-view="cards" aria-current="page"><span aria-hidden="true">▦</span>Cards</button><button type="button" data-workspace-view="design"><span aria-hidden="true">✎</span>Design</button><button type="button" data-workspace-view="review"><span aria-hidden="true">✓</span>Review</button><button type="button" data-workspace-view="export"><span aria-hidden="true">⇧</span>Export</button></nav>'
+  ].join("");
+  body.insertBefore(app, layout);
+  nav.remove();
+  var nav = app.querySelector("#studio-mobile-actions");
+  var stageSlot = app.querySelector("#studio-design-stage");
+  var controlsSlot = app.querySelector("#studio-design-controls");
+  var editorSections;
+
+  function activeCard() {
+    return window.S && S.cards ? S.cards[S.sel] : null;
+  }
+
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  function label(card) {
+    if (!card) return "No card selected";
+    var number = window.cardLabel ? window.cardLabel(card.no, true) : "KBL " + card.no;
+    return number + " · " + (card.name || "Untitled card");
+  }
+
+  function navigate(next, push) {
+    if (["cards", "design", "review", "export"].indexOf(next) < 0) next = "cards";
+    view = next;
+    if (next !== "design") focusPreview = false;
+    var id = activeCard() && activeCard()._studioId;
+    var route = next === "design" && id ? "#/design/" + encodeURIComponent(id) : "#/" + next;
+    if (push && location.hash !== route) history.pushState({ view: next }, "", route);
+    render();
+    if (next === "design") syncDesignSection(section, false);
+    var activeScreen = app.querySelector("#studio-view-" + next);
+    if (activeScreen) activeScreen.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+
+  function renderCards() {
+    var host = app.querySelector("#studio-card-grid");
+    if (!window.S || !S.cards || !host) return;
+    var query = cardQuery.toLowerCase().trim();
+    var filtered = S.cards.map(function (card, index) { return { card: card, index: index }; }).filter(function (item) {
+      var card = item.card;
+      var matches = !query || (String(card.name || "") + " " + String(card.no || "") + " " + String(card.tags || "")).toLowerCase().indexOf(query) >= 0;
+      if (!matches) return false;
+      if (cardFilter === "needs-art") return !card.img;
+      if (cardFilter === "draft") return (card.artStatus || "pending") === "draft";
+      if (cardFilter === "approved") return card.artStatus === "approved";
+      return true;
+    });
+    app.querySelector("#studio-cards-count").textContent = filtered.length + " shown · " + S.cards.length + " cards in set";
+    host.innerHTML = filtered.map(function (item) {
+      var c = item.card;
+      var art = c.img ? '<img class="studio-card-art" src="' + esc(c.img) + '" alt="" loading="lazy">' : '<span class="studio-card-placeholder" aria-hidden="true">＋<small>Artwork needed</small></span>';
+      var artStatus = c.artStatus || "pending";
+      var decision = c.decision || "maybe";
+      return '<button type="button" class="studio-library-card" data-card-index="' + item.index + '"><span class="studio-library-art">' + art + '<span class="studio-rarity-tag">' + esc((window.R && R[c.rar] && R[c.rar].n) || c.rar || "Common") + '</span></span><span class="studio-library-title"><strong>' + esc(c.name || "Untitled card") + '</strong><small>' + esc(c.no || "") + ' · ' + esc((window.TY && TY[c.type] && TY[c.type].l) || c.type || "Card") + '</small><span class="studio-card-badges"><i data-state="' + esc(artStatus) + '">' + esc(artStatus) + '</i><i data-decision="' + esc(decision) + '">' + esc(decision) + '</i></span></span></button>';
+    }).join("") || '<p class="studio-empty-state">No cards match. Try a different search or filter.</p>';
+    app.querySelectorAll("[data-card-filter]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.cardFilter === cardFilter));
+    });
+  }
+
+  function renderReview() {
+    var cards = (window.S && S.cards) || [];
+    var counts = { pending: 0, draft: 0, approved: 0, keep: 0, maybe: 0, cut: 0 };
+    cards.forEach(function (c) {
+      counts[c.artStatus || "pending"] = (counts[c.artStatus || "pending"] || 0) + 1;
+      counts[c.decision || "maybe"] = (counts[c.decision || "maybe"] || 0) + 1;
+    });
+    app.querySelector("#studio-review-metrics").innerHTML = [
+      ["pending", "Pending art"], ["draft", "Drafts"], ["approved", "Approved"], ["keep", "Keep"]
+    ].map(function (entry) { return '<div class="studio-metric"><strong>' + (counts[entry[0]] || 0) + '</strong><span>' + entry[1] + '</span></div>'; }).join("");
+    var visible = cards.map(function (card, index) { return { card: card, index: index }; }).filter(function (item) {
+      if (reviewFilter === "all") return true;
+      if (["pending", "draft", "approved"].indexOf(reviewFilter) >= 0) return (item.card.artStatus || "pending") === reviewFilter;
+      return (item.card.decision || "maybe") === reviewFilter;
+    });
+    app.querySelector("#studio-review-list").innerHTML = visible.map(function (item) {
+      var c = item.card;
+      var id = esc(c._studioId || item.index);
+      return '<article class="studio-review-card" data-review-card="' + item.index + '"><label class="studio-review-select"><input type="checkbox" data-compare-id="' + id + '"' + (compareIds[id] ? " checked" : "") + '><span class="studio-sr-only">Select ' + esc(c.name || "Untitled card") + ' for comparison</span></label><button type="button" class="studio-review-open" data-review-open="' + item.index + '"><strong>' + esc(c.no || "") + ' · ' + esc(c.name || "Untitled card") + '</strong><small>Artwork: ' + esc(c.artStatus || "pending") + ' · Decision: ' + esc(c.decision || "maybe") + '</small></button><div class="studio-review-controls"><label>Art<select data-review-art="' + item.index + '"><option value="pending"' + ((c.artStatus || "pending") === "pending" ? " selected" : "") + '>Pending</option><option value="draft"' + (c.artStatus === "draft" ? " selected" : "") + '>Draft</option><option value="approved"' + (c.artStatus === "approved" ? " selected" : "") + '>Approved</option></select></label><label>Decision<select data-review-decision="' + item.index + '"><option value="keep"' + (c.decision === "keep" ? " selected" : "") + '>Keep</option><option value="maybe"' + ((c.decision || "maybe") === "maybe" ? " selected" : "") + '>Maybe</option><option value="cut"' + (c.decision === "cut" ? " selected" : "") + '>Cut</option></select></label></div></article>';
+    }).join("") || '<p class="studio-empty-state">Nothing matches this review filter.</p>';
+    app.querySelectorAll("[data-review-filter]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.reviewFilter === reviewFilter));
+    });
+    var selected = Object.keys(compareIds).filter(function (key) { return compareIds[key]; });
+    app.querySelector("#studio-compare-count").textContent = selected.length ? selected.length + " of 2 selected" : "Select two cards to compare";
+    var compareButton = app.querySelector('[data-ws-action="compare"]');
+    compareButton.disabled = selected.length !== 2;
+  }
+
+  function renderDesign() {
+    var c = activeCard();
+    if (!c) return;
+    app.querySelector("#studio-design-heading").textContent = c.name || "Untitled card";
+    app.querySelector("#studio-design-meta").textContent = label(c) + " · " + ((c.artStatus || "pending") === "approved" ? "Approved" : (c.artStatus || "pending").replace(/^./, function (x) { return x.toUpperCase(); }));
+    var focusButton = app.querySelector('[data-ws-action="focus-preview"]');
+    focusButton.setAttribute("aria-pressed", String(focusPreview));
+    focusButton.textContent = focusPreview ? "Done previewing" : "Focus preview";
+  }
+
+  function render() {
+    body.dataset.workspaceView = view;
+    app.querySelectorAll(".studio-workspace-view").forEach(function (screen) {
+      screen.hidden = screen.id !== "studio-view-" + view;
+    });
+    nav.querySelectorAll("[data-workspace-view]").forEach(function (button) {
+      if (button.dataset.workspaceView === view) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
+    if (view === "cards") renderCards();
+    if (view === "review") renderReview();
+    if (view === "design") renderDesign();
+    var topLabel = document.getElementById("studio-mobile-card-label");
+    if (topLabel) topLabel.textContent = label(activeCard());
+  }
+
+  function currentLegacyTab() {
+    return editor && editor.querySelector('.tabs [data-tab="' + detailTab + '"]');
+  }
+
+  function syncDesignSection(next, scrollToControl) {
+    section = next || section;
+    if (!editor) return;
+    var legacy = { artwork: "art", style: "look", details: detailTab, effects: "look" }[section] || "art";
+    var oldTabs = editor.querySelector(".tabs");
+    if (oldTabs) {
+      oldTabs.hidden = false;
+      oldTabs.querySelectorAll("[data-tab]").forEach(function (button) { button.hidden = false; });
+    }
+    var tab = editor.querySelector('.tabs [data-tab="' + legacy + '"]');
+    if (tab) {
+      syncingLegacyTab = true;
+      tab.click();
+      syncingLegacyTab = false;
+    }
+    var sectionButtons = app.querySelectorAll("[data-design-section]");
+    sectionButtons.forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.designSection === section));
+    });
+    if (oldTabs) {
+      oldTabs.hidden = section !== "details";
+      oldTabs.setAttribute("aria-label", "Details section");
+      oldTabs.querySelectorAll("[data-tab]").forEach(function (button) {
+        button.hidden = ["info", "stats", "text"].indexOf(button.dataset.tab) < 0;
+      });
+    }
+    if (scrollToControl) {
+      var target = section === "effects" ? editor.querySelector("#chips") : section === "style" ? editor.querySelector("#studio-rarity") : editor.querySelector("#tp");
+      if (target) target.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }
+
+  function mountMobile() {
+    if (app.dataset.mounted === "true") return;
+    app.dataset.mounted = "true";
+    if (topbar) {
+      topbar.innerHTML = '<button type="button" class="studio-icon-button" data-ws-action="previous" aria-label="Previous card">‹</button><div class="studio-topbar-title"><strong>Kablamity</strong><span id="studio-mobile-card-label"></span></div><button type="button" class="studio-icon-button" data-ws-action="undo" aria-label="Undo">↶</button><button type="button" class="studio-icon-button" data-ws-action="redo" aria-label="Redo">↷</button><button type="button" class="studio-icon-button" data-ws-action="tools" aria-label="More tools">⋯</button>';
+      app.insertBefore(topbar, app.firstChild);
+    }
+    stageSlot.appendChild(dock);
+    controlsSlot.appendChild(panel);
+    var toolsMenu = document.getElementById("studio-mobile-menu");
+    if (toolsMenu && toolsMenu.parentNode !== app) app.appendChild(toolsMenu);
+    if (nav.parentNode !== app) app.appendChild(nav);
+    if (editor) {
+      editor.open = true;
+      editor.classList.add("studio-inline-editor");
+      var sectionNav = document.createElement("nav");
+      sectionNav.className = "studio-design-sections";
+      sectionNav.setAttribute("aria-label", "Design card");
+      sectionNav.innerHTML = '<button type="button" data-design-section="artwork" aria-pressed="true">Artwork</button><button type="button" data-design-section="style" aria-pressed="false">Style</button><button type="button" data-design-section="details" aria-pressed="false">Details</button><button type="button" data-design-section="effects" aria-pressed="false">Effects</button>';
+      sectionNav.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-design-section]");
+        if (button) syncDesignSection(button.dataset.designSection, false);
+      });
+      app.querySelector("#studio-view-design").insertBefore(sectionNav, stageSlot);
+      editorSections = sectionNav;
+    }
+    if (layout) layout.hidden = true;
+    body.classList.add("studio-mobile-workspace");
+    body.dataset.workspaceView = view;
+    render();
+    syncDesignSection(section, false);
+  }
+
+  function unmountMobile() {
+    if (app.dataset.mounted !== "true") return;
+    app.dataset.mounted = "false";
+    layout.hidden = false;
+    layout.insertBefore(dock, dockAnchor);
+    layout.insertBefore(panel, panelAnchor);
+    if (topbar && topbar.parentNode === app) body.insertBefore(topbar, body.firstChild);
+    var toolsMenu = document.getElementById("studio-mobile-menu");
+    if (toolsMenu && toolsMenu.parentNode === app) panel.appendChild(toolsMenu);
+    if (nav.parentNode === app) panel.appendChild(nav);
+    if (editorSections) editorSections.remove();
+    if (editor) editor.classList.remove("studio-inline-editor");
+    body.classList.remove("studio-mobile-workspace", "studio-focus-preview");
+    delete body.dataset.workspaceView;
+  }
+
+  function setDestinationFromHash() {
+    if (!mq.matches) return;
+    var route = location.hash.replace(/^#\/?/, "").split("/");
+    var next = route[0] || "cards";
+    if (["cards", "design", "review", "export"].indexOf(next) < 0) next = "cards";
+    if (next === "design" && route[1] && window.S && S.cards) {
+      var id;
+      try { id = decodeURIComponent(route[1]); } catch (err) { id = ""; }
+      var index = S.cards.findIndex(function (card) { return card._studioId === id; });
+      if (index >= 0 && index !== S.sel) {
+        S.sel = index;
+        if (window.renderAll) window.renderAll();
+      }
+    }
+    view = next;
+    body.dataset.workspaceView = view;
+    render();
+  }
+
+  function saveReview(index, field, value) {
+    var card = S.cards[index];
+    if (!card) return;
+    if (field === "art") card.artStatus = ["pending", "draft", "approved"].indexOf(value) >= 0 ? value : "pending";
+    if (field === "decision") card.decision = ["keep", "maybe", "cut"].indexOf(value) >= 0 ? value : "maybe";
+    if (window.save) window.save();
+    if (window.renderAll) window.renderAll();
+    renderReview();
+  }
+
+  function compareSelected() {
+    var ids = Object.keys(compareIds).filter(function (id) { return compareIds[id]; });
+    if (ids.length !== 2) return;
+    var cards = ids.map(function (id) { return S.cards.find(function (card) { return card._studioId === id; }); }).filter(Boolean);
+    if (cards.length !== 2) return;
+    var result = app.querySelector("#studio-review-comparison");
+    if (!result) {
+      result = document.createElement("div");
+      result.id = "studio-review-comparison";
+      result.className = "studio-review-comparison";
+      app.querySelector("#studio-view-review").appendChild(result);
+    }
+    result.innerHTML = '<div class="studio-review-compare-head"><h2>Card comparison</h2><button type="button" class="studio-secondary" data-ws-action="close-compare">Close</button></div><div class="studio-review-compare-grid">' + cards.map(function (card) {
+      return '<article><div class="studio-review-compare-art">' + (card.img ? '<img src="' + esc(card.img) + '" alt="Artwork for ' + esc(card.name) + '">' : '<span>No artwork</span>') + '</div><h3>' + esc(card.name || "Untitled") + '</h3><p>' + esc(card.no || "") + ' · ' + esc((window.R && R[card.rar] && R[card.rar].n) || card.rar || "Common") + '</p><p>Art: ' + esc(card.artStatus || "pending") + ' · Decision: ' + esc(card.decision || "maybe") + '</p><button type="button" class="studio-secondary" data-open-review-card="' + esc(card._studioId) + '">Open design</button></article>';
+    }).join("") + '</div>';
+    result.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function triggerLegacy(selector) {
+    var button = document.querySelector(selector);
+    if (button) button.click();
+  }
+
+  app.addEventListener("click", function (event) {
+    var destination = event.target.closest("#studio-mobile-actions [data-workspace-view]");
+    if (destination) return navigate(destination.dataset.workspaceView, true);
+    var filter = event.target.closest("[data-card-filter]");
+    if (filter) { cardFilter = filter.dataset.cardFilter; return renderCards(); }
+    var reviewChip = event.target.closest("[data-review-filter]");
+    if (reviewChip) { reviewFilter = reviewChip.dataset.reviewFilter; return renderReview(); }
+    var openCard = event.target.closest("[data-card-index], [data-review-open]");
+    if (openCard) {
+      var index = Number(openCard.dataset.cardIndex != null ? openCard.dataset.cardIndex : openCard.dataset.reviewOpen);
+      if (isFinite(index) && S.cards[index]) {
+        S.sel = index;
+        if (window.renderAll) window.renderAll();
+        section = "artwork";
+        return navigate("design", true);
+      }
+    }
+    var action = event.target.closest("[data-ws-action]");
+    if (!action) {
+      var openCompared = event.target.closest("[data-open-review-card]");
+      if (openCompared) {
+        var idx = S.cards.findIndex(function (card) { return card._studioId === openCompared.dataset.openReviewCard; });
+        if (idx >= 0) { S.sel = idx; if (window.renderAll) window.renderAll(); navigate("design", true); }
+      }
+      return;
+    }
+    var name = action.dataset.wsAction;
+    if (name === "add-card") {
+      var add = document.getElementById("nw");
+      if (add) add.click();
+      section = "artwork";
+      navigate("design", true);
+    } else if (name === "advanced-gallery") {
+      triggerLegacy('#studio-mobile-menu [data-studio="gallery"]');
+    } else if (name === "undo") {
+      if (window.editorHistoryAction) window.editorHistoryAction(-1);
+    } else if (name === "redo") {
+      if (window.editorHistoryAction) window.editorHistoryAction(1);
+    } else if (name === "previous") {
+      if (S.sel > 0) { S.sel--; if (window.renderAll) window.renderAll(); render(); }
+    } else if (name === "focus-preview") {
+      focusPreview = !focusPreview;
+      body.classList.toggle("studio-focus-preview", focusPreview);
+      renderDesign();
+    } else if (name === "crop") {
+      triggerLegacy('#studio-mobile-menu [data-studio="crop"]');
+    } else if (name === "tools") {
+      var menu = document.getElementById("studio-mobile-menu");
+      if (menu) { menu.hidden = !menu.hidden; if (!menu.hidden) { var input = document.getElementById("studio-tools-search"); if (input) input.focus(); } }
+    } else if (name === "compare") {
+      compareSelected();
+    } else if (name === "close-compare") {
+      var cmp = app.querySelector("#studio-review-comparison"); if (cmp) cmp.remove();
+    } else if (name === "png") {
+      if (window.exportPng) window.exportPng();
+    } else if (name === "zip") {
+      triggerLegacy('#studio-mobile-menu [data-studio="zip"]');
+    } else if (name === "backup") {
+      triggerLegacy('#studio-mobile-menu [data-studio="project-save"]');
+    } else if (name === "open-project") {
+      triggerLegacy('#studio-mobile-menu [data-studio="project-open"]');
+    } else if (name === "print") {
+      triggerLegacy('#studio-mobile-menu [data-studio="export-center"]');
+      window.setTimeout(function () { var print = document.querySelector('[data-export-action="print"]'); if (print) print.click(); }, 0);
+    }
+  });
+
+  app.addEventListener("change", function (event) {
+    var field = event.target;
+    if (field.matches("#studio-card-search")) { cardQuery = field.value; renderCards(); }
+    if (field.matches("[data-review-art]")) saveReview(+field.dataset.reviewArt, "art", field.value);
+    if (field.matches("[data-review-decision]")) saveReview(+field.dataset.reviewDecision, "decision", field.value);
+    if (field.matches("[data-compare-id]")) {
+      var picked = Object.keys(compareIds).filter(function (id) { return compareIds[id]; });
+      if (field.checked && picked.length >= 2) field.checked = false;
+      else compareIds[field.dataset.compareId] = field.checked;
+      if (!field.checked) delete compareIds[field.dataset.compareId];
+      renderReview();
+    }
+  });
+
+  app.addEventListener("click", function (event) {
+    var legacyTab = event.target.closest("#editor-sheet .tabs [data-tab]");
+    if (!syncingLegacyTab && legacyTab && section === "details") {
+      detailTab = legacyTab.dataset.tab;
+      if (["info", "stats", "text"].indexOf(detailTab) < 0) detailTab = "info";
+      window.setTimeout(function () { syncDesignSection("details", false); }, 0);
+    }
+  }, true);
+
+  app.addEventListener("input", function (event) {
+    if (event.target.matches("#studio-card-search")) { cardQuery = event.target.value; renderCards(); event.target.focus(); }
+  });
+
+  window.addEventListener("hashchange", setDestinationFromHash);
+  window.addEventListener("popstate", setDestinationFromHash);
+  window.addEventListener("resize", function () {
+    if (mq.matches) mountMobile();
+    else unmountMobile();
+  });
+  if (mq.addEventListener) mq.addEventListener("change", function (event) { if (event.matches) mountMobile(); else unmountMobile(); });
+
+  var originalRenderAll = window.renderAll;
+  if (typeof originalRenderAll === "function") {
+    window.renderAll = function () {
+      var result = originalRenderAll.apply(this, arguments);
+      if (app.dataset.mounted === "true") {
+        render();
+        if (view === "design") syncDesignSection(section, false);
+      }
+      return result;
+    };
+  }
+
+  window.KBLMobileWorkspace = { navigate: navigate, render: render, getView: function () { return view; } };
+  if (mq.matches) {
+    mountMobile();
+    setDestinationFromHash();
+    if (!location.hash) history.replaceState({ view: view }, "", "#/cards");
+  }
+})();
