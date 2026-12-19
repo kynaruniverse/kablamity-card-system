@@ -2,11 +2,12 @@
 
 ## Unreleased — installable offline app
 
-- Refined the specialized Studio tools for phone use, including gallery comparison, texture/crop dialogs, art variants, effect comparison, studio lighting, capture mode, and print setup, while preserving their existing operations.
-- Added accessible dialog labels, larger touch controls, keyboard-accessible lighting, front/back capture controls, and corrected texture swatch asset paths.
-- Fixed the mobile inline editor being clipped by legacy fixed-sheet rules so artwork variant controls remain reachable by scrolling.
-- Expanded Playwright coverage to 28 checks, including axe-core checks for specialized dialogs and regression tests for capture, print, variants, and project backup/import.
-- Bumped the offline shell cache to `kbl-shell-v4` so installed copies refresh the updated Studio assets.
+- **Mobile UI redesign.** Phones (<= 720px) now use one app shell: a 3-control top bar (card chip with save dot, undo, menu), the card stage with a pager, and a flush 5-tab bar (Cards, Edit, Style, Review, Share). Added `css/mobile.css`, `js/sheets.js` and `js/mobile.js`.
+- One sheet component for every popup: live sheets (Edit, Style, Review) sit above the tab bar so the card stays visible; pages (menu, info, and the legacy `#md` modals such as the gallery, picker and export center) are full screen above all chrome; Share is an action sheet. Android Back closes the top layer.
+- Fixed popups opening underneath the bottom bar (`.md` was z-index 50 under bars at 110 and 120) and the Done button scrolling away with the content.
+- Removed the stacked legacy phone chrome from `css/studio.css` (84 rules, and every `!important` in the phone layer). Desktop layout is unchanged.
+- Press and hold the card to see the artwork without foil or texture layers; card tilt pauses while a sheet is open.
+- Added `tests/mobile-layout.py` (71 checks) and ported the phone cases in `tests/smoke.cjs` to the new shell (Back button, keyboard, page layering and Done reachability are covered). Fixed the pager buttons, restored contextual sheet titles ("Edit name", "Adjust artwork"), and updated the offline cache check to `kbl-shell-v3`.
 - Fixed the mobile editor's first-paint layout shift, corrected its accessible name, and moved the page heading into the banner landmark.
 - Added intrinsic dimensions and overlay positioning for rarity-frame images without changing any frame artwork.
 - Added axe-core and CLS regression checks for the initial phone view, editor sheet, and More menu.
@@ -24,15 +25,6 @@
 - Fixed artwork drag cleanup so pointer-up retains its target; added a regression check for crop movement and swipe exclusions.
 - Added persisted workspace accent colors and exposed theme/accent choices in the phone More menu.
 - Expanded the Playwright suite to 24 checks covering mobile gestures and keyboard positioning, desktop layout, storage, PNG rendering, and offline-shell activation.
-
-## 2026-12-18 — mobile-first workspace redesign
-
-- Replaced the primary phone editor-sheet workflow with four clear destinations: Cards, Design, Review, and Export.
-- Added a searchable, filterable card library; stable `#/design/<card-id>` routes; and a focused preview with Artwork, Style, Details, and Effects sections.
-- Added mobile review status/decision controls, progress counts, two-card comparison, and distinct PNG, ZIP, backup/import, and print actions.
-- Preserved the existing renderer, editor, persistence, and export pipelines; desktop continues to use the original editor layout.
-- Bumped the offline shell cache to `kbl-shell-v3` and added the workspace module to its precache.
-- Replaced obsolete phone-sheet smoke tests with 20 checks covering all four destinations, axe accessibility, editing, review, artwork persistence, exports, offline startup, Android emulation, and desktop layout.
 
 ## 2026-12-16 — review workflow and import hardening
 

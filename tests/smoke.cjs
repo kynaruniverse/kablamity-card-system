@@ -1,4 +1,4 @@
-/* Smoke tests for Kablamity Card Studio. Run: npm ci && npm test */
+/* Smoke tests for Kablamity Card Studio. Run: npm install && npm test */
 const { chromium, devices } = require("playwright");
 const http = require("http");
 const fs = require("fs");
@@ -21,14 +21,9 @@ function serve() {
 const results = [];
 async function test(name, fn) {
   try { await fn(); results.push([true, name]); console.log("PASS", name); }
-  catch (e) { results.push([false, name, e.message]); console.log("FAIL", name, "-", e.stack || e.message); }
+  catch (e) { results.push([false, name, e.message]); console.log("FAIL", name, "-", e.message.split("\n")[0]); }
 }
-function assert(condition, message) { if (!condition) throw new Error(message || "assertion failed"); }
-async function openStudioTool(page, action) {
-  const menu = page.locator("#studio-mobile-menu");
-  if (await menu.isHidden()) await page.locator('#studio-mobile-topbar [data-ws-action="tools"]').click();
-  await menu.locator('[data-studio="' + action + '"]').click();
-}
+function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
 
 (async () => {
   const server = await serve();
@@ -41,381 +36,676 @@ async function openStudioTool(page, action) {
   const browser = await chromium.launch(launchOptions);
   const ctx = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "allow" });
   const page = await ctx.newPage();
+  const tab = async (name) => { await page.click('#tabbar [data-tab-go="' + name + '"]'); await page.waitForTimeout(350); };
+  const reset = async () => {
+    await page.evaluate(() => {
+      window.KBLSheets.closeAll();
+      const m = document.getElementById("md");
+      if (m && !m.hidden) { m.hidden = true; m.innerHTML = ""; }
+    });
+    await page.waitForTimeout(250);
+  };
+  const closePage = () => page.click("#md .ksheet__head .ksheet__done");
+  await page.addInitScript(() => {
+    window.__layoutShiftScores = [];
+    if ("PerformanceObserver" in window) {
+      try {
+        new PerformanceObserver((list) => {
+          list.getEntries().forEach((entry) => {
+            if (!entry.hadRecentInput) window.__layoutShiftScores.push(entry.value);
+          });
+        }).observe({ type: "layout-shift", buffered: true });
+      } catch (e) {}
+    }
+  });
   const errors = [];
   let intentionalOfflineCheck = false;
-  page.on("pageerror", (error) => errors.push("pageerror: " + error.message));
-  page.on("console", (message) => { if (message.type() === "error") errors.push("console: " + message.text()); });
-  page.on("requestfailed", (request) => {
-    const pathName = new URL(request.url()).pathname;
-    const failure = request.failure() && request.failure().errorText;
-    if (!intentionalOfflineCheck && !/\/assets\/icons\/icon-(192|512)\.png$/.test(pathName) && failure !== "net::ERR_ABORTED") errors.push("requestfailed: " + request.url() + " (" + (failure || "unknown") + ")");
+  page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text()); });
+  page.on("requestfailed", (r) => {
+    const pathname = new URL(r.url()).pathname;
+    const failure = r.failure() && r.failure().errorText;
+    const manifestIcon = /\/assets\/icons\/icon-(192|512)\.png$/.test(pathname);
+    if (!intentionalOfflineCheck && !manifestIcon && failure !== "net::ERR_ABORTED") {
+      errors.push("requestfailed: " + r.url() + " (" + (failure || "unknown") + ")");
+    }
   });
-  page.on("response", (response) => { if (response.status() >= 400) errors.push("HTTP " + response.status() + ": " + response.url()); });
+  page.on("response", (r) => { if (r.status() >= 400) errors.push("HTTP " + r.status() + ": " + r.url()); });
 
   await page.goto(url);
-  await page.waitForSelector("#studio-card-grid .studio-library-card", { timeout: 10000 });
-  await test("loads without JavaScript, console, or network errors", async () => {
-    await page.waitForTimeout(350);
-    assert(errors.length === 0, errors.join(" | "));
+  await page.waitForSelector("#stage .card", { timeout: 8000 });
+
+  await test("loads with no console or page errors", async () => { await page.waitForTimeout(500); assert(errors.length === 0, errors.join(" | ")); });
+  await test("roster has 50 cards", async () => { assert((await page.locator("#cardsel option").count()) === 50); });
+  await test("mobile startup layout shift stays below the CLS good threshold", async () => {
+    await page.waitForTimeout(750);
+    const shifts = await page.evaluate(() => window.__layoutShiftScores || []);
+    const total = shifts.reduce((sum, value) => sum + value, 0);
+    assert(total < 0.1, "startup CLS was " + total.toFixed(3) + " from " + shifts.length + " shifts");
   });
-  await test("keeps the original 50-card roster", async () => {
-    assert(await page.locator("#cardsel option").count() === 50, "seed roster count changed");
-    assert(await page.locator("#studio-card-grid .studio-library-card").count() === 50, "Cards view does not show the full roster");
-  });
-  await test("opens the Cards destination by default with one active nav item", async () => {
-    const state = await page.evaluate(() => ({
-      route: location.hash,
-      active: document.querySelectorAll('#studio-mobile-actions [aria-current="page"]').length,
-      labels: [...document.querySelectorAll("#studio-mobile-actions button")].map((button) => button.textContent.replace(/^[^A-Za-z]+/, "").trim()),
-      overflow: document.documentElement.scrollWidth - window.innerWidth
-    }));
-    assert(state.route === "#/cards", "default route was " + state.route);
-    assert(state.active === 1 && state.labels.join(",") === "Cards,Design,Review,Export", "main navigation is incomplete");
-    assert(state.overflow <= 1, "mobile page overflows horizontally by " + state.overflow + "px");
-  });
-  await test("axe reports no violations in Cards, Design, Review, or Export", async () => {
+  await test("axe reports no violations in the initial, editor, or mobile gallery states", async () => {
     await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
-    const violations = [];
-    for (const destination of ["cards", "design", "review", "export"]) {
-      await page.locator('#studio-mobile-actions [data-workspace-view="' + destination + '"]').click();
-      if (destination === "design") await page.locator('[data-design-section="details"]').click();
-      const current = await page.evaluate(async () => {
-        const result = await axe.run(document);
-        return result.violations.map((violation) => ({
-          id: violation.id,
-          impact: violation.impact,
-          targets: violation.nodes.map((node) => node.target.join(" ")),
-        }));
-      });
-      violations.push(...current.map((item) => destination + ": " + JSON.stringify(item)));
+    const scan = async () => page.evaluate(async () => {
+      const result = await axe.run(document);
+      return result.violations.map((violation) => ({
+        id: violation.id,
+        impact: violation.impact,
+        targets: violation.nodes.map((node) => node.target.join(" "))
+      }));
+    });
+    const states = [];
+    states.push(await scan());
+    await tab("edit");
+    states.push(await scan());
+    await tab("edit");
+    await tab("cards"); await page.waitForTimeout(300);
+    states.push(await scan());
+    await closePage();
+    const violations = states.flat();
+    assert(violations.length === 0, "axe violations: " + JSON.stringify(violations));
+  });
+  await test("axe reports no violations in the Style, Review, Share and Menu surfaces", async () => {
+    await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+    const scan = async () => page.evaluate(async () => {
+      const result = await axe.run(document);
+      return result.violations.map((violation) => ({
+        id: violation.id,
+        impact: violation.impact,
+        targets: violation.nodes.map((node) => node.target.join(" "))
+      }));
+    });
+    const states = [];
+    for (const name of ["style", "review"]) {
+      await tab(name);
+      states.push(await scan());
+      await tab(name);
     }
-    assert(violations.length === 0, violations.join(" | "));
+    await tab("share");
+    states.push(await scan());
+    await page.click("#sheet-share .ksheet__done"); await page.waitForTimeout(300);
+    await page.click('#topbar [data-studio="tools"]'); await page.waitForTimeout(350);
+    states.push(await scan());
+    await page.click("#pg-menu .ksheet__done"); await page.waitForTimeout(300);
+    const violations = states.flat();
+    assert(violations.length === 0, "axe violations: " + JSON.stringify(violations));
   });
-  await test("Cards search and filters work", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="cards"]').click();
-    await page.locator("#studio-card-search").fill("Lucia");
-    assert(await page.locator("#studio-card-grid .studio-library-card").count() === 1, "search did not narrow the card list");
-    assert((await page.locator("#studio-card-grid").innerText()).includes("Lucia Caminos"), "search result was wrong");
-    await page.locator("#studio-card-search").fill("");
-    await page.locator('[data-card-filter="needs-art"]').click();
-    assert(await page.locator("#studio-card-grid .studio-library-card").count() > 0, "needs-art filter returned no cards");
-    assert(await page.locator('[data-card-filter="needs-art"]').getAttribute("aria-pressed") === "true", "filter state is not exposed");
-  });
-  await test("Selecting a card opens its Design view and deep-links by stable card ID", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="cards"]').click();
-    await page.locator('#studio-card-grid [data-card-index="0"]').click();
-    assert(await page.locator("#studio-view-design").isVisible(), "Design view did not open");
-    const route = await page.evaluate(() => location.hash);
-    assert(route.startsWith("#/design/kbl-"), "design route did not use a stable card ID: " + route);
-    assert(await page.locator("#studio-design-stage #stage .card").count() === 1, "card preview is missing from Design");
-    assert(await page.locator("#editor-sheet").isVisible(), "inline editor is not visible");
-  });
-  await test("Design sections expose Artwork, Style, Details, and Effects controls", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
-    await page.locator('[data-design-section="artwork"]').click();
-    await page.waitForSelector("#f_img", { state: "attached" });
-    assert(await page.locator("#f_img").count() === 1, "Artwork controls are missing");
-    await page.locator('[data-design-section="style"]').click();
-    await page.waitForSelector("#studio-rarity", { state: "attached" });
-    assert(await page.locator("#studio-rarity").count() === 1, "Style controls are missing");
-    await page.locator('[data-design-section="effects"]').click();
-    await page.waitForSelector("#chips .chip", { state: "attached" });
-    assert(await page.locator("#chips .chip").count() > 0, "Effects controls are missing");
-    await page.locator('[data-design-section="details"]').click();
-    await page.waitForSelector("#f_name", { state: "attached" });
-    assert(await page.locator("#f_name").count() === 1, "Details controls are missing");
-    assert(await page.locator("#editor-sheet .tabs [data-tab=stats]").isVisible(), "Details subnavigation does not expose Stats");
-  });
-  await test("changing a card name updates the preview and persists", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
-    await page.locator('[data-design-section="details"]').click();
-    await page.waitForSelector("#f_name", { state: "attached" });
-    await page.locator("#f_name").fill("Test Name Zed");
-    await page.waitForTimeout(700);
-    assert((await page.locator("#stage .title").textContent()).includes("Test Name Zed"), "preview did not update");
-    const id = await page.evaluate(() => S.cards[S.sel]._studioId);
-    await page.reload();
-    await page.waitForSelector("#studio-view-design:not([hidden])");
-    assert(await page.evaluate(() => location.hash.includes("/design/")), "deep-linked Design route was lost on reload");
-    assert((await page.locator("#studio-design-heading").textContent()) === "Test Name Zed", "saved name did not reload");
-    assert(await page.evaluate((cardId) => S.cards[S.sel]._studioId === cardId, id), "selected card identity changed on reload");
-  });
-  await test("Review updates artwork status and decision and reports counts", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="review"]').click();
-    await page.locator('[data-review-art="0"]').selectOption("draft");
-    await page.locator('[data-review-decision="0"]').selectOption("keep");
-    const record = await page.evaluate(() => ({ artStatus: S.cards[0].artStatus, decision: S.cards[0].decision }));
-    assert(record.artStatus === "draft" && record.decision === "keep", "review fields did not save");
-    assert((await page.locator("#studio-review-metrics").innerText()).includes("Drafts"), "review counts are absent");
-  });
-  await test("Review compares exactly two selected cards", async () => {
-    await page.locator('[data-compare-id]').nth(0).check();
-    await page.locator('[data-compare-id]').nth(1).check();
-    assert(await page.locator('[data-ws-action="compare"]').isEnabled(), "Compare did not enable for two cards");
-    await page.locator('[data-ws-action="compare"]').click();
-    assert(await page.locator("#studio-review-comparison article").count() === 2, "comparison did not show two cards");
-    await page.locator('[data-ws-action="close-compare"]').click();
-  });
-  await test("artwork upload is visible on the preview and survives reload", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
-    await page.locator('[data-design-section="artwork"]').click();
-    await page.waitForSelector("#f_img", { state: "attached" });
-    await page.setInputFiles("#f_img", path.join(ROOT, "assets", "img1.jpg"));
-    await page.waitForTimeout(1200);
-    assert(await page.locator("#stage .artl img").count() > 0, "uploaded image did not appear");
-    await page.reload();
-    await page.waitForSelector("#studio-view-design:not([hidden])");
-    assert(await page.locator("#stage .artl img").count() > 0, "artwork was lost on reload");
-  });
-  await test("artwork is stored in IndexedDB, not localStorage metadata", async () => {
-    const state = await page.evaluate(async () => {
-      const metadata = JSON.parse(localStorage.getItem("kbl_v5"));
-      const db = await new Promise((resolve, reject) => { const request = indexedDB.open("kablamity-card-studio", 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
-      const count = await new Promise((resolve, reject) => { const request = db.transaction("artwork", "readonly").objectStore("artwork").count(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
-      return { available: KBLStorage.available, count, embedded: metadata.cards.some((card) => Object.prototype.hasOwnProperty.call(card, "img") || (card.artVariants || []).some((variant) => Object.prototype.hasOwnProperty.call(variant, "img"))) };
+  await test("original frame is the default and selected frames replace its rim", async () => {
+    const original = await page.evaluate(() => ({
+      frame: window.S.cards[window.S.sel].frame,
+      overlayCount: document.querySelectorAll("#stage .kbl-frame-overlay").length,
+      padding: parseFloat(getComputedStyle(document.querySelector("#stage .card")).padding)
+    }));
+    assert(original.frame === "auto", "default frame is not set to follow rarity");
+    assert(original.overlayCount === 0, "an unselected frame overlay is visible");
+    assert(original.padding > 0, "original rarity rim is missing");
+
+    await tab("style");
+    await page.locator('.tabs [data-tab="look"]').click();
+    await page.locator("#f_frame").selectOption("rare");
+    await page.waitForFunction(() => !!document.querySelector("#stage .kbl-frame-overlay"));
+
+    const preview = await page.locator(".kbl-frame-overlay").evaluate((image) => {
+      const frame = image.getBoundingClientRect();
+      const card = image.parentElement.getBoundingClientRect();
+      return {
+        width: image.getAttribute("width"),
+        height: image.getAttribute("height"),
+        position: getComputedStyle(image).position,
+        widthDifference: Math.abs(frame.width - card.width),
+        heightDifference: Math.abs(frame.height - card.height),
+        cardPadding: parseFloat(getComputedStyle(document.querySelector("#stage .card")).padding)
+      };
     });
-    assert(state.available && state.count > 0 && !state.embedded, "artwork storage boundary changed: " + JSON.stringify(state));
+    assert(preview.width === "630" && preview.height === "880", "frame dimensions were not reserved");
+    assert(preview.position === "absolute" && preview.widthDifference < 1 && preview.heightDifference < 1, "frame did not cover its card bounds");
+    assert(preview.cardPadding === 0, "the old rarity rim is still underneath the selected frame");
+
+    await page.locator("#f_frame").selectOption("auto");
+    await page.waitForFunction(() => !document.querySelector("#stage .kbl-frame-overlay"));
+    await tab("style");
   });
-  await test("rarity and effects still render after the redesign", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
-    await page.locator('[data-design-section="style"]').click();
-    await page.waitForSelector("#studio-rarity", { state: "attached" });
-    await page.locator("#studio-view-design").evaluate((element) => { element.scrollTop = element.scrollHeight; });
-    await page.locator("#studio-rarity").evaluate((element) => { element.scrollLeft = element.scrollWidth; });
-    await page.locator('#studio-rarity [data-rarity="legendary"]').evaluate((button) => button.click());
-    assert(await page.locator("#stage .card.legendary").count() === 1, "rarity change was not rendered");
-    await page.locator('[data-design-section="effects"]').click();
-    await page.waitForSelector("#chips .chip", { state: "attached" });
-    await page.locator("#chips .chip").nth(1).evaluate((button) => button.click());
-    assert(await page.locator("#stage .card").count() === 1, "card preview disappeared after effect change");
+
+  await test("mobile editor opens as a live bottom sheet above the tab bar and can be dismissed", async () => {
+    assert(!(await page.evaluate(() => document.getElementById("sheet-edit").hasAttribute("data-open"))), "edit sheet should start closed on phone");
+    await tab("edit");
+    const openState = await page.evaluate(() => {
+      const panel = document.querySelector("#sheet-edit .ksheet__panel");
+      const tabbar = document.querySelector("#tabbar");
+      const card = document.querySelector("#stage .wrap");
+      const p = panel.getBoundingClientRect();
+      return {
+        open: document.getElementById("sheet-edit").hasAttribute("data-open"),
+        position: getComputedStyle(panel).position,
+        sheetBottom: p.bottom,
+        tabbarTop: tabbar.getBoundingClientRect().top,
+        cardBottom: card.getBoundingClientRect().bottom,
+        sheetTop: p.top
+      };
+    });
+    assert(openState.open && openState.position === "absolute", "edit panel did not open as a bottom sheet");
+    assert(openState.sheetBottom <= openState.tabbarTop + 1, "edit sheet covers the tab bar");
+    assert(openState.cardBottom > 0 && openState.cardBottom <= openState.sheetTop + 4, "card preview is hidden behind the edit sheet");
+    await page.click("#sheet-edit .ksheet__done"); await page.waitForTimeout(300);
+    assert(!(await page.evaluate(() => document.getElementById("sheet-edit").hasAttribute("data-open"))), "edit sheet did not close from Done");
   });
-  await test("PNG renderer returns a valid full-size image", async () => {
-    const image = await page.evaluate(async () => { const blob = await window.renderPng(); const bitmap = await createImageBitmap(blob); return { type: blob.type, size: blob.size, width: bitmap.width, height: bitmap.height }; });
-    assert(image.type === "image/png" && image.size > 10000 && image.width >= 1000 && image.height >= 1000, "invalid PNG result: " + JSON.stringify(image));
+  await test("downward touch gesture on the sheet header dismisses the sheet", async () => {
+    await tab("edit");
+    await page.evaluate(() => {
+      const handle = document.querySelector("#sheet-edit .ksheet__head");
+      handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 116, pointerType: "touch", isPrimary: true, clientX: 180, clientY: 15 }));
+      handle.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 116, pointerType: "touch", isPrimary: true, clientX: 182, clientY: 105 }));
+    });
+    await page.waitForTimeout(300);
+    assert(!(await page.evaluate(() => document.getElementById("sheet-edit").hasAttribute("data-open"))), "downward header gesture did not dismiss the sheet");
   });
-  await test("Export destination distinguishes image export from project backup", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="export"]').click();
-    const text = await page.locator("#studio-view-export").innerText();
-    assert(text.includes("Current card PNG") && text.includes("Project backup") && text.includes("Saved on this device"), "Export labels or local-storage note are missing");
+  await test("Escape closes the sheet and restores focus to the Edit tab", async () => {
+    await tab("edit");
+    await page.locator("#stage .title").tap({ force: true });
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "f_name");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+    const state = await page.evaluate(() => ({
+      open: document.getElementById("sheet-edit").hasAttribute("data-open"),
+      focus: document.activeElement && document.activeElement.dataset.tabGo
+    }));
+    assert(!state.open && state.focus === "edit", "Escape did not close the sheet and restore focus: " + JSON.stringify(state));
   });
-  await test("manifest and service worker cache the new workspace module", async () => {
+  await test("Android Back closes the open sheet instead of leaving the app", async () => {
+    const start = page.url();
+    await tab("review");
+    assert(await page.evaluate(() => document.getElementById("sheet-review").hasAttribute("data-open")), "review sheet did not open");
+    await page.goBack(); await page.waitForTimeout(350);
+    assert(!(await page.evaluate(() => document.getElementById("sheet-review").hasAttribute("data-open"))), "Back did not close the sheet");
+    assert(page.url() === start, "Back navigated away from the app");
+  });
+  await test("editor sheet and tab bar stay usable when the keyboard shrinks the viewport", async () => {
+    await tab("edit");
+    await page.locator("#f_name").focus();
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "f_name");
+    const original = page.viewportSize();
+    await page.setViewportSize({ width: original.width, height: 460 });
+    await page.waitForTimeout(450);
+    const layout = await page.evaluate(() => {
+      const panel = document.querySelector("#sheet-edit .ksheet__panel").getBoundingClientRect();
+      const input = document.querySelector("#f_name").getBoundingClientRect();
+      return {
+        kbOpen: document.body.classList.contains("kb-open"),
+        tabbar: getComputedStyle(document.querySelector("#tabbar")).visibility,
+        panelBottom: panel.bottom, panelTop: panel.top, viewport: window.innerHeight,
+        inputInside: input.top >= panel.top && input.bottom <= panel.bottom
+      };
+    });
+    await page.setViewportSize(original);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+    assert(layout.kbOpen, "keyboard state was not detected");
+    assert(layout.tabbar === "hidden", "tab bar stayed above the keyboard");
+    assert(layout.panelBottom <= layout.viewport + 1 && layout.panelTop >= 0, "sheet left the visible viewport");
+    assert(layout.inputInside, "focused field is outside the sheet");
+  });
+  await test("next / previous card buttons work", async () => {
+    const before = await page.locator("#stage .title").textContent();
+    await page.click('#pager [data-studio="next"]'); await page.waitForTimeout(150);
+    const after = await page.locator("#stage .title").textContent();
+    assert(before !== after, "title did not change");
+    await page.click('#pager [data-studio="prev"]');
+  });
+  await test("touch swipe navigates cards without consuming card-field taps", async () => {
+    const before = await page.locator("#stage .title").textContent();
+    await page.evaluate(() => {
+      const stage = document.getElementById("stage");
+      stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 97, pointerType: "touch", isPrimary: true, clientX: 280, clientY: 360 }));
+      stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 97, pointerType: "touch", isPrimary: true, clientX: 190, clientY: 365 }));
+    });
+    await page.waitForTimeout(180);
+    const after = await page.locator("#stage .title").textContent();
+    assert(before !== after, "left swipe did not advance the card");
+    await page.evaluate(() => {
+      const stage = document.getElementById("stage");
+      stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 98, pointerType: "touch", isPrimary: true, clientX: 190, clientY: 360 }));
+      stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 98, pointerType: "touch", isPrimary: true, clientX: 280, clientY: 365 }));
+    });
+    await page.waitForTimeout(180);
+    assert((await page.locator("#stage .title").textContent()) === before, "right swipe did not return to the previous card");
+  });
+  await test("short, vertical, card-field, and artwork drags do not navigate", async () => {
+    const before = await page.locator("#stage .title").textContent();
+    await page.evaluate(() => {
+      const stage = document.getElementById("stage");
+      const send = (target, id, dx, dy) => {
+        target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: id, pointerType: "touch", isPrimary: true, clientX: 280, clientY: 360 }));
+        target.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: id, pointerType: "touch", isPrimary: true, clientX: 280 + dx, clientY: 360 + dy }));
+      };
+      send(stage, 121, -42, 0);
+      send(stage, 122, -100, 120);
+      send(document.querySelector("#stage .title"), 123, -100, 0);
+      stage.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 126, pointerType: "touch", isPrimary: true, clientX: 280, clientY: 360 }));
+      stage.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId: 126, pointerType: "touch", isPrimary: true, clientX: 220, clientY: 360 }));
+      stage.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 126, pointerType: "touch", isPrimary: true, clientX: 180, clientY: 360 }));
+      const art = document.querySelector("#stage .artl");
+      if (art) {
+        Object.defineProperty(art, "setPointerCapture", { configurable: true, value() {} });
+        send(art, 124, -100, 0);
+        delete art.setPointerCapture;
+      }
+    });
+    await page.waitForTimeout(150);
+    assert((await page.locator("#stage .title").textContent()) === before, "a non-navigation gesture changed the card");
+  });
+  await test("artwork drag still changes crop focus without changing cards", async () => {
+    const before = await page.evaluate(() => window.S.cards[window.S.sel].pos);
+    const title = await page.locator("#stage .title").textContent();
+    await page.evaluate(() => {
+      const art = document.querySelector("#stage .artl");
+      Object.defineProperty(art, "setPointerCapture", { configurable: true, value() {} });
+      art.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 125, pointerType: "touch", isPrimary: true, button: 0, clientX: 180, clientY: 280 }));
+      art.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 125, pointerType: "touch", isPrimary: true, button: 0, clientX: 205, clientY: 295 }));
+      art.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 125, pointerType: "touch", isPrimary: true, button: 0, clientX: 205, clientY: 295 }));
+      delete art.setPointerCapture;
+    });
+    await page.waitForTimeout(250);
+    const after = await page.evaluate(() => window.S.cards[window.S.sel].pos);
+    assert(before !== after, "artwork drag did not adjust crop focus");
+    assert((await page.locator("#stage .title").textContent()) === title, "artwork drag navigated away from the current card");
+  });
+  await test("tapping artwork opens the contextual Artwork sheet", async () => {
+    await page.evaluate(() => {
+      const art = document.querySelector("#stage .artl");
+      if (!art) return;
+      art.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 131, pointerType: "touch", isPrimary: true, clientX: 180, clientY: 280 }));
+      art.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 131, pointerType: "touch", isPrimary: true, clientX: 180, clientY: 280 }));
+    });
+    await page.waitForTimeout(150);
+    assert(await page.evaluate(() => document.getElementById("sheet-style").hasAttribute("data-open")), "art tap did not open the Style sheet");
+    assert((await page.locator("#sheet-style-t").textContent()) === "Adjust artwork", "contextual artwork sheet title is missing");
+    assert(await page.locator('.tabs [data-tab="art"]').getAttribute("aria-selected") === "true", "artwork tab is not selected");
+    await page.keyboard.press("Escape");
+  });
+  await test("two-finger artwork pinch changes zoom without changing cards", async () => {
+    const before = await page.evaluate(() => window.S.cards[window.S.sel].zoom || 1);
+    const title = await page.locator("#stage .title").textContent();
+    await page.evaluate(() => {
+      const art = document.querySelector("#stage .artl");
+      if (!art) return;
+      Object.defineProperty(art, "setPointerCapture", { configurable: true, value() {} });
+      const send = (type, id, x, y) => art.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: id, pointerType: "touch", isPrimary: true, clientX: x, clientY: y }));
+      send("pointerdown", 201, 170, 280);
+      send("pointerdown", 202, 230, 280);
+      send("pointermove", 202, 280, 280);
+      send("pointerup", 202, 280, 280);
+      send("pointerup", 201, 170, 280);
+      delete art.setPointerCapture;
+    });
+    await page.waitForTimeout(250);
+    const after = await page.evaluate(() => window.S.cards[window.S.sel].zoom || 1);
+    assert(after > before, "artwork pinch did not increase zoom");
+    assert(after <= 2, "artwork pinch exceeded zoom limit");
+    assert((await page.locator("#stage .title").textContent()) === title, "artwork pinch navigated away from the current card");
+  });
+  await test("mobile shell uses a dark stage, compact top bar, and five-tab bar", async () => {
+    const shell = await page.evaluate(() => ({
+      theme: document.body.dataset.workspaceTheme,
+      topbar: getComputedStyle(document.querySelector("#topbar")).display,
+      topbarControls: document.querySelectorAll("#topbar button").length,
+      pickerButton: document.querySelector("#studio-mobile-card-picker")?.tagName,
+      dockLabels: [...document.querySelectorAll("#tabbar button")].map((button) => button.textContent.trim())
+    }));
+    assert(shell.theme === "gunmetal", "mobile stage did not start in the dark theme");
+    assert(shell.topbar === "flex" && shell.topbarControls === 3, "compact top bar is incomplete");
+    assert(shell.pickerButton === "BUTTON", "compact card picker is not a searchable button");
+    assert(JSON.stringify(shell.dockLabels) === JSON.stringify(["Cards", "Edit", "Style", "Review", "Share"]), "tab bar labels are incorrect");
+  });
+  await test("card picker searches by card name and selects a result", async () => {
+    await reset();
+    await page.click('#topbar [data-studio="picker"]');
+    await page.fill("#studio-picker-search", "001"); await page.waitForTimeout(150);
+    assert(await page.locator("#studio-picker-grid [data-picker-index]").count() > 0, "picker search returned no card");
+    await page.locator("#studio-picker-grid [data-picker-index]").first().click();
+    assert(await page.locator("#studio-mobile-card-label").textContent() !== "", "picker did not synchronize the card label");
+  });
+  await test("Menu page is grouped and reaches All cards and the Design guide", async () => {
+    await reset();
+    await page.click('#topbar [data-studio="tools"]'); await page.waitForTimeout(350);
+    assert(await page.evaluate(() => document.getElementById("pg-menu").hasAttribute("data-open")), "Menu page did not open");
+    assert(await page.locator("#pg-menu .grp").count() === 4, "Menu is not grouped");
+
+    await page.click('#pg-menu [data-studio="all-cards"]'); await page.waitForTimeout(350);
+    assert(await page.evaluate(() => document.getElementById("pg-info").hasAttribute("data-open")), "All cards page did not open");
+    assert(await page.locator("#pg-info #tbl").count() === 1, "All cards content is missing");
+    await page.click("#pg-info .ksheet__done"); await page.waitForTimeout(300);
+    assert(await page.locator("#all-cards-sheet #tbl").count() === 1, "All cards table was not handed back");
+
+    await page.click('#pg-menu [data-studio="design-guide"]'); await page.waitForTimeout(350);
+    assert(await page.locator("#pg-info #sheet").count() === 1, "Design guide content is missing");
+    await page.click("#pg-info .ksheet__done"); await page.waitForTimeout(300);
+    await page.click("#pg-menu .ksheet__done"); await page.waitForTimeout(300);
+  });
+  await test("empty artwork state provides a direct Add artwork action", async () => {
+    await reset();
+    await tab("style");
+    await page.locator('.tabs [data-tab="art"]').click();
+    assert(await page.locator("#b_add_art").count() === 1, "empty artwork state has no Add artwork action");
+    await tab("style");
+  });
+  await test("gallery filters start collapsed and review actions persist", async () => {
+    await reset();
+    await tab("cards"); await page.waitForTimeout(200);
+    assert(await page.locator(".studio-filter-panel").count() === 1, "gallery filter disclosure is missing");
+    assert(!(await page.locator(".studio-filter-panel").getAttribute("open")), "gallery filters should start collapsed");
+    const tile = page.locator("#studio-gallery-grid [data-card-index]").first();
+    const tileIndex = Number(await tile.getAttribute("data-card-index"));
+
+    await tile.locator('[data-gallery-review="keep"]').click();
+    await page.waitForTimeout(250);
+
+    const refreshedTile = page.locator('#studio-gallery-grid [data-card-index="' + tileIndex + '"]');
+    await refreshedTile.locator('[data-gallery-art-status="approved"]').click();
+
+    const state = await page.evaluate((index) => ({
+      decision: window.S.cards[index].decision,
+      artStatus: window.S.cards[index].artStatus
+    }), tileIndex);
+
+    assert(state.decision === "keep" && state.artStatus === "approved", "one-tap review changes did not persist");
+    await closePage();
+  });
+
+  await test("gallery page sits above both bars with a reachable Done button", async () => {
+    await tab("cards"); await page.waitForTimeout(300);
+    const layout = await page.evaluate(() => {
+      const box = document.querySelector("#md .studio-modal");
+      const done = document.querySelector("#md .ksheet__head .ksheet__done").getBoundingClientRect();
+      const r = box.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(r.bottom, innerHeight) - 12);
+      const topHit = document.elementFromPoint(done.left + done.width / 2, done.top + done.height / 2);
+      box.scrollTop = 500;
+      return {
+        covered: !hit || !box.contains(hit),
+        doneReachable: done.top >= 0 && done.height >= 44 && topHit && topHit.closest(".ksheet__done"),
+        scrolls: box.scrollHeight > box.clientHeight && box.scrollTop > 0,
+        z: ["#md", "#topbar", "#tabbar"].map((sel) => Number(getComputedStyle(document.querySelector(sel)).zIndex) || 0)
+      };
+    });
+    await closePage();
+    assert(!layout.covered, "a bar covers the bottom of the gallery page");
+    assert(layout.doneReachable, "Done is not reachable on the gallery page");
+    assert(layout.scrolls, "gallery page does not scroll");
+    assert(layout.z[0] > layout.z[1] && layout.z[0] > layout.z[2], "popup layer is not above the bars: " + layout.z);
+  });
+  
+  await test("gallery swipes mark the selected card Keep or Cut", async () => {
+    await reset();
+    await tab("cards");
+    await page.waitForTimeout(200);
+
+    const targetTile = page.locator("#studio-gallery-grid [data-card-index]").nth(1);
+    const targetIndex = Number(await targetTile.getAttribute("data-card-index"));
+
+    const swipeTile = async (dx) => {
+      const tile = page.locator('#studio-gallery-grid [data-card-index="' + targetIndex + '"]');
+
+      await tile.evaluate((item, deltaX) => {
+        const dispatchTouch = (type, points, changedPoints) => {
+          const event = new Event(type, { bubbles: true, cancelable: true });
+
+          Object.defineProperty(event, "touches", {
+            configurable: true,
+            value: points
+          });
+
+          Object.defineProperty(event, "changedTouches", {
+            configurable: true,
+            value: changedPoints || points
+          });
+
+          item.dispatchEvent(event);
+        };
+
+        const start = { clientX: 120, clientY: 180 };
+        const end = { clientX: 120 + deltaX, clientY: 180 };
+
+        dispatchTouch("touchstart", [start], []);
+        dispatchTouch("touchend", [], [end]);
+      }, dx);
+
+      await page.waitForTimeout(250);
+    };
+
+    await swipeTile(80);
+
+    let state = await page.evaluate((index) => ({
+      decision: window.S.cards[index].decision
+    }), targetIndex);
+
+    assert(state.decision === "keep", "right gallery swipe did not mark the card Keep");
+
+    await swipeTile(-80);
+
+    state = await page.evaluate((index) => ({
+      decision: window.S.cards[index].decision
+    }), targetIndex);
+
+    assert(state.decision === "cut", "left gallery swipe did not mark the card Cut");
+
+    await closePage();
+  });
+
+  await test("tapping the card title opens the Info tab and focuses the name field", async () => {
+    await reset();
+    await page.locator("#stage .title").evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(300);
+    const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
+    assert(focused === "f_name", "focused element was " + focused);
+    assert((await page.locator("#sheet-edit-t").textContent()) === "Edit name", "contextual name sheet title is missing");
+  });
+  await test("editing the name updates the card", async () => {
+    await page.fill("#f_name", "Test Name Zed"); await page.waitForTimeout(300);
+    assert((await page.locator("#stage .title").textContent()).includes("Test Name Zed"));
+  });
+  await test("edits survive a reload", async () => {
+    await page.waitForTimeout(600); await page.reload(); await page.waitForSelector("#stage .card");
+    const names = await page.locator("#cardsel option").allInnerTexts();
+    assert(names.some((n) => n.includes("Test Name Zed")), "edited name missing after reload");
+  });
+  await test("artwork upload shows on the card and survives reload (IndexedDB)", async () => {
+    const jpg = path.join(ROOT, "assets", "img1.jpg");
+    await page.setInputFiles("#f_img", jpg); await page.waitForTimeout(1200);
+    assert((await page.locator("#stage .artl img").count()) > 0, "no art image on card");
+    await page.reload(); await page.waitForSelector("#stage .card"); await page.waitForTimeout(500);
+    assert((await page.locator("#stage .artl img").count()) > 0, "art lost after reload");
+  });
+  await test("artwork is persisted in IndexedDB, not embedded in local-storage metadata", async () => {
+    const storage = await page.evaluate(async () => {
+      const state = JSON.parse(localStorage.getItem("kbl_v5"));
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("kablamity-card-studio", 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const count = await new Promise((resolve, reject) => {
+        const request = db.transaction("artwork", "readonly").objectStore("artwork").count();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      return {
+        available: window.KBLStorage.available,
+        count,
+        embedded: state.cards.some((card) => Object.prototype.hasOwnProperty.call(card, "img") ||
+          (card.artVariants || []).some((variant) => Object.prototype.hasOwnProperty.call(variant, "img")))
+      };
+    });
+    assert(storage.available, "IndexedDB storage did not initialize");
+    assert(storage.count > 0, "uploaded artwork was not stored in IndexedDB");
+    assert(!storage.embedded, "image data was copied into local-storage metadata");
+  });
+  await test("rarity buttons change the card", async () => {
+    await reset();
+    await tab("style");
+    await page.locator('.tabs [data-tab="look"]').click();
+    await page.locator("#studio-rarity button").nth(4).evaluate((element) => element.click()); await page.waitForTimeout(200);
+    assert(await page.locator("#stage .card.legendary").count() === 1, "legendary class missing");
+  });
+  await test("PNG export renders without error via the Share sheet", async () => {
+    await reset();
+    await tab("share");
+    await page.click('#sheet-share [data-studio="export"]');
+    await page.waitForFunction(() => { const m = document.getElementById("md"); return !m.hidden && !!m.querySelector("img"); }, null, { timeout: 15000 }).catch(() => {});
+    const msgText = await page.evaluate(() => [].map.call(document.querySelectorAll("[data-studio-status], #msg"), (n) => n.textContent).join(" "));
+    assert(!/couldn|failed|error/i.test(msgText), "export message: " + msgText);
+    const shown = await page.evaluate(() => { const m = document.getElementById("md"); return !m.hidden && !!m.querySelector("img"); });
+    assert(shown, "no exported image was shown");
+  });
+  await test("PNG renderer returns a real, non-empty PNG blob at export resolution", async () => {
+    const image = await page.evaluate(async () => {
+      const blob = await window.renderPng();
+      const bitmap = await createImageBitmap(blob);
+      return { type: blob.type, size: blob.size, width: bitmap.width, height: bitmap.height };
+    });
+    assert(image.type === "image/png", "unexpected MIME type: " + image.type);
+    assert(image.size > 10000, "PNG blob is suspiciously small: " + image.size);
+    assert(image.width >= 1000 && image.height >= 1000, "unexpected export size: " + image.width + "x" + image.height);
+  });
+  await test("manifest and service worker are valid", async () => {
     const pwa = await page.evaluate(async () => {
-      const manifest = await fetch("manifest.webmanifest").then((response) => response.json());
-      let timer;
-      const registration = await Promise.race([navigator.serviceWorker.ready, new Promise((resolve) => { timer = setTimeout(() => resolve(null), 10000); })]);
-      clearTimeout(timer);
-      if (!registration) return { ready: false };
-      const cache = await caches.open("kbl-shell-v4");
+      const manifest = await fetch("manifest.webmanifest").then((r) => r.json());
+      const serviceWorkerSupported = "serviceWorker" in navigator;
+      if (!serviceWorkerSupported) {
+        return {
+          timedOut: true,
+          serviceWorkerSupported,
+          secureContext: window.isSecureContext,
+          controlled: false,
+          registrationError: null,
+          registrationStates: []
+        };
+      }
+      let readinessTimer;
+      const readiness = await Promise.race([
+        navigator.serviceWorker.ready.then((registration) => ({ registration })),
+        new Promise((resolve) => {
+          readinessTimer = setTimeout(() => resolve({ timedOut: true }), 10000);
+        })
+      ]);
+      clearTimeout(readinessTimer);
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      const registrationStates = registrations.map((registration) => ({
+        scope: registration.scope,
+        installing: registration.installing && registration.installing.state,
+        waiting: registration.waiting && registration.waiting.state,
+        active: registration.active && registration.active.state
+      }));
+      if (readiness.timedOut) {
+        return {
+          timedOut: true,
+          serviceWorkerSupported,
+          secureContext: window.isSecureContext,
+          controlled: !!navigator.serviceWorker.controller,
+          registrationError: window.__kblServiceWorkerRegistrationError || null,
+          registrationStates
+        };
+      }
+      const registration = readiness.registration;
+      const cache = await caches.open("kbl-shell-v3");
       const cached = (await cache.keys()).map((request) => new URL(request.url).pathname);
-      return { ready: !!registration.active, icons: manifest.icons.length, module: cached.some((path) => path.endsWith("/js/mobile-workspace.js")), exportModule: cached.some((path) => path.endsWith("/js/export-assets.js")) };
+      const iconResults = await Promise.all(manifest.icons.map(async (icon) => {
+        const response = await fetch(icon.src);
+        return response.ok && cached.includes(new URL(icon.src, location.href).pathname);
+      }));
+      return {
+        timedOut: false,
+        iconCount: manifest.icons && manifest.icons.length,
+        active: !!registration.active,
+        registrationStates,
+        iconsCached: iconResults.every(Boolean),
+        exportModuleCached: cached.includes(new URL("js/export-assets.js", location.href).pathname)
+      };
     });
-    assert(pwa.ready && pwa.icons === 2 && pwa.module && pwa.exportModule, "offline shell is incomplete: " + JSON.stringify(pwa));
+    assert(!pwa.timedOut, "service worker did not become ready within 10 seconds: " + JSON.stringify(pwa));
+    assert(pwa.iconCount === 2, "manifest icons missing");
+    assert(pwa.active, "service worker did not activate (precache may have failed)");
+    assert(pwa.iconsCached, "one or more install icons were not cached");
+    assert(pwa.exportModuleCached, "export module missing from offline shell cache");
   });
-  await test("installed app opens offline after first visit", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="cards"]').click();
-    await page.reload();
-    await page.waitForSelector("#studio-card-grid .studio-library-card");
+  await test("opens offline after the first visit", async () => {
+    await page.reload(); await page.waitForSelector("#stage .card"); await page.waitForTimeout(800);
     intentionalOfflineCheck = true;
     await ctx.setOffline(true);
-    await page.reload();
-    await page.waitForSelector("#studio-card-grid .studio-library-card", { timeout: 8000 });
+    await page.reload(); await page.waitForSelector("#stage .card", { timeout: 8000 });
     await ctx.setOffline(false);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(350);
     intentionalOfflineCheck = false;
   });
-  await test("advanced gallery filters and compares selected cards on mobile", async () => {
-    await openStudioTool(page, "gallery");
-    const dialog = page.locator('.studio-gallery-modal[role="dialog"]');
-    assert(await dialog.getAttribute("aria-labelledby") === "studio-gallery-title", "gallery dialog has no accessible title");
-    await page.locator(".studio-filter-panel summary").click();
-    await page.locator("#studio-search").fill("Test Name Zed");
-    assert(await page.locator("#studio-gallery-grid [data-card-index]").count() === 1, "gallery search did not filter cards");
-    await page.locator("#studio-search").fill("");
-    await page.locator('[data-gallery-select]').nth(0).check();
-    await page.locator('[data-gallery-select]').nth(1).check();
-    const smallTargets = await page.locator(".studio-gallery-modal button").evaluateAll((buttons) => buttons.filter((button) => {
-      const rect = button.getBoundingClientRect();
-      return getComputedStyle(button).display !== "none" && Math.min(rect.width, rect.height) < 40;
-    }).length);
-    assert(smallTargets === 0, "gallery has undersized visible buttons: " + smallTargets);
-    await page.locator('[data-gallery-bulk="compare"]').click();
-    assert(await page.locator('#md [role="dialog"][aria-labelledby="studio-card-compare-title"] .cmpgrid > div').count() === 2, "gallery compare did not show the two selected cards");
-    await page.locator('#md [data-close]').click();
+  await test("no sideways scrolling on a phone", async () => {
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert(over <= 1, "page is " + over + "px wider than the screen");
   });
-  await test("texture and crop dialogs preserve the existing edit operations", async () => {
-    await openStudioTool(page, "texture");
-    assert(await page.locator('#md [role="dialog"][aria-labelledby="studio-texture-title"]').count() === 1, "texture dialog is not accessible");
-    await page.locator('[data-texture="carbon-fiber"]').click();
-    assert(await page.evaluate(() => S.cards[S.sel].texture === "carbon-fiber"), "texture choice was not applied");
-    await page.locator('.studio-texture-modal [data-close]').click();
-    assert(await page.locator("#stage .studio-texture-layer").count() === 1, "texture overlay is not visible on the card");
-    await openStudioTool(page, "crop");
-    assert(await page.locator('#md [role="dialog"][aria-labelledby="studio-crop-title"]').count() === 1, "crop dialog is not accessible");
-    await page.locator("#studio-crop-x").fill("63");
-    await page.locator("#studio-crop-y").fill("72");
-    await page.locator("#studio-crop-z").fill("125");
-    await page.locator('.studio-crop-modal [data-close]').click();
-    const crop = await page.evaluate(() => ({ pos: S.cards[S.sel].pos, zoom: +S.cards[S.sel].zoom }));
-    assert(crop.pos === "63% 72%" && crop.zoom === 1.25, "crop and zoom changes were not saved: " + JSON.stringify(crop));
-  });
-  await test("artwork variants remain manageable and comparable on mobile", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
-    await page.locator('[data-design-section="artwork"]').click();
-    await page.waitForSelector("#b_variant_save");
-    if (!(await page.locator("#b_variant_save").isEnabled())) {
-      await page.locator("#f_img").setInputFiles(path.join(ROOT, "assets", "img1.jpg"));
-      await page.waitForFunction(() => !!S.cards[S.sel].img, null, { timeout: 10000 });
-      await page.locator('[data-design-section="artwork"]').click();
-    }
-    await page.locator("#b_variant_save").click();
-    await page.locator("#b_variant_save").click();
-    assert(await page.locator("#f_variant_pick option").count() === 3, "saved artwork variants are missing from the selector");
-    const small = await page.locator("#studio-view-design #tp .g3 button").evaluateAll((buttons) => buttons.filter((button) => Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height) < 40).length);
-    assert(small === 0, "art variant actions are too small for touch");
-    await page.locator("#b_variant_compare").click();
-    assert(await page.locator('#md [role="dialog"][aria-labelledby="studio-variant-compare-title"] .variant-compare-grid img').count() === 2, "saved variants did not open a two-art comparison");
-    await page.locator('#md [data-close]').click();
-    await page.locator("#f_variant_pick").selectOption({ index: 1 });
-    await page.locator("#b_variant_use").click();
-    assert(await page.locator("#stage .artl img").count() > 0, "applying a saved variant removed its artwork");
-  });
-  await test("effect comparison and studio light remain usable with touch and keyboard", async () => {
-    await openStudioTool(page, "compare");
-    assert(await page.locator('#md [role="dialog"][aria-labelledby="studio-effect-compare-title"] .studio-compare > div').count() === 2, "effect comparison preview is incomplete");
-    await page.locator('.studio-effect-compare-modal [data-close]').click();
-    await openStudioTool(page, "light");
-    const dial = page.locator("#studio-light-joystick");
-    await dial.focus();
-    await page.keyboard.press("ArrowRight");
-    const moved = await page.evaluate(() => tg.x);
-    assert(moved > 0.5, "keyboard did not move the light control");
-    await page.locator("#studio-light-reset").click();
-    const knob = await page.locator("#studio-light-joystick i").evaluate((element) => ({ left: element.style.left, top: element.style.top }));
-    assert(knob.left === "50%" && knob.top === "50%", "light reset did not center the control: " + JSON.stringify(knob));
-    await page.locator('.studio-light-modal [data-close]').click();
-  });
-  await test("specialized mobile dialogs have no axe-core violations", async () => {
-    await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
-    const violations = [];
-    for (const action of ["gallery", "texture", "crop", "light", "compare", "export-center"]) {
-      await openStudioTool(page, action);
-      const current = await page.evaluate(async () => {
-        const result = await axe.run(document.querySelector("#md"));
-        return result.violations.map((violation) => violation.id + ": " + violation.nodes.map((node) => node.target.join(" ")).join(", "));
-      });
-      if (current.length) violations.push(action + " — " + current.join(" | "));
-      await page.locator("#md [data-close]").click();
-    }
-    assert(violations.length === 0, violations.join(" | "));
-  });
-  await test("capture mode presents the card and keeps front/back and capture actions working", async () => {
-    await openStudioTool(page, "capture");
-    assert(await page.locator("body").evaluate((body) => body.classList.contains("studio-capture")), "capture mode did not open");
-    assert(await page.locator("#studio-view-design").isVisible(), "capture mode did not switch to the visible Design card");
-    const targets = await page.locator("#studio-capture-bar button").evaluateAll((buttons) => buttons.map((button) => {
-      const rect = button.getBoundingClientRect();
-      return Math.min(rect.width, rect.height);
-    }));
-    assert(targets.length === 5 && targets.every((size) => size >= 40), "capture controls do not fit touch use: " + targets.join(","));
-    await page.locator('[data-studio-capture="back"]').click();
-    assert(await page.locator("#stage .face.back").count() === 1, "capture Back control did not show the card back");
-    await page.locator('[data-studio-capture="front"]').click();
-    assert(await page.locator("#stage .face:not(.back)").count() === 1, "capture Front control did not restore the card front");
-    await page.locator('[data-studio-capture="freeze"]').click();
-    await page.locator('[data-studio-capture="bleed"]').click();
-    assert(await page.locator("body.studio-frozen.studio-bleed").count() === 1, "freeze and bleed controls did not activate");
-    await page.locator('[data-studio-capture="close"]').click();
-    assert(await page.locator("body.studio-capture").count() === 0, "capture mode did not close");
-  });
-  await test("print-sheet setup adapts to mobile and keeps paper, columns, and guides", async () => {
-    await page.evaluate(() => {
-      const pixel = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII="), (char) => char.charCodeAt(0));
-      window.renderPng = () => Promise.resolve(new Blob([pixel], { type: "image/png" }));
-    });
-    await openStudioTool(page, "export-center");
-    assert(await page.locator('#md [role="dialog"][aria-labelledby="studio-export-title"]').count() === 1, "export center is not accessible");
-    await page.locator('[data-export-action="print"]').click();
-    await page.waitForFunction(() => document.querySelector("#studio-print-progress")?.textContent.includes("Print sheet ready"), null, { timeout: 20000 });
-    assert(await page.locator('#md [role="dialog"][aria-labelledby="studio-print-title"]').count() === 1, "print dialog is not accessible");
-    await page.locator("#studio-paper").selectOption("Letter");
-    await page.locator("#studio-columns").selectOption("4");
-    await page.locator("#studio-print-guide").selectOption("crop");
-    const print = await page.evaluate(() => ({ paper: document.querySelector("#studio-print-sheet").dataset.paper, columns: getComputedStyle(document.querySelector("#studio-print-sheet")).getPropertyValue("--print-columns").trim(), cards: document.querySelectorAll("#studio-print-sheet .studio-print-item").length, guide: document.querySelectorAll("#studio-print-sheet .studio-print-guide").length }));
-    assert(print.paper === "Letter" && print.columns === "4" && print.cards === 50 && print.guide === 50, "print setup or preview changed: " + JSON.stringify(print));
-    await page.locator('.studio-print-modal [data-close]').click();
-  });
-  await test("mobile project backup downloads and project import replaces the set", async () => {
-    await page.locator('#studio-mobile-actions [data-workspace-view="export"]').click();
-    const downloadPromise = page.waitForEvent("download");
-    await page.locator('[data-ws-action="backup"]').click();
-    const download = await downloadPromise;
-    assert(download.suggestedFilename().endsWith(".kblset.json"), "project backup filename is wrong: " + download.suggestedFilename());
-    const card = await page.evaluate(() => {
-      const copy = JSON.parse(JSON.stringify(S.cards[0]));
-      copy.name = "Imported mobile project";
-      copy.img = null;
-      copy.artVariants = [];
-      copy.activeVariant = "";
-      return copy;
-    });
-    const chooserPromise = page.waitForEvent("filechooser");
-    await openStudioTool(page, "project-open");
-    const chooser = await chooserPromise;
-    await chooser.setFiles({ name: "mobile-test.kblset.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ format: "kablamity-card-studio", version: 2, set: { code: "TST", name: "Mobile Test", total: 1 }, cards: [card], total: 1 })) });
-    await page.waitForFunction(() => S.cards.length === 1 && S.cards[0].name === "Imported mobile project");
-    assert(await page.locator("#studio-mobile-card-label").innerText().then((label) => label.includes("Imported mobile project")), "imported project was not reflected in the phone workspace");
-  });
-  await test("desktop retains the original editor layout", async () => {
+  await test("desktop keeps the regular editor panel and hides the phone dock", async () => {
     const desktopContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const desktop = await desktopContext.newPage();
     await desktop.goto(url);
     await desktop.waitForSelector("#stage .card");
+    await desktop.waitForSelector("#studio-tools");
     const state = await desktop.evaluate(() => ({
-      workspace: getComputedStyle(document.querySelector("#studio-workspace")).display,
       editorOpen: document.querySelector("#editor-sheet").open,
-      tools: getComputedStyle(document.querySelector("#studio-tools")).display,
-      dock: getComputedStyle(document.querySelector("#studio-mobile-actions")).display,
-      stageInsideLayout: document.querySelector(".layout").contains(document.querySelector("#dock")),
+      editorPosition: getComputedStyle(document.querySelector("#editor-sheet")).position,
+      toolsDisplay: getComputedStyle(document.querySelector("#studio-tools")).display,
+      phoneDockDisplay: getComputedStyle(document.querySelector("#tabbar")).display,
       overflow: document.documentElement.scrollWidth - window.innerWidth
     }));
     await desktopContext.close();
-    assert(state.workspace === "none" && state.editorOpen && state.tools !== "none" && state.stageInsideLayout, "desktop workspace was unexpectedly changed: " + JSON.stringify(state));
-    assert(state.overflow <= 1, "desktop overflows horizontally by " + state.overflow + "px");
+    assert(state.editorOpen && state.editorPosition !== "fixed", "desktop editor was changed into a bottom sheet");
+    assert(state.toolsDisplay !== "none" && state.phoneDockDisplay === "none", "desktop toolbar visibility is incorrect");
+    assert(state.overflow <= 1, "desktop has horizontal overflow of " + state.overflow + "px");
   });
-  await test("Android emulation keeps navigation, touch targets, and review accessible", async () => {
+  await test("Android emulation keeps the mobile shell usable", async () => {
     const androidContext = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "allow" });
     const android = await androidContext.newPage();
     const androidErrors = [];
     android.on("pageerror", (error) => androidErrors.push(error.message));
+    android.on("console", (message) => { if (message.type() === "error") androidErrors.push(message.text()); });
     await android.goto(url);
-    await android.waitForSelector("#studio-card-grid .studio-library-card");
-    const initial = await android.evaluate(() => ({
-      view: document.body.dataset.workspaceView,
-      overflow: document.documentElement.scrollWidth - window.innerWidth,
-      small: [...document.querySelectorAll("#studio-mobile-topbar button, #studio-mobile-actions button")].filter((button) => Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height) < 44).length
-    }));
-    await android.locator('#studio-mobile-actions [data-workspace-view="review"]').click();
-    await android.locator('[data-review-art="0"]').selectOption("draft");
-    const reviewSaved = await android.evaluate(() => S.cards[0].artStatus === "draft");
+    await android.waitForSelector("#stage .card");
+    const shell = await android.evaluate(() => {
+      const targets = [...document.querySelectorAll("#topbar button, #tabbar button")];
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        topbar: getComputedStyle(document.querySelector("#topbar")).display,
+        smallTargets: targets.filter((button) => Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height) < 44).length
+      };
+    });
+    await android.click('#topbar [data-studio="picker"]');
+    await android.fill("#studio-picker-search", "001");
+    const pickerCount = await android.locator("#studio-picker-grid [data-picker-index]").count();
+    await android.click("#md .ksheet__head .ksheet__done");
+    await android.waitForTimeout(300);
+    await android.click('#tabbar [data-tab-go="cards"]');
+    await android.waitForSelector("#studio-gallery-grid [data-card-index]");
+    const galleryVisible = await android.locator("#studio-gallery-grid").isVisible();
+    const filterClosed = !(await android.locator(".studio-filter-panel").getAttribute("open"));
     await androidContext.close();
-    assert(androidErrors.length === 0, androidErrors.join(" | "));
-    assert(initial.view === "cards" && initial.overflow <= 1 && initial.small === 0, "Android shell bounds or targets failed: " + JSON.stringify(initial));
-    assert(reviewSaved, "Android Review action did not save");
+    assert(androidErrors.length === 0, androidErrors.join(" | ") || "Android emulation reported an error");
+    assert(shell.topbar === "flex", "Android top bar did not use the mobile layout");
+    assert(shell.overflow <= 1, "Android layout overflows by " + shell.overflow + "px");
+    assert(shell.smallTargets === 0, shell.smallTargets + " Android mobile controls are below 44px");
+    assert(pickerCount > 0 && galleryVisible && filterClosed, "Android picker, gallery, or collapsed filter failed");
   });
-  await test("no browser errors after all interactions", async () => { assert(errors.length === 0, errors.join(" | ")); });
+  await test("no new errors after all interactions", async () => { assert(errors.length === 0, errors.join(" | ")); });
 
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: false });
   let closeTimer;
   let closeError;
-  const closed = await Promise.race([
+  const browserClosed = await Promise.race([
     browser.close().then(() => true, (error) => { closeError = error; return false; }),
     new Promise((resolve) => { closeTimer = setTimeout(() => resolve(false), 10000); })
   ]);
   clearTimeout(closeTimer);
   server.closeAllConnections?.();
   server.close();
-  if (!closed) results.push([false, "Playwright browser cleanup", closeError ? closeError.message : "timed out after 10 seconds"]);
-  const failed = results.filter((result) => !result[0]);
+  if (!browserClosed) {
+    const message = closeError ? closeError.message : "timed out after 10 seconds";
+    console.error("FAIL Playwright browser cleanup: " + message);
+    results.push([false, "Playwright browser cleanup", message]);
+  }
+  const failed = results.filter((r) => !r[0]);
   console.log("\n" + (results.length - failed.length) + "/" + results.length + " passed");
   process.exit(failed.length ? 1 : 0);
 })();
