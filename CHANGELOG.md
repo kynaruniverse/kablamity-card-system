@@ -2,6 +2,10 @@
 
 ## Unreleased — installable offline app
 
+- **Assets overhaul.** Removed `img1.jpg` and `img2.jpg` from the shipped app (unused at runtime, 280 KB, and cached offline); the tests now upload `tests/fixtures/test-art.jpg`. Fonts moved to `assets/fonts/` as WOFF2 (174 KB to 69 KB) with `font-display: swap` and their OFL licences added. `holo-texture.jpg` became `holo-texture.webp` (92 KB to 51 KB).
+- Redrew the five rarity frames with cut corners that follow the card shape, rarity-specific ornaments, and rims kept clear of card text. Card backs now use outlined text instead of device fonts; the "Dark test" back is now "Midnight" with no test wording (its saved key is unchanged).
+- Icons: separate `any` and `maskable` entries in the manifest, a new full-bleed maskable icon, a 180 px Apple icon, an SVG favicon, and two install-prompt screenshots. Added `assets/README.md`. Service worker cache is now `kbl-shell-v6`.
+
 - Refined the specialized Studio tools for phone use, including gallery comparison, texture/crop dialogs, art variants, effect comparison, studio lighting, capture mode, and print setup, while preserving their existing operations.
 - Added accessible dialog labels, larger touch controls, keyboard-accessible lighting, front/back capture controls, and corrected texture swatch asset paths.
 - Fixed the mobile inline editor being clipped by legacy fixed-sheet rules so artwork variant controls remain reachable by scrolling.

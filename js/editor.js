@@ -29,7 +29,7 @@
     standard: "Standard",
     holographic: "Holographic",
     prototype: "Prototype",
-    "dark-test": "Dark test"
+    "dark-test": "Midnight"
   };
   var BACK_ASSETS = {
     standard: "assets/backs/standard.svg",

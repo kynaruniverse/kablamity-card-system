@@ -160,7 +160,7 @@ async function openStudioTool(page, action) {
     await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
     await page.locator('[data-design-section="artwork"]').click();
     await page.waitForSelector("#f_img", { state: "attached" });
-    await page.setInputFiles("#f_img", path.join(ROOT, "assets", "img1.jpg"));
+    await page.setInputFiles("#f_img", path.join(ROOT, "tests", "fixtures", "test-art.jpg"));
     await page.waitForTimeout(1200);
     assert(await page.locator("#stage .artl img").count() > 0, "uploaded image did not appear");
     await page.reload();
@@ -205,11 +205,11 @@ async function openStudioTool(page, action) {
       const registration = await Promise.race([navigator.serviceWorker.ready, new Promise((resolve) => { timer = setTimeout(() => resolve(null), 10000); })]);
       clearTimeout(timer);
       if (!registration) return { ready: false };
-      const cache = await caches.open("kbl-shell-v5");
+      const cache = await caches.open("kbl-shell-v6");
       const cached = (await cache.keys()).map((request) => new URL(request.url).pathname);
       return { ready: !!registration.active, icons: manifest.icons.length, module: cached.some((path) => path.endsWith("/js/mobile-workspace.js")), exportModule: cached.some((path) => path.endsWith("/js/export-assets.js")) };
     });
-    assert(pwa.ready && pwa.icons === 2 && pwa.module && pwa.exportModule, "offline shell is incomplete: " + JSON.stringify(pwa));
+    assert(pwa.ready && pwa.icons === 3 && pwa.module && pwa.exportModule, "offline shell is incomplete: " + JSON.stringify(pwa));
   });
   await test("installed app opens offline after first visit", async () => {
     await page.locator('#studio-mobile-actions [data-workspace-view="cards"]').click();
@@ -263,7 +263,7 @@ async function openStudioTool(page, action) {
     await page.locator('[data-design-section="artwork"]').click();
     await page.waitForSelector("#b_variant_save");
     if (!(await page.locator("#b_variant_save").isEnabled())) {
-      await page.locator("#f_img").setInputFiles(path.join(ROOT, "assets", "img1.jpg"));
+      await page.locator("#f_img").setInputFiles(path.join(ROOT, "tests", "fixtures", "test-art.jpg"));
       await page.waitForFunction(() => !!S.cards[S.sel].img, null, { timeout: 10000 });
       await page.locator('[data-design-section="artwork"]').click();
     }

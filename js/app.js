@@ -1,5 +1,3 @@
-var IMG1 = "assets/img1.jpg";
-var IMG2 = "assets/img2.jpg";
 
 var HEX = "polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)";
 var ELL = "ellipse(50% 50%)";
