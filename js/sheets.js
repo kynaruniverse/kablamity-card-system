@@ -161,7 +161,7 @@
     md.classList.toggle("md--page", !!box);
     if (!box || box.querySelector(":scope > .ksheet__head")) return;
     var h2 = box.querySelector("h2");
-    var head = document.createElement("header");
+    var head = document.createElement("div");
     head.className = "ksheet__head";
     head.innerHTML = '<span class="ksheet__grab"></span><h2></h2><button type="button" class="ksheet__done">Done</button>';
     head.querySelector("h2").textContent = h2 ? h2.textContent : "";
