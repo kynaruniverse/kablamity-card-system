@@ -1211,7 +1211,7 @@ function cl(v) {
 }
 
 function motionEnabled() {
-  if (document.body.classList.contains("sheet-open")) return false;
+  if (document.body.classList.contains("scroll-lock") || document.body.classList.contains("kb-open")) return false;
   return !window.kblMotionAllowed || window.kblMotionAllowed();
 }
 

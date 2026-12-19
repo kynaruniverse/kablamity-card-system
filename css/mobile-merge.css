@@ -1,0 +1,122 @@
+/* Merge layer: pinned-card Design view, popup pages above the nav, keyboard handling.
+   Loaded after studio.css. No effect on desktop widths. */
+
+#stage.fx-off .fxl,
+#stage.fx-off .foil { visibility: hidden; }
+
+@media (max-width: 720px) {
+  /* ---------- Design: heading, card and section tabs stay put; only the controls scroll ---------- */
+  body.studio-mobile-workspace #studio-view-design:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+  }
+  #studio-view-design > .studio-design-head { order: 0; flex: none; padding: 6px 16px 4px; }
+  #studio-view-design .studio-design-head .studio-eyebrow,
+  #studio-view-design .studio-design-head-actions { display: none; }
+  #studio-view-design .studio-design-head h1 { font-size: 20px; }
+  #studio-view-design #studio-design-meta { margin: 2px 0 0; }
+
+  #studio-view-design > #studio-design-stage {
+    order: 1;
+    flex: none;
+    height: min(36dvh, 340px);
+    padding: 2px 8px 4px;
+  }
+  html body #studio-view-design #studio-design-stage #stage .wrap {
+    width: min(66vw, 300px, calc((min(36dvh, 340px) - 12px) * .716));
+    max-width: 300px;
+  }
+  #studio-view-design > .studio-focus-row { order: 2; flex: none; padding: 2px 16px 6px; }
+  #studio-view-design > .studio-focus-row button { min-height: 40px; }
+  #studio-view-design > .studio-design-sections { order: 3; flex: none; position: static; margin: 0 16px 8px; }
+  #studio-view-design > #studio-design-controls {
+    order: 4;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 16px calc(96px + env(safe-area-inset-bottom));
+  }
+  #studio-view-design #panel { padding: 0; }
+
+  body.studio-focus-preview #studio-view-design > #studio-design-stage { height: min(66dvh, 640px); }
+  html body.studio-focus-preview #studio-view-design #studio-design-stage #stage .wrap {
+    width: min(78vw, 350px, calc((min(66dvh, 640px) - 12px) * .716));
+    max-width: 350px;
+  }
+
+  /* keyboard open: small live card, no nav, controls get the room */
+  body.kb-open #studio-view-design > .studio-design-head,
+  body.kb-open #studio-view-design > .studio-focus-row,
+  body.kb-open #studio-mobile-actions { display: none; }
+  body.kb-open #studio-view-design > #studio-design-stage { height: 150px; }
+  html body.kb-open #studio-view-design #studio-design-stage #stage .wrap { width: min(40vw, 100px); }
+  body.kb-open #studio-view-design > #studio-design-controls { padding-bottom: 16px; }
+
+  /* ---------- #md popups: full-screen pages above the nav with a sticky Done ---------- */
+  .md--page:not([hidden]) {
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+    background: #1a222b;
+    overscroll-behavior: contain;
+  }
+  .md--page .studio-modal {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0 14px calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: #1a222b;
+    scroll-padding-bottom: 24px;
+  }
+  .kpg-head {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 -14px 12px;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    background: #1a222b;
+    border-bottom: 1px solid #303a46;
+    touch-action: none;
+  }
+  .kpg-head h2 { margin: 0; max-width: none; font-size: 20px; line-height: 1.15; }
+  .kpg-done {
+    min-height: 44px;
+    min-width: 72px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--studio-accent, #ff4fa8);
+    color: #16060f;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .md--page .studio-modal > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .md--page .studio-modal > .studio-close { display: none; }
+  .md:not(.md--page) .mb { max-height: calc(100dvh - 32px); overflow: auto; }
+  .studio-card-review { flex-wrap: wrap; }
+}
