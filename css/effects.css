@@ -46,27 +46,37 @@
 }
 
 /* ---------- Geometric holo ---------- */
+/* A generated facet map (assets/fx/shards.webp) tints a moving rainbow, so every shard
+   shows a different colour and they all shift as the card tilts. No radiating lines. */
 [data-fx=geometric] .fxl.a,
 [data-fx=geometric] .fxl.b,
 [data-fx=geometric] .fxl.c { display: block; }
 
 [data-fx=geometric] .fxl.a {
   mix-blend-mode: overlay;
-  opacity: calc(var(--fi, .75) * .5);
-  background: conic-gradient(from calc(var(--px, .5) * 70deg) at 28% 34%, #ff4fa8 0 9%, #ffd23f 9% 18%, #4ff0ff 18% 31%, #7a5cff 31% 44%, #ff4fa8 44% 58%, #6dffb4 58% 71%, #4ff0ff 71% 86%, #ffd23f 86% 100%);
+  opacity: calc(var(--fi, .75) * .95);
+  background-image:
+    url("../assets/fx/shards.webp"),
+    repeating-linear-gradient(118deg, #ff4fa8 0, #ffd23f 9%, #6dffb4 18%, #4ff0ff 27%, #7a5cff 36%, #ff4fa8 45%);
+  background-size: 100% 100%, 320% 320%;
+  background-position: center, calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%);
+  background-blend-mode: hard-light;
+  filter: saturate(1.7) contrast(1.1);
 }
 
 [data-fx=geometric] .fxl.b {
-  mix-blend-mode: screen;
-  opacity: calc(var(--fi, .75) * .2);
-  background: conic-gradient(from calc(180deg - var(--px, .5) * 60deg) at 74% 68%, #4ff0ff 0 12%, #0000 12% 25%, #ff4fa8 25% 38%, #0000 38% 50%, #ffd23f 50% 63%, #0000 63% 75%, #7a5cff 75% 88%, #0000 88% 100%);
+  mix-blend-mode: overlay;
+  opacity: calc(var(--fi, .75) * .22);
+  background-image: url("../assets/fx/shards.webp");
+  background-size: 135% 135%;
+  background-position: calc(20% + var(--px, .5) * 60%) calc(20% + var(--py, .5) * 60%);
+  filter: contrast(1.5);
 }
 
 [data-fx=geometric] .fxl.c {
-  opacity: calc(var(--fi, .75) * .55);
-  background:
-    repeating-conic-gradient(from 6deg at 28% 34%, #0000 0 14deg, #fff9 14deg 14.5deg),
-    repeating-conic-gradient(from 20deg at 74% 68%, #0000 0 20deg, #fff7 20deg 20.4deg);
+  mix-blend-mode: soft-light;
+  opacity: calc(var(--fi, .75) * .6);
+  background: radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #fff 0, #fff0 46%);
 }
 
 /* ---------- Ember drift ---------- */
@@ -156,8 +166,21 @@
 }
 
 /* ---------- 2.5D breakout ---------- */
+/* With a subject cutout the card has three planes: background art, the cutout (moves more,
+   casts a shadow), and the text panels (move a little). Without a cutout it falls back to a
+   gentle whole-image parallax. */
 [data-fx=breakout] .artl {
   transform: translate(calc((var(--px, .5) - .5) * -8cqw), calc((var(--py, .5) - .5) * -6cqw)) scale(1.14);
+}
+
+[data-fx=breakout] .card.has-subj .artl {
+  transform: translate(calc((var(--px, .5) - .5) * -3.4cqw), calc((var(--py, .5) - .5) * -2.4cqw)) scale(1.1);
+}
+
+[data-fx=breakout] .subl {
+  display: block;
+  transform: translate(calc((var(--px, .5) - .5) * 6.2cqw), calc((var(--py, .5) - .5) * 4.4cqw)) scale(1.1);
+  filter: drop-shadow(0 1.4cqw 1.8cqw #000b) drop-shadow(0 0 .5cqw #0008);
 }
 
 [data-fx=breakout] .ht,
@@ -279,24 +302,37 @@
 }
 
 /* ---------- Neon haze ---------- */
+/* a: colour grade (recolours the art toward magenta and cyan)
+   b: soft light leaks that follow the tilt
+   c: film grain plus a cool glow rising from the bottom edge */
 [data-fx=haze] .fxl.a,
 [data-fx=haze] .fxl.b,
+[data-fx=haze] .fxl.c,
 [data-fx=dust] .fxl.a,
 [data-fx=dust] .fxl.b { display: block; }
 
 [data-fx=haze] .fxl.a {
-  mix-blend-mode: screen;
-  opacity: calc(var(--fi, .75) * .65);
-  background: radial-gradient(circle at 20% 25%, #ff4fa8aa, #ff4fa800 42%), radial-gradient(circle at 80% 70%, #4ff0ffaa, #4ff0ff00 44%);
-  filter: blur(1.2cqw);
-  animation: haze-drift 8s ease-in-out infinite alternate;
+  mix-blend-mode: color;
+  opacity: calc(var(--fi, .75) * .42);
+  background: linear-gradient(155deg, #ff2d95 0%, #8a2cff 46%, #00e5ff 100%);
 }
 
 [data-fx=haze] .fxl.b {
-  opacity: calc(var(--fi, .75) * .2);
-  background: linear-gradient(115deg, #ff4fa800, #fff8 50%, #ff4fa800);
-  background-size: 220% 100%;
-  animation: haze-sweep 4s linear infinite;
+  mix-blend-mode: screen;
+  opacity: calc(var(--fi, .75) * .5);
+  background:
+    radial-gradient(90% 60% at calc(10% + var(--px, .5) * 55%) calc(8% + var(--py, .5) * 30%), #ff4fa8cc, #ff4fa800 70%),
+    radial-gradient(80% 55% at calc(95% - var(--px, .5) * 45%) 100%, #4ff0ffbb, #4ff0ff00 72%);
+  filter: blur(2.4cqw);
+  animation: haze-drift 9s ease-in-out infinite alternate;
+}
+
+[data-fx=haze] .fxl.c {
+  mix-blend-mode: overlay;
+  opacity: calc(var(--fi, .75) * .5);
+  background-image: linear-gradient(0deg, #00e5ff55, #00e5ff00 38%), url("../assets/fx/grain.webp");
+  background-size: 100% 100%, 34cqw 34cqw;
+  box-shadow: inset 0 0 7cqw #ff4fa866;
 }
 
 [data-fx=dust] .fxl.a {
@@ -313,8 +349,7 @@
   animation: dust-glow 3s ease-in-out infinite alternate;
 }
 
-@keyframes haze-drift { to { transform: translate(4cqw, -2cqw) scale(1.08); } }
-@keyframes haze-sweep { from { background-position: -120% 0; } to { background-position: 120% 0; } }
+@keyframes haze-drift { to { transform: translate(3cqw, -2cqw) scale(1.06); } }
 @keyframes dust-rise { to { background-position: 4cqw -46cqw; } }
 @keyframes dust-glow { to { opacity: calc(var(--fi, .75) * .6); } }
 

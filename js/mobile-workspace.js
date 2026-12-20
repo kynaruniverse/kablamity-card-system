@@ -71,6 +71,10 @@
   var stageSlot = app.querySelector("#studio-design-stage");
   var controlsSlot = app.querySelector("#studio-design-controls");
   var editorSections;
+  var sheetHead;
+  var sheetBody;
+  var sheetSnap = "half";
+  var sheetRestore = null;
 
   function activeCard() {
     return window.S && S.cards ? S.cards[S.sel] : null;
@@ -190,7 +194,7 @@
   function syncDesignSection(next, scrollToControl) {
     section = next || section;
     if (!editor) return;
-    var legacy = { artwork: "art", style: "look", details: detailTab, effects: "look" }[section] || "art";
+    var legacy = { artwork: "art", style: "look", effects: "look", identity: "info", stats: "stats", ability: "text" }[section] || "art";
     var oldTabs = editor.querySelector(".tabs");
     if (oldTabs) {
       oldTabs.hidden = false;
@@ -207,27 +211,146 @@
       button.setAttribute("aria-pressed", String(button.dataset.designSection === section));
     });
     if (oldTabs) {
-      oldTabs.hidden = section !== "details";
+      oldTabs.hidden = true;
       oldTabs.setAttribute("aria-label", "Details section");
       oldTabs.querySelectorAll("[data-tab]").forEach(function (button) {
         button.hidden = ["info", "stats", "text"].indexOf(button.dataset.tab) < 0;
       });
     }
-    if (scrollToControl) {
-      var target = section === "effects" ? editor.querySelector("#chips") : section === "style" ? editor.querySelector("#studio-rarity") : editor.querySelector("#tp");
-      if (target) target.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (scrollToControl && sheetBody) {
+      var target = section === "effects" ? editor.querySelector("#chips") : section === "style" ? editor.querySelector("#studio-rarity") : null;
+      window.setTimeout(function () {
+        var top = target ? sheetBody.scrollTop + target.getBoundingClientRect().top - sheetBody.getBoundingClientRect().top - 8 : 0;
+        sheetBody.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      }, 30);
     }
+  }
+
+  /* ---------- Editor sheet: three snap heights, drag to resize ---------- */
+  function viewportHeight() {
+    var vv = window.visualViewport;
+    return Math.round(vv ? vv.height : window.innerHeight);
+  }
+
+  function sheetHeights() {
+    var vh = viewportHeight();
+    var navH = nav ? nav.offsetHeight || 56 : 56;
+    var topH = topbar ? topbar.offsetHeight || 52 : 52;
+    var peek = navH + 68;
+    var half = navH + Math.round((vh - topH - navH) * 0.46);
+    var full = Math.max(half + 60, vh - topH - 150);
+    return { peek: peek, half: Math.max(half, peek + 80), full: full };
+  }
+
+  function applySheetHeight(px) {
+    body.style.setProperty("--sheet-h", Math.round(px) + "px");
+  }
+
+  function setSheetSnap(next) {
+    if (!sheetHead) return;
+    sheetSnap = next;
+    body.dataset.sheet = next;
+    applySheetHeight(sheetHeights()[next]);
+  }
+
+  function isTextEntry(node) {
+    if (!node || !node.matches) return false;
+    if (node.matches("textarea")) return true;
+    return node.matches("input") && !node.matches("[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]");
+  }
+
+  function installSheet() {
+    if (!sheetHead || sheetHead.dataset.ready === "true") return;
+    sheetHead.dataset.ready = "true";
+    setSheetSnap(sheetSnap);
+
+    var drag = null;
+    sheetHead.addEventListener("pointerdown", function (event) {
+      if (event.button > 0) return;
+      drag = { y: event.clientY, h: sheetHeights()[sheetSnap], t: Date.now(), moved: false, id: event.pointerId, lastY: event.clientY, lastT: Date.now(), v: 0 };
+    });
+    sheetHead.addEventListener("pointermove", function (event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      var dy = drag.y - event.clientY;
+      if (!drag.moved && Math.abs(dy) < 7) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        try { sheetHead.setPointerCapture(event.pointerId); } catch (err) {}
+        body.classList.add("studio-sheet-dragging");
+      }
+      var heights = sheetHeights();
+      applySheetHeight(Math.max(heights.peek, Math.min(heights.full, drag.h + dy)));
+      var now = Date.now();
+      drag.v = (drag.lastY - event.clientY) / Math.max(1, now - drag.lastT);
+      drag.lastY = event.clientY;
+      drag.lastT = now;
+      event.preventDefault();
+    });
+    function endDrag(event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      var wasDrag = drag.moved;
+      var velocity = drag.v;
+      drag = null;
+      body.classList.remove("studio-sheet-dragging");
+      if (!wasDrag) return;
+      var heights = sheetHeights();
+      var current = parseFloat(body.style.getPropertyValue("--sheet-h")) || heights[sheetSnap];
+      var order = ["peek", "half", "full"];
+      var target;
+      if (Math.abs(velocity) > 0.5) {
+        var index = order.indexOf(sheetSnap) + (velocity > 0 ? 1 : -1);
+        target = order[Math.max(0, Math.min(2, index))];
+      } else {
+        target = order.slice().sort(function (a, b) { return Math.abs(heights[a] - current) - Math.abs(heights[b] - current); })[0];
+      }
+      focusPreview = target === "peek";
+      body.classList.toggle("studio-focus-preview", focusPreview);
+      sheetRestore = null;
+      setSheetSnap(target);
+      renderDesign();
+      var swallow = function (e) { e.stopPropagation(); e.preventDefault(); sheetHead.removeEventListener("click", swallow, true); };
+      sheetHead.addEventListener("click", swallow, true);
+      window.setTimeout(function () { sheetHead.removeEventListener("click", swallow, true); }, 80);
+    }
+    sheetHead.addEventListener("pointerup", endDrag);
+    sheetHead.addEventListener("pointercancel", endDrag);
+
+    controlsSlot.addEventListener("focusin", function (event) {
+      if (!isTextEntry(event.target) || sheetSnap === "full") return;
+      sheetRestore = sheetSnap;
+      setSheetSnap("full");
+    });
+    controlsSlot.addEventListener("focusout", function () {
+      window.setTimeout(function () {
+        if (!sheetRestore || isTextEntry(document.activeElement)) return;
+        var back = sheetRestore;
+        sheetRestore = null;
+        if (back === "peek") back = "half";
+        setSheetSnap(back);
+      }, 180);
+    });
+
+    function relayout() { setSheetSnap(sheetSnap); }
+    window.addEventListener("resize", relayout);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", relayout);
   }
 
   function mountMobile() {
     if (app.dataset.mounted === "true") return;
     app.dataset.mounted = "true";
     if (topbar) {
-      topbar.innerHTML = '<button type="button" class="studio-icon-button" data-ws-action="previous" aria-label="Previous card">‹</button><div class="studio-topbar-title"><strong>Kablamity</strong><span id="studio-mobile-card-label"></span></div><button type="button" class="studio-icon-button" data-ws-action="undo" aria-label="Undo">↶</button><button type="button" class="studio-icon-button" data-ws-action="redo" aria-label="Redo">↷</button><button type="button" class="studio-icon-button" data-ws-action="tools" aria-label="More tools">⋯</button>';
+      topbar.innerHTML = '<button type="button" class="studio-back-chip" data-ws-action="back-cards" aria-label="Back to all cards"><span aria-hidden="true">&#8592;</span> Cards</button><div class="studio-topbar-title"><strong>Kablamity</strong><span id="studio-mobile-card-label"></span></div><button type="button" class="studio-icon-button studio-pager-button" data-ws-action="previous" aria-label="Previous card">&#8249;</button><button type="button" class="studio-icon-button studio-pager-button" data-ws-action="next" aria-label="Next card">&#8250;</button><button type="button" class="studio-icon-button" data-ws-action="tools" aria-label="More tools">&#8943;</button>';
       app.insertBefore(topbar, app.firstChild);
     }
     stageSlot.appendChild(dock);
-    controlsSlot.appendChild(panel);
+    sheetHead = document.createElement("div");
+    sheetHead.className = "studio-sheet-head";
+    sheetHead.innerHTML = '<div class="studio-sheet-grip" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the editor"><span></span></div><div class="studio-sheet-tools"><div class="studio-sheet-history" role="group" aria-label="History"><button type="button" class="studio-icon-button" data-ws-action="undo" aria-label="Undo">&#8630;</button><button type="button" class="studio-icon-button" data-ws-action="redo" aria-label="Redo">&#8631;</button></div></div>';
+    sheetBody = document.createElement("div");
+    sheetBody.className = "studio-sheet-body";
+    sheetBody.appendChild(panel);
+    controlsSlot.appendChild(sheetHead);
+    controlsSlot.appendChild(sheetBody);
     var toolsMenu = document.getElementById("studio-mobile-menu");
     if (toolsMenu && toolsMenu.parentNode !== app) app.appendChild(toolsMenu);
     if (nav.parentNode !== app) app.appendChild(nav);
@@ -237,17 +360,21 @@
       var sectionNav = document.createElement("nav");
       sectionNav.className = "studio-design-sections";
       sectionNav.setAttribute("aria-label", "Design card");
-      sectionNav.innerHTML = '<button type="button" data-design-section="artwork" aria-pressed="true">Artwork</button><button type="button" data-design-section="style" aria-pressed="false">Style</button><button type="button" data-design-section="details" aria-pressed="false">Details</button><button type="button" data-design-section="effects" aria-pressed="false">Effects</button>';
+      sectionNav.innerHTML = '<button type="button" data-design-section="artwork" aria-pressed="true">Artwork</button><button type="button" data-design-section="style" aria-pressed="false">Style</button><button type="button" data-design-section="effects" aria-pressed="false">Effects</button><button type="button" data-design-section="identity" aria-pressed="false">Name</button><button type="button" data-design-section="stats" aria-pressed="false">Stats</button><button type="button" data-design-section="ability" aria-pressed="false">Ability</button>';
       sectionNav.addEventListener("click", function (event) {
         var button = event.target.closest("[data-design-section]");
-        if (button) syncDesignSection(button.dataset.designSection, false);
+        if (button) {
+          if (sheetSnap === "peek") setSheetSnap("half");
+          syncDesignSection(button.dataset.designSection, true);
+        }
       });
-      app.querySelector("#studio-view-design").insertBefore(sectionNav, stageSlot);
+      sheetHead.querySelector(".studio-sheet-tools").insertBefore(sectionNav, sheetHead.querySelector(".studio-sheet-history"));
       editorSections = sectionNav;
     }
     if (layout) layout.hidden = true;
     body.classList.add("studio-mobile-workspace");
     body.dataset.workspaceView = view;
+    installSheet();
     render();
     syncDesignSection(section, false);
   }
@@ -263,8 +390,12 @@
     if (toolsMenu && toolsMenu.parentNode === app) panel.appendChild(toolsMenu);
     if (nav.parentNode === app) panel.appendChild(nav);
     if (editorSections) editorSections.remove();
+    if (sheetHead) { sheetHead.remove(); sheetHead = null; }
+    if (sheetBody) { sheetBody.remove(); sheetBody = null; }
     if (editor) editor.classList.remove("studio-inline-editor");
     body.classList.remove("studio-mobile-workspace", "studio-focus-preview");
+    body.style.removeProperty("--sheet-h");
+    delete body.dataset.sheet;
     delete body.dataset.workspaceView;
   }
 
@@ -358,11 +489,16 @@
       if (window.editorHistoryAction) window.editorHistoryAction(-1);
     } else if (name === "redo") {
       if (window.editorHistoryAction) window.editorHistoryAction(1);
+    } else if (name === "back-cards") {
+      navigate("cards", true);
+    } else if (name === "next") {
+      if (S.sel < S.cards.length - 1) { S.sel++; if (window.renderAll) window.renderAll(); render(); }
     } else if (name === "previous") {
       if (S.sel > 0) { S.sel--; if (window.renderAll) window.renderAll(); render(); }
     } else if (name === "focus-preview") {
       focusPreview = !focusPreview;
       body.classList.toggle("studio-focus-preview", focusPreview);
+      setSheetSnap(focusPreview ? "peek" : "half");
       renderDesign();
     } else if (name === "crop") {
       triggerLegacy('#studio-mobile-menu [data-studio="crop"]');

@@ -78,7 +78,8 @@
     assignIds(copy.cards);
     copy.cards.forEach(function (card) {
       delete card.img;
-      (card.artVariants || []).forEach(function (variant) { delete variant.img; });
+      delete card.cutout;
+      (card.artVariants || []).forEach(function (variant) { delete variant.img; delete variant.cutout; });
     });
     return copy;
   }
@@ -106,6 +107,24 @@
         (request.result || []).forEach(function (record) { stored[record.id] = record.data; });
         var legacyRecords = [];
         state.cards.forEach(function (card) {
+          var cutKey = card._artId + "-cut";
+          if (card.cutout) {
+            legacyRecords.push({ id: cutKey, data: card.cutout });
+            knownImages[cutKey] = card.cutout;
+          } else if (stored[cutKey]) {
+            card.cutout = stored[cutKey];
+            knownImages[cutKey] = stored[cutKey];
+          }
+          (card.artVariants || []).forEach(function (variant) {
+            var variantCut = variant._artId + "-cut";
+            if (variant.cutout) {
+              legacyRecords.push({ id: variantCut, data: variant.cutout });
+              knownImages[variantCut] = variant.cutout;
+            } else if (stored[variantCut]) {
+              variant.cutout = stored[variantCut];
+              knownImages[variantCut] = stored[variantCut];
+            }
+          });
           if (card.img) {
             legacyRecords.push({ id: card._artId, data: card.img });
             knownImages[card._artId] = card.img;
@@ -159,6 +178,17 @@
     var records = [];
     var live = {};
     snapshot.cards.forEach(function (card) {
+      if (card.cutout) {
+        var cutKey = card._artId + "-cut";
+        live[cutKey] = true;
+        if (knownImages[cutKey] !== card.cutout) records.push({ id: cutKey, data: card.cutout });
+      }
+      (card.artVariants || []).forEach(function (variant) {
+        if (!variant.cutout) return;
+        var variantCut = variant._artId + "-cut";
+        live[variantCut] = true;
+        if (knownImages[variantCut] !== variant.cutout) records.push({ id: variantCut, data: variant.cutout });
+      });
       if (card.img) {
         live[card._artId] = true;
         if (knownImages[card._artId] !== card.img) records.push({ id: card._artId, data: card.img });

@@ -78,7 +78,7 @@ async function openStudioTool(page, action) {
     const violations = [];
     for (const destination of ["cards", "design", "review", "export"]) {
       await page.locator('#studio-mobile-actions [data-workspace-view="' + destination + '"]').click();
-      if (destination === "design") await page.locator('[data-design-section="details"]').click();
+      if (destination === "design") await page.locator('[data-design-section="identity"]').click();
       const current = await page.evaluate(async () => {
         const result = await axe.run(document);
         return result.violations.map((violation) => ({
@@ -110,7 +110,7 @@ async function openStudioTool(page, action) {
     assert(await page.locator("#studio-design-stage #stage .card").count() === 1, "card preview is missing from Design");
     assert(await page.locator("#editor-sheet").isVisible(), "inline editor is not visible");
   });
-  await test("Design sections expose Artwork, Style, Details, and Effects controls", async () => {
+  await test("Design sections expose Artwork, Style, Effects, Name, Stats, and Ability controls", async () => {
     await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
     await page.locator('[data-design-section="artwork"]').click();
     await page.waitForSelector("#f_img", { state: "attached" });
@@ -121,14 +121,19 @@ async function openStudioTool(page, action) {
     await page.locator('[data-design-section="effects"]').click();
     await page.waitForSelector("#chips .chip", { state: "attached" });
     assert(await page.locator("#chips .chip").count() > 0, "Effects controls are missing");
-    await page.locator('[data-design-section="details"]').click();
+    await page.locator('[data-design-section="identity"]').click();
     await page.waitForSelector("#f_name", { state: "attached" });
-    assert(await page.locator("#f_name").count() === 1, "Details controls are missing");
-    assert(await page.locator("#editor-sheet .tabs [data-tab=stats]").isVisible(), "Details subnavigation does not expose Stats");
+    assert(await page.locator("#f_name").count() === 1, "Name controls are missing");
+    await page.locator('[data-design-section="stats"]').click();
+    await page.waitForTimeout(250);
+    assert((await page.evaluate(() => document.querySelector("#editor-sheet .tabs [aria-selected=true]").dataset.tab)) === "stats", "Stats controls are missing");
+    await page.locator('[data-design-section="ability"]').click();
+    await page.waitForTimeout(250);
+    assert(/special timing|what it does/i.test(await page.locator("#editor-sheet .tp").innerText()), "Ability controls are missing");
   });
   await test("changing a card name updates the preview and persists", async () => {
     await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
-    await page.locator('[data-design-section="details"]').click();
+    await page.locator('[data-design-section="identity"]').click();
     await page.waitForSelector("#f_name", { state: "attached" });
     await page.locator("#f_name").fill("Test Name Zed");
     await page.waitForTimeout(700);
@@ -205,7 +210,7 @@ async function openStudioTool(page, action) {
       const registration = await Promise.race([navigator.serviceWorker.ready, new Promise((resolve) => { timer = setTimeout(() => resolve(null), 10000); })]);
       clearTimeout(timer);
       if (!registration) return { ready: false };
-      const cache = await caches.open("kbl-shell-v6");
+      const cache = await caches.open("kbl-shell-v7");
       const cached = (await cache.keys()).map((request) => new URL(request.url).pathname);
       return { ready: !!registration.active, icons: manifest.icons.length, module: cached.some((path) => path.endsWith("/js/mobile-workspace.js")), exportModule: cached.some((path) => path.endsWith("/js/export-assets.js")) };
     });
@@ -270,7 +275,7 @@ async function openStudioTool(page, action) {
     await page.locator("#b_variant_save").click();
     await page.locator("#b_variant_save").click();
     assert(await page.locator("#f_variant_pick option").count() === 3, "saved artwork variants are missing from the selector");
-    const small = await page.locator("#studio-view-design #tp .g3 button").evaluateAll((buttons) => buttons.filter((button) => Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height) < 40).length);
+    const small = await page.locator("#studio-view-design #tp .g3 button").evaluateAll((buttons) => buttons.filter((button) => button.offsetParent !== null && Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height) < 40).length);
     assert(small === 0, "art variant actions are too small for touch");
     await page.locator("#b_variant_compare").click();
     assert(await page.locator('#md [role="dialog"][aria-labelledby="studio-variant-compare-title"] .variant-compare-grid img').count() === 2, "saved variants did not open a two-art comparison");
@@ -370,6 +375,7 @@ async function openStudioTool(page, action) {
     const desktop = await desktopContext.newPage();
     await desktop.goto(url);
     await desktop.waitForSelector("#stage .card");
+    await desktop.waitForSelector("#studio-tools");
     const state = await desktop.evaluate(() => ({
       workspace: getComputedStyle(document.querySelector("#studio-workspace")).display,
       editorOpen: document.querySelector("#editor-sheet").open,
@@ -392,7 +398,7 @@ async function openStudioTool(page, action) {
     const initial = await android.evaluate(() => ({
       view: document.body.dataset.workspaceView,
       overflow: document.documentElement.scrollWidth - window.innerWidth,
-      small: [...document.querySelectorAll("#studio-mobile-topbar button, #studio-mobile-actions button")].filter((button) => Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height) < 44).length
+      small: [...document.querySelectorAll("#studio-mobile-topbar button, #studio-mobile-actions button")].filter((button) => button.offsetParent !== null && Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height) < 44).length
     }));
     await android.locator('#studio-mobile-actions [data-workspace-view="review"]').click();
     await android.locator('[data-review-art="0"]').selectOption("draft");
@@ -402,18 +408,40 @@ async function openStudioTool(page, action) {
     assert(initial.view === "cards" && initial.overflow <= 1 && initial.small === 0, "Android shell bounds or targets failed: " + JSON.stringify(initial));
     assert(reviewSaved, "Android Review action did not save");
   });
-  await test("Design keeps the card pinned while only the controls scroll", async () => {
-    await page.click('#studio-mobile-actions [data-workspace-view="design"]'); await page.waitForTimeout(300);
+  await test("Design keeps the card on screen while the editor sheet scrolls and resizes", async () => {
+    await page.click('#studio-mobile-actions [data-workspace-view="design"]'); await page.waitForTimeout(350);
     const before = await page.evaluate(() => document.querySelector("#studio-design-stage #stage .wrap").getBoundingClientRect().top);
     const result = await page.evaluate(() => {
-      const controls = document.getElementById("studio-design-controls");
-      controls.scrollTop = 400;
+      const body = document.querySelector(".studio-sheet-body");
+      body.scrollTop = 300;
       const card = document.querySelector("#studio-design-stage #stage .wrap").getBoundingClientRect();
-      return { scrolls: controls.scrollHeight > controls.clientHeight && controls.scrollTop > 0, top: card.top, bottom: card.bottom, controlsTop: controls.getBoundingClientRect().top };
+      const sheet = document.getElementById("studio-design-controls").getBoundingClientRect();
+      return { scrolls: body.scrollHeight > body.clientHeight && body.scrollTop > 0, top: card.top, bottom: card.bottom, sheetTop: sheet.top, snap: document.body.dataset.sheet, sheetH: sheet.height, vh: innerHeight };
     });
-    assert(result.scrolls, "design controls do not scroll on their own");
-    assert(Math.abs(result.top - before) < 1, "card moved while the controls scrolled");
-    assert(result.bottom <= result.controlsTop + 2, "card overlaps the controls");
+    assert(result.snap === "half", "editor sheet should start half open: " + result.snap);
+    assert(result.scrolls, "sheet body does not scroll on its own");
+    assert(Math.abs(result.top - before) < 1, "card moved while the sheet scrolled");
+    assert(result.bottom <= result.sheetTop + 2, "card is hidden behind the sheet");
+    assert(result.sheetH >= 250, "editor sheet is too small to use: " + result.sheetH);
+  });
+  await test("sheet snaps to peek, half and full, and a focused field expands it", async () => {
+    const snap = () => page.evaluate(() => document.body.dataset.sheet);
+    await page.locator('[data-ws-action="focus-preview"]').click(); await page.waitForTimeout(300);
+    assert((await snap()) === "peek", "Focus preview did not collapse the sheet");
+    await page.locator('[data-ws-action="focus-preview"]').click(); await page.waitForTimeout(300);
+    assert((await snap()) === "half", "Done previewing did not restore the sheet");
+    await page.locator('[data-design-section="identity"]').click(); await page.waitForTimeout(250);
+    await page.locator("#f_name").focus(); await page.waitForTimeout(350);
+    const full = await page.evaluate(() => ({
+      snap: document.body.dataset.sheet,
+      nav: document.getElementById("studio-mobile-actions").getBoundingClientRect().top >= innerHeight - 1,
+      stage: document.getElementById("studio-design-stage").getBoundingClientRect().height
+    }));
+    assert(full.snap === "full", "focusing a field did not expand the sheet");
+    assert(full.nav, "bottom nav did not get out of the way");
+    assert(full.stage >= 120 && full.stage <= 230, "card preview has the wrong size: " + full.stage);
+    await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(450);
+    assert((await snap()) === "half", "sheet did not return to half after editing");
   });
   await test("popup pages sit above the nav with a reachable Done button and scroll", async () => {
     await page.click('#studio-mobile-actions [data-workspace-view="cards"]'); await page.waitForTimeout(250);
@@ -450,29 +478,65 @@ async function openStudioTool(page, action) {
     assert(await page.evaluate(() => document.getElementById("md").hidden), "Back did not close the popup");
     assert((await page.evaluate(() => location.hash)) === hash, "Back left the current screen");
   });
-  await test("keyboard shrinks the Design card and hides the nav so fields stay visible", async () => {
+  await test("with the keyboard up the sheet fills the space above it and the field stays visible", async () => {
     await page.click('#studio-mobile-actions [data-workspace-view="design"]'); await page.waitForTimeout(300);
-    await page.locator('[data-design-section="details"]').click(); await page.waitForTimeout(250);
+    await page.locator('[data-design-section="identity"]').click(); await page.waitForTimeout(250);
     await page.locator("#f_name").focus();
     const original = page.viewportSize();
     await page.setViewportSize({ width: original.width, height: 460 });
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(500);
     const state = await page.evaluate(() => {
       const input = document.getElementById("f_name").getBoundingClientRect();
-      const controls = document.getElementById("studio-design-controls").getBoundingClientRect();
+      const sheet = document.getElementById("studio-design-controls").getBoundingClientRect();
       return {
-        kb: document.body.classList.contains("kb-open"),
-        nav: getComputedStyle(document.getElementById("studio-mobile-actions")).display,
-        stage: document.getElementById("studio-design-stage").getBoundingClientRect().height,
-        inputVisible: input.top >= controls.top - 1 && input.bottom <= window.innerHeight
+        snap: document.body.dataset.sheet,
+        sheetBottom: sheet.bottom, vh: window.innerHeight,
+        inputVisible: input.top >= sheet.top && input.bottom <= window.innerHeight,
+        stage: document.getElementById("studio-design-stage").getBoundingClientRect().height
       };
     });
     await page.setViewportSize(original);
-    await page.keyboard.press("Escape"); await page.waitForTimeout(250);
-    assert(state.kb, "keyboard state was not detected");
-    assert(state.nav === "none", "nav stayed above the keyboard");
-    assert(state.stage <= 160, "card did not shrink: " + state.stage);
+    await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(300);
+    assert(state.snap === "full", "sheet is not full while typing");
+    assert(state.sheetBottom <= state.vh + 1, "sheet extends below the visible area");
     assert(state.inputVisible, "focused field is not visible");
+    assert(state.stage <= 190, "card preview should be small while typing: " + state.stage);
+  });
+  await test("subject cutout: validated on import, drawn as its own layer, and survives reload", async () => {
+    await page.click('#studio-mobile-actions [data-workspace-view="design"]'); await page.waitForTimeout(300);
+    const result = await page.evaluate(async () => {
+      const make = (w, h, paint, type) => new Promise((resolve) => {
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const x = c.getContext("2d"); paint(x, w, h);
+        c.toBlob((blob) => resolve(new File([blob], "x." + (type === "image/png" ? "png" : "jpg"), { type })), type, 0.9);
+      });
+      const toData = (file) => new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(file); });
+      const artFile = await make(300, 420, (x, w, h) => { x.fillStyle = "#335"; x.fillRect(0, 0, w, h); }, "image/jpeg");
+      const art = await toData(artFile);
+      const good = await make(300, 420, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "#f00"; x.beginPath(); x.ellipse(150, 250, 90, 120, 0, 0, 7); x.fill(); }, "image/png");
+      const wrongShape = await make(420, 300, (x, w, h) => { x.fillStyle = "#f00"; x.fillRect(0, 0, 50, 50); }, "image/png");
+      const opaque = await make(300, 420, (x, w, h) => { x.fillStyle = "#f00"; x.fillRect(0, 0, w, h); }, "image/png");
+      const out = {};
+      out.good = (await window.KBLImageImport.processCutout(good, art)).data.slice(0, 15);
+      for (const [name, file] of [["wrong", wrongShape], ["opaque", opaque], ["jpeg", artFile]]) {
+        try { await window.KBLImageImport.processCutout(file, art); out[name] = "accepted"; } catch (e) { out[name] = e.code; }
+      }
+      const d = S.cards[S.sel];
+      d.img = art; d.fit = 0; d.cutout = (await window.KBLImageImport.processCutout(good, art)).data; d.effect = "breakout";
+      save(); renderAll();
+      out.layer = !!document.querySelector("#stage .subl img.subj");
+      d.effect = "haze"; renderAll();
+      out.layerOffWhenNotBreakout = !document.querySelector("#stage .subj");
+      d.effect = "breakout"; save(); renderAll();
+      return out;
+    });
+    assert(/^data:image\/(png|webp)/.test(result.good), "valid cutout was not accepted: " + JSON.stringify(result));
+    assert(result.wrong === "shape" && result.opaque === "opaque" && result.jpeg === "not-cutout", "invalid cutouts were not rejected: " + JSON.stringify(result));
+    assert(result.layer && result.layerOffWhenNotBreakout, "subject layer is not drawn correctly: " + JSON.stringify(result));
+    await page.waitForTimeout(700);
+    await page.reload(); await page.waitForSelector("#stage .wrap"); await page.waitForTimeout(900);
+    assert(await page.evaluate(() => !!document.querySelector("#stage .subl img.subj")), "cutout did not survive a reload");
+    await page.evaluate(() => { const d = S.cards[S.sel]; d.cutout = null; d.img = null; d.effect = "auto"; save(); renderAll(); });
   });
   await test("hold-to-compare hides effect layers and Share card image is offered", async () => {
     await page.evaluate(() => document.getElementById("stage").classList.add("fx-off"));

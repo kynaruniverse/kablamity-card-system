@@ -154,6 +154,7 @@
     var active = card.artVariants.find(function (variant) { return variant._artId === card.activeVariant; });
     if (!active) return;
     active.img = card.img || null;
+    active.cutout = card.cutout || null;
     active.fit = card.fit || 0;
     active.pos = card.pos || "50% 35%";
     active.zoom = card.zoom || 1;
@@ -165,7 +166,7 @@
     if (!Array.isArray(card.artVariants)) card.artVariants = [];
     syncActiveVariant(card);
     var id = "artv-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
-    var variant = { _artId: id, name: "Art variant " + (card.artVariants.length + 1), img: card.img, fit: card.fit || 0, pos: card.pos || "50% 35%", zoom: card.zoom || 1 };
+    var variant = { _artId: id, name: "Art variant " + (card.artVariants.length + 1), img: card.img, cutout: card.cutout || null, fit: card.fit || 0, pos: card.pos || "50% 35%", zoom: card.zoom || 1 };
     card.artVariants.push(variant);
     card.activeVariant = id;
     save(); renderCard(); renderPanel(); msg("Art variant saved.");
@@ -179,6 +180,7 @@
     if (!variant) return;
     syncActiveVariant(card);
     card.img = variant.img;
+    card.cutout = variant.cutout || null;
     card.fit = variant.fit || 0;
     card.pos = variant.pos || "50% 35%";
     card.zoom = variant.zoom || 1;
@@ -377,11 +379,24 @@
     if (!window.KBLImageImport) { msg("Image import is unavailable; reload the Studio and try again."); return; }
     window.KBLImageImport.process(file).then(function (data) {
       target.img = data.data;
+      target.cutout = null;
       target.fit = data.fit;
       target.activeVariant = "";
       save(); renderCard(); renderPanel(); msg("Art added");
     }).catch(function (err) {
       msg(err && err.message ? err.message : "Could not process that image.");
+    });
+  };
+
+  window.loadCutout = function (file) {
+    var target = cc();
+    if (!window.KBLImageImport || !target.img) { msg("Add the artwork first, then add its cutout."); return; }
+    window.KBLImageImport.processCutout(file, target.img).then(function (data) {
+      target.cutout = data.data;
+      if (target.effect !== "breakout") target.effect = "breakout";
+      save(); renderAll(); msg("Cutout added. 2.5D breakout is on.");
+    }).catch(function (err) {
+      msg(err && err.message ? err.message : "Could not process that cutout.");
     });
   };
 
@@ -451,6 +466,14 @@
         h += slider("f_py", "Move art up and down", y);
         if (!d.fit) h += slider("f_px", "Move art left and right", x);
         h += '<button type="button" id="b_rm" class="danger">Remove image</button>';
+        if (!d.fit) {
+          h += '<div class="sec">Subject cutout (true 2.5D)</div>';
+          h += '<p class="hint">' + (d.cutout
+            ? "Cutout added. Set the effect to 2.5D breakout in Effects to see the subject float in front of the art."
+            : "Optional. Upload this same picture with the background removed (a transparent PNG) and the subject will float in front of the art when the card tilts. On many phones you can long-press the subject in your gallery to cut it out.") + "</p>";
+          h += '<label class="pick">' + (d.cutout ? "Replace cutout" : "Upload cutout") + '<input type="file" accept="image/png,image/webp" id="f_cut" hidden></label>';
+          if (d.cutout) h += '<button type="button" id="b_cut_rm" class="danger">Remove cutout</button>';
+        }
       }
       var variants = Array.isArray(d.artVariants) ? d.artVariants : [];
       h += '<div class="sec">Saved art variants (' + variants.length + ')</div>';
@@ -476,6 +499,9 @@
         return '<button type="button" class="chip" data-fx="' + k + '" aria-pressed="' + (k === cur) + '"><i></i><span>' + esc(FX[k].n) + "</span></button>";
       }).join("") + "</div>";
       h += '<p class="hint" id="fxd">' + esc(FX[cur].d) + "</p>";
+      if (cur === "breakout" && d.img && !d.fit && !d.cutout) {
+        h += '<p class="hint">No subject cutout yet, so the whole picture moves as one layer. Open Artwork and upload a transparent cutout for true 2.5D.</p>';
+      }
       h += slider("f_int", "Effect strength", inten);
       h += '<div class="sec">Saved looks</div><div class="pres">';
       h += presets.map(function (p, i) {
@@ -620,6 +646,7 @@
       if (o) o.textContent = t.value + "%";
     }
     if (id === "f_img") { if (t.files[0]) loadImg(t.files[0]); t.value = ""; return; }
+    if (id === "f_cut") { if (t.files[0]) loadCutout(t.files[0]); t.value = ""; return; }
     if (/^p_/.test(id) && t.type === "checkbox") {
       prefs[id.slice(2)] = t.checked;
       applyPrefs();
@@ -662,6 +689,7 @@
       return;
     }
     if (e.target.id === "f_img" && e.target.files[0]) { loadImg(e.target.files[0]); e.target.value = ""; }
+    if (e.target.id === "f_cut" && e.target.files[0]) { loadCutout(e.target.files[0]); e.target.value = ""; }
     if (e.target.id === "f_frame") { cc().frame = FRAME_OPTIONS[e.target.value] ? e.target.value : "auto"; commit(); }
     if (e.target.id === "f_artStatus") { cc().artStatus = ["pending", "draft", "approved"].indexOf(e.target.value) >= 0 ? e.target.value : "pending"; commit(); }
     if (e.target.id === "f_decision") { cc().decision = ["keep", "maybe", "cut"].indexOf(e.target.value) >= 0 ? e.target.value : "maybe"; commit(); }
@@ -728,7 +756,8 @@
       case "b_add_art":
         q("#f_img").click();
         break;
-      case "b_rm": d.img = null; d.fit = 0; save(); renderCard(); renderPanel(); break;
+      case "b_rm": d.img = null; d.cutout = null; d.fit = 0; save(); renderCard(); renderPanel(); break;
+      case "b_cut_rm": d.cutout = null; save(); renderCard(); renderPanel(); msg("Cutout removed."); break;
       case "b_variant_save": saveArtVariant(); break;
       case "b_variant_use": useArtVariant(); break;
       case "b_variant_delete": deleteArtVariant(); break;

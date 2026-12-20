@@ -791,6 +791,7 @@ body[data-workspace-theme="gunmetal"] {
   transition: none !important;
 }
 .studio-art-zoom .cvr,
+.studio-art-zoom .subj,
 .studio-art-zoom .fgi {
   transform: scale(var(--studio-zoom, 1));
   transform-origin: center;

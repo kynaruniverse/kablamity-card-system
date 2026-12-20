@@ -204,13 +204,13 @@ var FRAME_NONE = { r1: "#30283a", r2: "#625a69", rw: "0cqw", hl: "transparent", 
 var FX = {
   auto: { n: "Rarity default", d: "Use the finish assigned by Common, Rare, Epic, or Legendary" },
   prism: { n: "Prism foil", d: "Rainbow refraction with a moving specular highlight" },
-  geometric: { n: "Geometric holo", d: "Angular holographic shards inspired by the Legendary finish" },
+  geometric: { n: "Geometric holo", d: "Faceted holographic shards that change colour as the card tilts" },
   ember: { n: "Ember drift", d: "Warm floating sparks for battle-scarred or fiery cards" },
   chrome: { n: "Liquid chrome", d: "Glossy metallic flow that pools toward the pointer" },
   xray: { n: "X-ray lens", d: "Reveal a cool alternate lens around the pointer" },
-  breakout: { n: "2.5D breakout", d: "Push the artwork layer forward for extra parallax depth" },
+  breakout: { n: "2.5D breakout", d: "Depth parallax. Add a subject cutout in Artwork and the subject floats in front of the art" },
   busted: { n: "BUSTED strobe", d: "Red and blue police strobe for heat or defeat testing" },
-  haze: { n: "Neon haze", d: "Soft colored atmosphere for nightlife and location cards" },
+  haze: { n: "Neon haze", d: "Neon colour grade, drifting light leaks and film grain for nightlife and location cards" },
   dust: { n: "Dust particles", d: "Subtle drifting particles for cinematic depth" }
 };
 
@@ -401,6 +401,10 @@ function renderCard() {
       : '<img class="cvr" alt="" src="' + d.img + '">'
     : bg(d.type);
 
+  var hasSubject = d.effect === "breakout" && !d.fit && typeof d.img === "string" && typeof d.cutout === "string" &&
+    d.cutout.length <= 28 * 1024 * 1024 && /^data:image\/(?:png|webp);base64,[a-z0-9+/=\s]+$/i.test(d.cutout);
+  var subject = hasSubject ? '<div class="subl"><img class="subj" alt="" src="' + d.cutout + '"></div>' : "";
+
   var cr = crew(d.type);
   var loc = d.type === "location";
   var ev = d.type === "event";
@@ -478,6 +482,7 @@ function renderCard() {
     rarKey +
     ' k-' +
     esc(fx) +
+    (hasSubject ? " has-subj" : "") +
     '"><div class="face" data-skin="' +
     ty.k +
     '" style="' +
@@ -490,6 +495,7 @@ function renderCard() {
     '<div class="artl">' +
     art +
     '</div><div class="foil"></div><i class="fxl a"></i><i class="fxl b"></i><i class="fxl c"></i>' +
+    subject +
     gl +
 
     (k.bk ? '<div class="vf"></div>' : "") +
@@ -806,6 +812,7 @@ function buildEditor() {
 
   document.getElementById("b_rm").onclick = function () {
     d.img = null;
+    d.cutout = null;
     d.fit = 0;
     save();
     renderCard();

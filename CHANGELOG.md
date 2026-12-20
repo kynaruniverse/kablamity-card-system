@@ -2,6 +2,9 @@
 
 ## Unreleased — installable offline app
 
+- **Mobile editor rebuilt.** Design is now a full-height card stage with a draggable editor sheet (peek, half, full). Focusing a field expands the sheet and shrinks the card to a small live preview; the bottom bar is a flush 56 px bar that slides away at full height. The top bar is one slim row (back to Cards, name, previous and next card, menu) and the two rows of tabs became one scrolling chip row: Artwork, Style, Effects, Name, Stats, Ability. Effects now jumps straight to the effect carousel.
+- **Effects.** Geometric holo uses a generated facet map that shifts colour with tilt, replacing the radiating hairlines. Neon haze is a colour grade with drifting light leaks and film grain. 2.5D breakout is now layered: optional subject cutout (transparent PNG or WebP, validated to match the artwork) floats in front of the art with its own parallax and shadow; without a cutout it falls back to a gentle whole-image parallax. Cutouts are stored with the artwork, survive reload, backup and import, and are carried by saved art variants.
+
 - **Assets overhaul.** Removed `img1.jpg` and `img2.jpg` from the shipped app (unused at runtime, 280 KB, and cached offline); the tests now upload `tests/fixtures/test-art.jpg`. Fonts moved to `assets/fonts/` as WOFF2 (174 KB to 69 KB) with `font-display: swap` and their OFL licences added. `holo-texture.jpg` became `holo-texture.webp` (92 KB to 51 KB).
 - Redrew the five rarity frames with cut corners that follow the card shape, rarity-specific ornaments, and rims kept clear of card text. Card backs now use outlined text instead of device fonts; the "Dark test" back is now "Midnight" with no test wording (its saved key is unchanged).
 - Icons: separate `any` and `maskable` entries in the manifest, a new full-bleed maskable icon, a 180 px Apple icon, an SVG favicon, and two install-prompt screenshots. Added `assets/README.md`. Service worker cache is now `kbl-shell-v6`.

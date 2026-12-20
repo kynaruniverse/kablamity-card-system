@@ -10,6 +10,7 @@ Everything the app loads at runtime lives here. Nothing in this folder is a test
 | `backs/` | Card back designs. Wordmarks are outlined paths (drawn from Anton), so they look the same on every device and in exports | Original artwork for this project |
 | `textures/` | Tileable overlay textures for the texture library | Original artwork for this project |
 | `print/` | Bleed, crop and safe-area guides drawn over printed cards | Original artwork for this project |
+| `fx/shards.webp`, `fx/grain.webp` | Generated facet map for the Geometric holo effect and film grain for Neon haze (made with a script, no third-party artwork) | Original artwork for this project |
 | `holo-texture.webp` | Rainbow facet texture used by the holographic effect | Original artwork for this project |
 | `icons/` | PWA icons: `icon-192`/`icon-512` (any), `icon-maskable-512` (full bleed, glyph inside the 80% safe zone), `apple-touch-icon` (180). Editable sources are in `icons/src/` | Original artwork for this project |
 | `favicon.svg` | Browser tab icon | Original artwork for this project |

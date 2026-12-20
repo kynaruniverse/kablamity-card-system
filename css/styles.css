@@ -392,6 +392,23 @@ button:focus-visible {
   object-position: var(--pos, 50% 35%);
 }
 
+.subl {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  pointer-events: none;
+}
+
+.subj {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--pos, 50% 35%);
+}
+
 .gl {
   position: absolute;
   left: 50%;

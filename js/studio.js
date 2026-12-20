@@ -1247,6 +1247,7 @@
           return [label, 5];
         });
     c.img = safeImageData(c.img);
+    c.cutout = c.img && /^data:image\/(?:png|webp);base64,/.test(String(c.cutout || "")) ? safeImageData(c.cutout) : null;
     c.fit = c.fit ? 1 : 0;
     c.pos = safePosition(c.pos);
     c.zoom = Math.max(0.8, Math.min(2, Number(c.zoom) || 1));
@@ -1277,6 +1278,7 @@
                 : "",
             name: cleanText(variant.name, "Art variant " + (i + 1), 80),
             img: safeImageData(variant.img),
+            cutout: variant.img && /^data:image\/(?:png|webp);base64,/.test(String(variant.cutout || "")) ? safeImageData(variant.cutout) : null,
             fit: variant.fit ? 1 : 0,
             pos: safePosition(variant.pos),
             zoom: Math.max(0.8, Math.min(2, Number(variant.zoom) || 1)),

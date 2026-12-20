@@ -1,5 +1,5 @@
 /* Kablamity Card Studio service worker: works offline, always fetches fresh files when online. */
-var CACHE = "kbl-shell-v6";
+var CACHE = "kbl-shell-v7";
 var SHELL = [
   "./",
   "assets/backs/dark-test.svg",
@@ -9,6 +9,8 @@ var SHELL = [
   "assets/fonts/Anton-Regular.woff2",
   "assets/fonts/SourceSans3-VF.woff2",
   "assets/favicon.svg",
+  "assets/fx/grain.webp",
+  "assets/fx/shards.webp",
   "assets/frames/common-bronze.svg",
   "assets/frames/epic-magenta.svg",
   "assets/frames/legendary-holo.svg",
