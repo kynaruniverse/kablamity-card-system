@@ -537,6 +537,20 @@ function renderCard() {
     fs -= 0.4;
     tl.style.fontSize = fs + "cqw";
   }
+
+  var pn = st.querySelector(".pn");
+  var at = pn && pn.querySelector(".at");
+  if (at && pn.parentElement) {
+    var abilityPx = parseFloat(getComputedStyle(at).fontSize) || 13;
+    var minimumAbilityPx = abilityPx * 0.75;
+    while (pn.offsetHeight > pn.parentElement.offsetHeight * 0.55 && abilityPx > minimumAbilityPx) {
+      abilityPx -= 0.25;
+      at.style.fontSize = abilityPx.toFixed(2) + "px";
+    }
+    if (pn.offsetHeight > pn.parentElement.offsetHeight * 0.55 && typeof window.msg === "function") {
+      window.msg("Ability text is very long and may not fit on the card.");
+    }
+  }
 }
 
 function sel(i) {
@@ -850,7 +864,7 @@ function renderPng() {
   return new Promise(function (resolve, reject) {
     var cardW = 340;
     var cardH = Math.round((cardW * 88) / 63);
-    var pad = 48;
+    var pad = 0;
     var outW = cardW + pad * 2;
     var outH = cardH + pad * 2;
     var scale = Number(window.kblExportScale) === 2 ? 2 : 3;

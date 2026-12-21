@@ -38,15 +38,19 @@
             return;
           }
           try {
-            var scale = Math.min(1, 1000 / Math.max(image.naturalWidth, image.naturalHeight));
+            var scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
             var canvas = document.createElement("canvas");
             canvas.width = Math.round(image.naturalWidth * scale);
             canvas.height = Math.round(image.naturalHeight * scale);
             var context = canvas.getContext("2d");
             if (!context) throw error("unreadable", "Canvas is unavailable.");
             context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            var preserveTransparency = file.type === "image/png" || file.type === "image/webp";
+            var data = canvas.toDataURL(preserveTransparency ? "image/webp" : "image/jpeg", 0.82);
+            if (preserveTransparency && data.indexOf("data:image/webp") !== 0)
+              data = canvas.toDataURL("image/png");
             resolve({
-              data: canvas.toDataURL("image/jpeg", 0.82),
+              data: data,
               fit: image.naturalWidth / image.naturalHeight > 0.9 ? 1 : 0
             });
           } catch (err) {

@@ -121,12 +121,32 @@
 
   /* ---------- Saving and undo history ---------- */
 
-  var history = [JSON.stringify({ cards: S.cards, sel: S.sel, total: S.total })];
+  var blobs = [], blobIds = new Map();
+  var isArt = function (key) { return key === "img" || key === "cutout"; };
+  function pack(state) {
+    return JSON.stringify(state, function (key, value) {
+      if (!isArt(key) || typeof value !== "string") return value;
+      if (!blobIds.has(value)) {
+        blobs.push(value);
+        blobIds.set(value, blobs.length - 1);
+      }
+      return "@@" + blobIds.get(value);
+    });
+  }
+  function unpack(serialized) {
+    return JSON.parse(serialized, function (key, value) {
+      return isArt(key) && typeof value === "string" && value.indexOf("@@") === 0
+        ? blobs[+value.slice(2)]
+        : value;
+    });
+  }
+  var history = [pack({ cards: S.cards, sel: S.sel, total: S.total })];
   var hi = 0;
   var hTimer = null;
+  var persistTimer = null;
   var warned = false;
 
-  function persist() {
+  function persistNow() {
     syncActiveVariant(cc());
     if (window.KBLStorage) {
       window.KBLStorage.save(S).then(function () {
@@ -147,6 +167,21 @@
       warned = true;
       msg("Storage is full, so the latest changes are not saved. Export a project backup.");
     }
+  }
+
+  function persist() {
+    clearTimeout(persistTimer);
+    persistTimer = setTimeout(function () {
+      persistTimer = null;
+      persistNow();
+    }, 300);
+  }
+
+  function flushPersist() {
+    if (!persistTimer) return;
+    clearTimeout(persistTimer);
+    persistTimer = null;
+    persistNow();
   }
 
   function syncActiveVariant(card) {
@@ -202,7 +237,7 @@
 
   function pushHistory() {
     hTimer = null;
-    var j = JSON.stringify({ cards: S.cards, sel: S.sel, total: S.total });
+    var j = pack({ cards: S.cards, sel: S.sel, total: S.total });
     if (history[hi] === j) return;
     history = history.slice(0, hi + 1);
     history.push(j);
@@ -228,7 +263,7 @@
     var n = hi + step;
     if (n < 0 || n >= history.length) return;
     hi = n;
-    var s = JSON.parse(history[hi]);
+    var s = unpack(history[hi]);
     S.cards = s.cards;
     S.sel = Math.max(0, Math.min(s.sel, s.cards.length - 1));
     S.total = s.total;
@@ -807,6 +842,8 @@
           break;
         }
         setTimeout(function () {
+          clearTimeout(persistTimer);
+          persistTimer = null;
           try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
           location.reload();
         }, 500);
@@ -837,7 +874,7 @@
     var live = { cards: S.cards, sel: S.sel, total: S.total };
     var vm = viewMode;
     viewMode = "front";
-    var prev = JSON.parse(history[hi - 1]);
+    var prev = unpack(history[hi - 1]);
     S.cards = prev.cards; S.sel = Math.max(0, Math.min(prev.sel, prev.cards.length - 1)); S.total = prev.total;
     window.renderCard();
     var before = st.innerHTML;
@@ -927,6 +964,10 @@
 
   if (window.ResizeObserver) new ResizeObserver(syncDock).observe(dock);
   window.addEventListener("resize", syncDock);
+  window.addEventListener("pagehide", flushPersist);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") flushPersist();
+  });
 
   /* ---------- Start ---------- */
 

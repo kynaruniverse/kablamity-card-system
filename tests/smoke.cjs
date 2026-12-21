@@ -196,7 +196,7 @@ async function openStudioTool(page, action) {
   });
   await test("PNG renderer returns a valid full-size image", async () => {
     const image = await page.evaluate(async () => { const blob = await window.renderPng(); const bitmap = await createImageBitmap(blob); return { type: blob.type, size: blob.size, width: bitmap.width, height: bitmap.height }; });
-    assert(image.type === "image/png" && image.size > 10000 && image.width >= 1000 && image.height >= 1000, "invalid PNG result: " + JSON.stringify(image));
+    assert(image.type === "image/png" && image.size > 10000 && image.width === 1020 && image.height === 1425, "invalid PNG result: " + JSON.stringify(image));
   });
   await test("Export destination distinguishes image export from project backup", async () => {
     await page.locator('#studio-mobile-actions [data-workspace-view="export"]').click();
@@ -343,10 +343,10 @@ async function openStudioTool(page, action) {
     await page.waitForFunction(() => document.querySelector("#studio-print-progress")?.textContent.includes("Print sheet ready"), null, { timeout: 20000 });
     assert(await page.locator('#md [role="dialog"][aria-labelledby="studio-print-title"]').count() === 1, "print dialog is not accessible");
     await page.locator("#studio-paper").selectOption("Letter");
-    await page.locator("#studio-columns").selectOption("4");
+    await page.locator("#studio-columns").selectOption("3");
     await page.locator("#studio-print-guide").selectOption("crop");
-    const print = await page.evaluate(() => ({ paper: document.querySelector("#studio-print-sheet").dataset.paper, columns: getComputedStyle(document.querySelector("#studio-print-sheet")).getPropertyValue("--print-columns").trim(), cards: document.querySelectorAll("#studio-print-sheet .studio-print-item").length, guide: document.querySelectorAll("#studio-print-sheet .studio-print-guide").length }));
-    assert(print.paper === "Letter" && print.columns === "4" && print.cards === 50 && print.guide === 50, "print setup or preview changed: " + JSON.stringify(print));
+    const print = await page.evaluate(() => { document.body.classList.add("studio-printing"); const item = document.querySelector("#studio-print-sheet .studio-print-item"); const rect = item && item.getBoundingClientRect(); const result = { paper: document.querySelector("#studio-print-sheet").dataset.paper, columns: getComputedStyle(document.querySelector("#studio-print-sheet")).getPropertyValue("--print-columns").trim(), options: document.querySelectorAll("#studio-columns option").length, cards: document.querySelectorAll("#studio-print-sheet .studio-print-item").length, guide: document.querySelectorAll("#studio-print-sheet .studio-print-guide").length, width: rect && Math.round(rect.width), height: rect && Math.round(rect.height) }; document.body.classList.remove("studio-printing"); return result; });
+    assert(print.paper === "Letter" && print.columns === "3" && print.options === 2 && print.cards === 50 && print.guide === 50 && print.width > 230 && print.height > 330, "print setup or preview changed: " + JSON.stringify(print));
     await page.locator('#md .kpg-done').click();
   });
   await test("mobile project backup downloads and project import replaces the set", async () => {
@@ -364,6 +364,7 @@ async function openStudioTool(page, action) {
       return copy;
     });
     const chooserPromise = page.waitForEvent("filechooser");
+    page.once("dialog", (dialog) => dialog.accept());
     await openStudioTool(page, "project-open");
     const chooser = await chooserPromise;
     await chooser.setFiles({ name: "mobile-test.kblset.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ format: "kablamity-card-studio", version: 2, set: { code: "TST", name: "Mobile Test", total: 1 }, cards: [card], total: 1 })) });

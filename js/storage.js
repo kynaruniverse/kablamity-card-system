@@ -13,22 +13,39 @@
     initialState: null,
     available: false,
     startupWarning: "",
+    readFailed: false,
+    stale: false,
     init: init,
     save: save
   };
   window.KBLStorage = api;
+
+  window.addEventListener("storage", function (event) {
+    if (event.key === STORAGE_KEY) api.stale = true;
+  });
 
   function makeId() {
     return "art-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 11);
   }
 
   function parseSavedState() {
+    var raw = null;
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
+      raw = localStorage.getItem(STORAGE_KEY);
       var value = raw ? JSON.parse(raw) : null;
-      return value && Array.isArray(value.cards) && value.cards.length ? value : null;
+      if (!value || !Array.isArray(value.cards) || !value.cards.length) {
+        if (raw) throw new Error("invalid-saved-state");
+        return null;
+      }
+      return value;
     } catch (err) {
-      api.startupWarning = "Saved project metadata could not be read.";
+      if (raw) {
+        api.readFailed = true;
+        api.startupWarning = "Saved project metadata is damaged. Import a backup or reset everything before saving.";
+        try { localStorage.setItem(STORAGE_KEY + "_recovery", raw); } catch (recoveryError) {}
+      } else {
+        api.startupWarning = "Saved project metadata could not be read.";
+      }
       return null;
     }
   }
@@ -60,6 +77,9 @@
     var used = {};
     cards.forEach(function (card) {
       if (!card || typeof card !== "object") return;
+      var activeIndex = Array.isArray(card.artVariants)
+        ? card.artVariants.findIndex(function (variant) { return variant && variant._artId === card.activeVariant; })
+        : -1;
       var id = card._artId;
       if (!id || used[id]) card._artId = id = makeId();
       used[id] = true;
@@ -70,6 +90,7 @@
         if (!variantId || used[variantId]) variant._artId = variantId = makeId();
         used[variantId] = true;
       });
+      if (activeIndex >= 0) card.activeVariant = card.artVariants[activeIndex]._artId;
     });
   }
 
@@ -159,6 +180,7 @@
 
   function init() {
     var state = parseSavedState();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
     return openDatabase().then(function () {
       api.available = true;
       return hydrate(state);
@@ -222,6 +244,8 @@
   }
 
   function save(state) {
+    if (api.readFailed) return Promise.reject(new Error("Saved data is damaged. Import a backup or reset everything."));
+    if (api.stale) return Promise.reject(new Error("Changed in another tab. Reload."));
     var snapshot;
     if (state && Array.isArray(state.cards)) assignIds(state.cards);
     try { snapshot = JSON.parse(JSON.stringify(state)); }

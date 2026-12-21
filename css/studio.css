@@ -468,11 +468,23 @@ body[data-workspace-theme="gunmetal"] {
 .studio-printing #studio-print-sheet {
   position: static;
   display: grid;
-  grid-template-columns: repeat(var(--print-columns, 3), 1fr);
-  gap: 8mm;
+  grid-template-columns: repeat(var(--print-columns, 3), 63mm);
+  gap: 2mm;
+  padding: 0;
+  justify-content: center;
   background: #fff;
   max-width: none;
   margin: 0;
+}
+.studio-printing .studio-print-item {
+  position: relative;
+  width: 63mm;
+  height: 88mm;
+  break-inside: avoid;
+}
+.studio-printing .studio-print-item > img:first-child {
+  width: 63mm;
+  height: 88mm;
 }
 .studio-printing .studio-print-sheet img {
   box-shadow: none;

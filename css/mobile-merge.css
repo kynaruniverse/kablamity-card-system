@@ -71,11 +71,12 @@
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    padding: 50px 10px 10px;
+    padding: 64px 10px 10px;
     container-type: size;
     transition: bottom .22s ease;
   }
   body[data-sheet="full"] #studio-view-design > #studio-design-stage { padding-top: 8px; }
+  body.kb-open #studio-view-design .studio-sheet-tools { display: none; }
   html body #studio-view-design #studio-design-stage #stage .wrap,
   html body.pin #studio-view-design #studio-design-stage #stage .wrap {
     width: min(100cqw, calc(100cqh * .716), 380px);
@@ -250,4 +251,27 @@
   .md--page .studio-modal > .studio-close { display: none; }
   .md:not(.md--page) .mb { max-height: calc(100dvh - 32px); overflow: auto; }
   .studio-card-review { flex-wrap: wrap; }
+  body.studio-mobile-workspace [data-ws-action="tools"] { flex: 0 0 44px; min-width: 44px; }
+  body.studio-mobile-workspace .studio-filter-chips button,
+  body.studio-mobile-workspace .studio-review-card select,
+  body.studio-mobile-workspace .studio-review-open,
+  body.studio-mobile-workspace [data-ws-action="compare"] { min-height: 44px; }
+  body.studio-mobile-workspace .studio-review-select { min-width: 44px; min-height: 44px; }
+  #studio-rarity { --b: #4ff0ff; }
+  body.studio-mobile-workspace .studio-rarity-tag,
+  body.studio-mobile-workspace .studio-card-placeholder small,
+  body.studio-mobile-workspace .studio-card-badges i,
+  body.studio-mobile-workspace .studio-library-title small,
+  body.studio-mobile-workspace .studio-metric span,
+  body.studio-mobile-workspace .studio-review-controls label { font-size: 12px; }
+  #editor-sheet[data-section="effects"] .f:has(#studio-rarity),
+  #editor-sheet[data-section="effects"] .f:has(#f_frame) { display: none; }
+  #editor-sheet[data-section="style"] :is(#chips, #fxd, .rng:has(#f_int), .sec, .pres) { display: none; }
+  .studio-review-card { display: grid; grid-template-columns: 44px 52px minmax(0, 1fr); gap: 8px; align-items: center; }
+  .studio-review-thumb { width: 52px; aspect-ratio: 63 / 88; overflow: hidden; border: 1px solid #303a46; border-radius: 6px; background: #10151b; display: grid; place-items: center; }
+  .studio-review-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .studio-review-thumb-placeholder { color: #9aa7b4; font-size: 11px; text-align: center; }
+  .studio-review-controls { grid-column: 2 / -1; }
+  .studio-review-compare-art { min-height: 180px; display: grid; place-items: center; overflow: hidden; background: #10151b; border-radius: 8px; }
+  .studio-review-compare-art img { display: block; width: 100%; height: auto; }
 }

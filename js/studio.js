@@ -1311,6 +1311,15 @@
         )
           throw new Error("invalid");
         var importedCards = p.cards.map(normalizeImportedCard);
+        var hasArt = function (card) {
+          return card.img || (card.artVariants || []).some(function (variant) { return variant && variant.img; });
+        };
+        var now = S.cards.filter(hasArt).length;
+        var next = importedCards.filter(hasArt).length;
+        var warning = next < now ? "WARNING: this file has less artwork. " : "";
+        if (!confirm(warning + "Replace " + S.cards.length + " cards (" + now + " with art) with " + importedCards.length + " (" + next + " with art)?")) return;
+        if (!saveProject()) return;
+        if (window.KBLStorage) window.KBLStorage.readFailed = false;
         S.cards = importedCards;
         ensureCardIds();
         S.code = cleanText(
@@ -1393,7 +1402,7 @@
         <p>Cards are arranged for review and home printing. Use your browser print dialog for PDF output.</p>
         <div class="studio-print-options">
           <label>Paper <select id="studio-paper"><option value="A4">A4</option><option value="Letter">US Letter</option></select></label>
-          <label>Columns <select id="studio-columns"><option value="3">3</option><option value="2">2</option><option value="4">4</option></select></label>
+          <label>Columns <select id="studio-columns"><option value="3">3</option><option value="2">2</option></select></label>
           <label>Print guide <select id="studio-print-guide"><option value="none">None</option><option value="bleed">Bleed</option><option value="crop">Crop marks</option><option value="safe">Safe area</option></select></label>
           <button data-print-action="print" disabled>Rendering cards…</button>
         </div>
@@ -1435,7 +1444,7 @@
       style.textContent =
         "@page { size: " +
         (paper === "Letter" ? "letter" : "A4") +
-        " portrait; margin: 8mm; }";
+        " portrait; margin: 5mm; }";
     }
     q("#studio-paper").addEventListener("change", updateLayout);
     q("#studio-columns").addEventListener("change", updateLayout);
@@ -2382,6 +2391,18 @@
   };
   window.kblStorageStatus = function (message, kind) {
     setStatus(message || "Saved locally", kind || "saved");
+    qa(".kbl-reload").forEach(function (button) { button.remove(); });
+    if (message === "Changed in another tab. Reload.") {
+      qa(".studio-status").forEach(function (node) {
+        var reload = document.createElement("button");
+        reload.type = "button";
+        reload.className = "kbl-reload";
+        reload.textContent = "Reload";
+        reload.addEventListener("click", function () { location.reload(); });
+        node.appendChild(document.createTextNode(" "));
+        node.appendChild(reload);
+      });
+    }
     identity();
   };
 

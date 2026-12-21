@@ -19,6 +19,7 @@
   var reviewFilter = "all";
   var compareIds = {};
   var focusPreview = false;
+  var viewScroll = {};
   var dockAnchor = document.createComment("original card dock position");
   var panelAnchor = document.createComment("original editor panel position");
 
@@ -94,6 +95,8 @@
 
   function navigate(next, push) {
     if (["cards", "design", "review", "export"].indexOf(next) < 0) next = "cards";
+    var previousScreen = app.querySelector("#studio-view-" + view);
+    if (previousScreen) viewScroll[view] = previousScreen.scrollTop;
     view = next;
     if (next !== "design") focusPreview = false;
     var id = activeCard() && activeCard()._studioId;
@@ -102,7 +105,7 @@
     render();
     if (next === "design") syncDesignSection(section, false);
     var activeScreen = app.querySelector("#studio-view-" + next);
-    if (activeScreen) activeScreen.scrollTop = 0;
+    if (activeScreen) activeScreen.scrollTop = viewScroll[next] || 0;
     window.scrollTo(0, 0);
   }
 
@@ -150,7 +153,8 @@
     app.querySelector("#studio-review-list").innerHTML = visible.map(function (item) {
       var c = item.card;
       var id = esc(c._studioId || item.index);
-      return '<article class="studio-review-card" data-review-card="' + item.index + '"><label class="studio-review-select"><input type="checkbox" data-compare-id="' + id + '"' + (compareIds[id] ? " checked" : "") + '><span class="studio-sr-only">Select ' + esc(c.name || "Untitled card") + ' for comparison</span></label><button type="button" class="studio-review-open" data-review-open="' + item.index + '"><strong>' + esc(c.no || "") + ' · ' + esc(c.name || "Untitled card") + '</strong><small>Artwork: ' + esc(c.artStatus || "pending") + ' · Decision: ' + esc(c.decision || "maybe") + '</small></button><div class="studio-review-controls"><label>Art<select data-review-art="' + item.index + '"><option value="pending"' + ((c.artStatus || "pending") === "pending" ? " selected" : "") + '>Pending</option><option value="draft"' + (c.artStatus === "draft" ? " selected" : "") + '>Draft</option><option value="approved"' + (c.artStatus === "approved" ? " selected" : "") + '>Approved</option></select></label><label>Decision<select data-review-decision="' + item.index + '"><option value="keep"' + (c.decision === "keep" ? " selected" : "") + '>Keep</option><option value="maybe"' + ((c.decision || "maybe") === "maybe" ? " selected" : "") + '>Maybe</option><option value="cut"' + (c.decision === "cut" ? " selected" : "") + '>Cut</option></select></label></div></article>';
+      var thumbnail = c.img ? '<img loading="lazy" src="' + esc(c.img) + '" alt="Artwork for ' + esc(c.name || "Untitled card") + '">' : '<span class="studio-review-thumb-placeholder">No art</span>';
+      return '<article class="studio-review-card" data-review-card="' + item.index + '"><label class="studio-review-select"><input type="checkbox" data-compare-id="' + id + '"' + (compareIds[id] ? " checked" : "") + '><span class="studio-sr-only">Select ' + esc(c.name || "Untitled card") + ' for comparison</span></label><div class="studio-review-thumb">' + thumbnail + '</div><button type="button" class="studio-review-open" data-review-open="' + item.index + '"><strong>' + esc(c.no || "") + ' · ' + esc(c.name || "Untitled card") + '</strong><small>Artwork: ' + esc(c.artStatus || "pending") + ' · Decision: ' + esc(c.decision || "maybe") + '</small></button><div class="studio-review-controls"><label>Art<select data-review-art="' + item.index + '"><option value="pending"' + ((c.artStatus || "pending") === "pending" ? " selected" : "") + '>Pending</option><option value="draft"' + (c.artStatus === "draft" ? " selected" : "") + '>Draft</option><option value="approved"' + (c.artStatus === "approved" ? " selected" : "") + '>Approved</option></select></label><label>Decision<select data-review-decision="' + item.index + '"><option value="keep"' + (c.decision === "keep" ? " selected" : "") + '>Keep</option><option value="maybe"' + ((c.decision || "maybe") === "maybe" ? " selected" : "") + '>Maybe</option><option value="cut"' + (c.decision === "cut" ? " selected" : "") + '>Cut</option></select></label></div></article>';
     }).join("") || '<p class="studio-empty-state">Nothing matches this review filter.</p>';
     app.querySelectorAll("[data-review-filter]").forEach(function (button) {
       button.setAttribute("aria-pressed", String(button.dataset.reviewFilter === reviewFilter));
@@ -183,6 +187,10 @@
     if (view === "cards") renderCards();
     if (view === "review") renderReview();
     if (view === "design") renderDesign();
+    var id = activeCard() && activeCard()._studioId;
+    if (view === "design" && id && !body.classList.contains("studio-exporting")) {
+      history.replaceState(history.state, "", "#/design/" + encodeURIComponent(id));
+    }
     var topLabel = document.getElementById("studio-mobile-card-label");
     if (topLabel) topLabel.textContent = label(activeCard());
   }
@@ -194,7 +202,8 @@
   function syncDesignSection(next, scrollToControl) {
     section = next || section;
     if (!editor) return;
-    var legacy = { artwork: "art", style: "look", effects: "look", identity: "info", stats: "stats", ability: "text" }[section] || "art";
+    editor.dataset.section = section;
+    var legacy = { artwork: "art", style: "look", effects: "look", identity: "info", stats: "stats", ability: "text", more: "more" }[section] || "art";
     var oldTabs = editor.querySelector(".tabs");
     if (oldTabs) {
       oldTabs.hidden = false;
@@ -214,9 +223,11 @@
       oldTabs.hidden = true;
       oldTabs.setAttribute("aria-label", "Details section");
       oldTabs.querySelectorAll("[data-tab]").forEach(function (button) {
-        button.hidden = ["info", "stats", "text"].indexOf(button.dataset.tab) < 0;
+        button.hidden = ["info", "stats", "text", "more"].indexOf(button.dataset.tab) < 0;
       });
     }
+    var activeSectionButton = app.querySelector('[data-design-section="' + section + '"]');
+    if (activeSectionButton && activeSectionButton.scrollIntoView) activeSectionButton.scrollIntoView({ inline: "center", block: "nearest" });
     if (scrollToControl && sheetBody) {
       var target = section === "effects" ? editor.querySelector("#chips") : section === "style" ? editor.querySelector("#studio-rarity") : null;
       window.setTimeout(function () {
@@ -239,6 +250,8 @@
     var peek = navH + 68;
     var half = navH + Math.round((vh - topH - navH) * 0.46);
     var full = Math.max(half + 60, vh - topH - 150);
+    if (isTextEntry(document.activeElement))
+      full = Math.max(200, vh - topH - Math.min(200, Math.round(vh * 0.4)));
     return { peek: peek, half: Math.max(half, peek + 80), full: full };
   }
 
@@ -360,7 +373,7 @@
       var sectionNav = document.createElement("nav");
       sectionNav.className = "studio-design-sections";
       sectionNav.setAttribute("aria-label", "Design card");
-      sectionNav.innerHTML = '<button type="button" data-design-section="artwork" aria-pressed="true">Artwork</button><button type="button" data-design-section="style" aria-pressed="false">Style</button><button type="button" data-design-section="effects" aria-pressed="false">Effects</button><button type="button" data-design-section="identity" aria-pressed="false">Name</button><button type="button" data-design-section="stats" aria-pressed="false">Stats</button><button type="button" data-design-section="ability" aria-pressed="false">Ability</button>';
+      sectionNav.innerHTML = '<button type="button" data-design-section="artwork" aria-pressed="true">Artwork</button><button type="button" data-design-section="style" aria-pressed="false">Style</button><button type="button" data-design-section="effects" aria-pressed="false">Effects</button><button type="button" data-design-section="identity" aria-pressed="false">Name</button><button type="button" data-design-section="stats" aria-pressed="false">Stats</button><button type="button" data-design-section="ability" aria-pressed="false">Ability</button><button type="button" data-design-section="more" aria-pressed="false">More</button>';
       sectionNav.addEventListener("click", function (event) {
         var button = event.target.closest("[data-design-section]");
         if (button) {
@@ -399,12 +412,12 @@
     delete body.dataset.workspaceView;
   }
 
-  function setDestinationFromHash() {
+  function setDestinationFromHash(event) {
     if (!mq.matches) return;
     var route = location.hash.replace(/^#\/?/, "").split("/");
     var next = route[0] || "cards";
     if (["cards", "design", "review", "export"].indexOf(next) < 0) next = "cards";
-    if (next === "design" && route[1] && window.S && S.cards) {
+    if (!event && next === "design" && route[1] && window.S && S.cards) {
       var id;
       try { id = decodeURIComponent(route[1]); } catch (err) { id = ""; }
       var index = S.cards.findIndex(function (card) { return card._studioId === id; });
@@ -413,9 +426,13 @@
         if (window.renderAll) window.renderAll();
       }
     }
+    var previousScreen = app.querySelector("#studio-view-" + view);
+    if (previousScreen) viewScroll[view] = previousScreen.scrollTop;
     view = next;
     body.dataset.workspaceView = view;
     render();
+    var activeScreen = app.querySelector("#studio-view-" + view);
+    if (activeScreen) activeScreen.scrollTop = viewScroll[view] || 0;
   }
 
   function saveReview(index, field, value) {
@@ -440,10 +457,43 @@
       result.className = "studio-review-comparison";
       app.querySelector("#studio-view-review").appendChild(result);
     }
-    result.innerHTML = '<div class="studio-review-compare-head"><h2>Card comparison</h2><button type="button" class="studio-secondary" data-ws-action="close-compare">Close</button></div><div class="studio-review-compare-grid">' + cards.map(function (card) {
-      return '<article><div class="studio-review-compare-art">' + (card.img ? '<img src="' + esc(card.img) + '" alt="Artwork for ' + esc(card.name) + '">' : '<span>No artwork</span>') + '</div><h3>' + esc(card.name || "Untitled") + '</h3><p>' + esc(card.no || "") + ' · ' + esc((window.R && R[card.rar] && R[card.rar].n) || card.rar || "Common") + '</p><p>Art: ' + esc(card.artStatus || "pending") + ' · Decision: ' + esc(card.decision || "maybe") + '</p><button type="button" class="studio-secondary" data-open-review-card="' + esc(card._studioId) + '">Open design</button></article>';
-    }).join("") + '</div>';
+    result.innerHTML = '<div class="studio-review-compare-head"><h2>Card comparison</h2><button type="button" class="studio-secondary" data-ws-action="close-compare">Close</button></div><div class="studio-review-compare-grid">' + cards.map(function (card) { return '<article><div class="studio-review-compare-art"><span>Rendering…</span></div><h3>' + esc(card.name || "Untitled") + '</h3></article>'; }).join("") + '</div>';
     result.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    var originalSel = S.sel;
+    var urls = [];
+    var rendered = cards.map(function (card) { return '<article><div class="studio-review-compare-art"><span>Rendering…</span></div><h3>' + esc(card.name || "Untitled") + '</h3></article>'; });
+    function renderNext(index) {
+      if (!result.isConnected) {
+        S.sel = originalSel;
+        if (window.renderAll) window.renderAll();
+        return;
+      }
+      if (index >= cards.length) {
+        S.sel = originalSel;
+        if (window.renderAll) window.renderAll();
+        result.dataset.objectUrls = urls.join("|");
+        result.querySelector(".studio-review-compare-grid").innerHTML = rendered.join("");
+        return;
+      }
+      S.sel = S.cards.indexOf(cards[index]);
+      if (window.renderAll) window.renderAll();
+      if (!window.renderPng) return renderNext(index + 1);
+      window.renderPng().then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        if (!result.isConnected) {
+          URL.revokeObjectURL(url);
+          S.sel = originalSel;
+          if (window.renderAll) window.renderAll();
+          return;
+        }
+        urls.push(url);
+        var card = cards[index];
+        rendered[index] = '<article><div class="studio-review-compare-art"><img src="' + esc(url) + '" alt="Rendered card ' + esc(card.name || "Untitled") + '"></div><h3>' + esc(card.name || "Untitled") + '</h3><p>' + esc(card.no || "") + ' · ' + esc((window.R && R[card.rar] && R[card.rar].n) || card.rar || "Common") + '</p><p>Art: ' + esc(card.artStatus || "pending") + ' · Decision: ' + esc(card.decision || "maybe") + '</p><button type="button" class="studio-secondary" data-open-review-card="' + esc(card._studioId) + '">Open design</button></article>';
+        result.querySelector(".studio-review-compare-grid").innerHTML = rendered.join("");
+        renderNext(index + 1);
+      }).catch(function () { renderNext(index + 1); });
+    }
+    renderNext(0);
   }
 
   function triggerLegacy(selector) {
@@ -504,11 +554,15 @@
       triggerLegacy('#studio-mobile-menu [data-studio="crop"]');
     } else if (name === "tools") {
       var menu = document.getElementById("studio-mobile-menu");
-      if (menu) { menu.hidden = !menu.hidden; if (!menu.hidden) { var input = document.getElementById("studio-tools-search"); if (input) input.focus(); } }
+      if (menu) menu.hidden = !menu.hidden;
     } else if (name === "compare") {
       compareSelected();
     } else if (name === "close-compare") {
-      var cmp = app.querySelector("#studio-review-comparison"); if (cmp) cmp.remove();
+      var cmp = app.querySelector("#studio-review-comparison");
+      if (cmp) {
+        String(cmp.dataset.objectUrls || "").split("|").filter(Boolean).forEach(function (url) { URL.revokeObjectURL(url); });
+        cmp.remove();
+      }
     } else if (name === "png") {
       if (window.exportPng) window.exportPng();
     } else if (name === "zip") {
