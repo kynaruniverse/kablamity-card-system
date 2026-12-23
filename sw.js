@@ -43,6 +43,7 @@ var SHELL = [
   "js/image-import.js",
   "js/mobile-workspace.js",
   "js/pages.js",
+  "js/quicksave.js",
   "js/set1-data.js",
   "js/storage.js",
   "js/studio.js"

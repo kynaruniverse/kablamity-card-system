@@ -203,7 +203,7 @@
     section = next || section;
     if (!editor) return;
     editor.dataset.section = section;
-    var legacy = { artwork: "art", style: "look", effects: "look", identity: "info", stats: "stats", ability: "text", more: "more" }[section] || "art";
+    var legacy = { artwork: "art", style: "look", effects: "look", details: "info", identity: "info", stats: "stats", ability: "text", more: "more" }[section] || "art";
     var oldTabs = editor.querySelector(".tabs");
     if (oldTabs) {
       oldTabs.hidden = false;
@@ -221,6 +221,7 @@
     });
     if (oldTabs) {
       oldTabs.hidden = true;
+      oldTabs.style.display = "none";
       oldTabs.setAttribute("aria-label", "Details section");
       oldTabs.querySelectorAll("[data-tab]").forEach(function (button) {
         button.hidden = ["info", "stats", "text", "more"].indexOf(button.dataset.tab) < 0;
@@ -373,7 +374,7 @@
       var sectionNav = document.createElement("nav");
       sectionNav.className = "studio-design-sections";
       sectionNav.setAttribute("aria-label", "Design card");
-      sectionNav.innerHTML = '<button type="button" data-design-section="artwork" aria-pressed="true">Artwork</button><button type="button" data-design-section="style" aria-pressed="false">Style</button><button type="button" data-design-section="effects" aria-pressed="false">Effects</button><button type="button" data-design-section="identity" aria-pressed="false">Name</button><button type="button" data-design-section="stats" aria-pressed="false">Stats</button><button type="button" data-design-section="ability" aria-pressed="false">Ability</button><button type="button" data-design-section="more" aria-pressed="false">More</button>';
+      sectionNav.innerHTML = [["artwork","Artwork"],["details","Card Details"],["effects","Effects"]].map(function (t) { return '<button type="button" data-design-section="' + t[0] + '" aria-pressed="' + (t[0] === "artwork") + '">' + t[1] + "</button>"; }).join("");
       sectionNav.addEventListener("click", function (event) {
         var button = event.target.closest("[data-design-section]");
         if (button) {

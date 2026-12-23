@@ -428,8 +428,7 @@
     if (!window.KBLImageImport || !target.img) { msg("Add the artwork first, then add its cutout."); return; }
     window.KBLImageImport.processCutout(file, target.img).then(function (data) {
       target.cutout = data.data;
-      if (target.effect !== "breakout") target.effect = "breakout";
-      save(); renderAll(); msg("Cutout added. 2.5D breakout is on.");
+      save(); renderAll(); msg("Cutout added. It always shows; pick 2.5D breakout for depth movement.");
     }).catch(function (err) {
       msg(err && err.message ? err.message : "Could not process that cutout.");
     });
@@ -498,26 +497,26 @@
       if (!d.img) h += '<button type="button" id="b_add_art" class="studio-add-art">Add artwork</button>';
       if (d.img) {
         h += seg("fit", [["0", "Fill card"], ["1", "Fit with blur"]], d.fit ? 1 : 0);
-        h += slider("f_py", "Move art up and down", y);
-        if (!d.fit) h += slider("f_px", "Move art left and right", x);
+        h += '<p class="hint"><b>Move image:</b> drag the picture on the card.</p>';
+        
         h += '<button type="button" id="b_rm" class="danger">Remove image</button>';
         if (!d.fit) {
-          h += '<div class="sec">Subject cutout (true 2.5D)</div>';
+          h += '<div class="sec">Subject cutout</div>';
           h += '<p class="hint">' + (d.cutout
-            ? "Cutout added. Set the effect to 2.5D breakout in Effects to see the subject float in front of the art."
-            : "Optional. Upload this same picture with the background removed (a transparent PNG) and the subject will float in front of the art when the card tilts. On many phones you can long-press the subject in your gallery to cut it out.") + "</p>";
+            ? "Cutout added. It always shows. Choose 2.5D breakout in Effects to make it float when the card tilts."
+            : "Optional. Upload this same picture with the background removed (a transparent PNG) and the subject will pop in front of the art, and float when you choose 2.5D breakout. On many phones you can long-press the subject in your gallery to cut it out.") + "</p>";
           h += '<label class="pick">' + (d.cutout ? "Replace cutout" : "Upload cutout") + '<input type="file" accept="image/png,image/webp" id="f_cut" hidden></label>';
           if (d.cutout) h += '<button type="button" id="b_cut_rm" class="danger">Remove cutout</button>';
         }
       }
       var variants = Array.isArray(d.artVariants) ? d.artVariants : [];
-      h += '<div class="sec">Saved art variants (' + variants.length + ')</div>';
+      h += '<details><summary>Advanced: art variants</summary><div class="sec">Saved art variants (' + variants.length + ')</div>';
       h += '<div class="g2"><select id="f_variant_pick" aria-label="Saved art variant"><option value="">Choose a saved variant</option>' + variants.map(function (variant) {
         return '<option value="' + esc(variant._artId) + '"' + (d.activeVariant === variant._artId ? ' selected' : '') + '>' + esc(variant.name || "Untitled variant") + '</option>';
       }).join("") + '</select><button type="button" id="b_variant_use"' + (variants.length ? "" : " disabled") + '>Use variant</button></div>';
       h += '<div class="g3"><button type="button" id="b_variant_save"' + (d.img ? "" : " disabled") + '>Save current as variant</button>' +
         '<button type="button" id="b_variant_delete"' + (variants.length ? "" : " disabled") + '>Delete selected</button>' +
-        '<button type="button" id="b_variant_compare"' + (variants.length >= 2 ? "" : " disabled") + '>Compare variants</button></div>';
+        '<button type="button" id="b_variant_compare"' + (variants.length >= 2 ? "" : " disabled") + '>Compare variants</button></div></details>';
       return h;
     },
 
@@ -530,9 +529,10 @@
       h += field("Frame (independent of rarity)", '<select id="f_frame">' + Object.keys(FRAME_OPTIONS).map(function (key) {
         return '<option value="' + key + '"' + ((d.frame || "auto") === key ? " selected" : "") + '>' + esc(FRAME_OPTIONS[key]) + '</option>';
       }).join("") + '</select>', "wide");
-      h += '<div class="chips studio-look-carousel" id="chips">' + Object.keys(FX).map(function (k) {
-        return '<button type="button" class="chip" data-fx="' + k + '" aria-pressed="' + (k === cur) + '"><i></i><span>' + esc(FX[k].n) + "</span></button>";
+      h += '<div class="chips studio-look-carousel" id="chips">' + Object.keys(FX).sort(function (a, b) { return (FX_TOP.indexOf(a) + 1 || 99) - (FX_TOP.indexOf(b) + 1 || 99); }).map(function (k) {
+        return '<button type="button" class="chip' + (FX_TOP.indexOf(k) < 0 ? ' adv' : '') + '" data-fx="' + k + '" aria-pressed="' + (k === cur) + '"><i></i><span>' + esc(FX[k].n) + "</span></button>";
       }).join("") + "</div>";
+      h += '<button type="button" id="b_fxall">Show / hide more effects</button>';
       h += '<p class="hint" id="fxd">' + esc(FX[cur].d) + "</p>";
       if (cur === "breakout" && d.img && !d.fit && !d.cutout) {
         h += '<p class="hint">No subject cutout yet, so the whole picture moves as one layer. Open Artwork and upload a transparent cutout for true 2.5D.</p>';
@@ -628,7 +628,13 @@
 
   function renderPanel() {
     var tp = q("#tp");
-    if (tp) tp.innerHTML = panels[tab](cc());
+    if (!tp) return;
+    var d = cc();
+    if (tab !== "info") { var was = tp.querySelector("details[open]"); tp.innerHTML = panels[tab](d); var more = tp.querySelector("details"); if (was && more) more.open = true; return; }
+    var open = tp.querySelector("details[open]") ? " open" : "";
+    tp.innerHTML = panels.info(d) + '<div class="only-rarity">' + panels.look(d) + "</div>" +
+      (q('.tabs [data-tab="stats"]') ? panels.stats(d) : "") + panels.text(d) +
+      "<details" + open + "><summary>Advanced options</summary>" + panels.more(d) + "</details>";
   }
 
   window.buildEditor = function () {
@@ -782,7 +788,7 @@
     }
 
     if (b.parentNode.classList.contains("seg")) {
-      if (b.parentNode.id === "fit") { d.fit = +b.dataset.v; commit(); renderPanel(); }
+      if (b.parentNode.id === "fit") { if (+b.dataset.v !== (d.fit ? 1 : 0)) { var other = d.posAlt || "50% 35%"; d.posAlt = d.pos || "50% 35%"; d.pos = other; d.fit = +b.dataset.v; } commit(); renderPanel(); }
       else { d.spk = b.dataset.v; [].forEach.call(b.parentNode.children, function (x) { x.setAttribute("aria-pressed", x === b); }); commit(); }
       return;
     }
@@ -975,3 +981,7 @@
   if (migratedCards) persist();
   renderAll();
 })();
+
+document.addEventListener("click", function (event) {
+  if (event.target.id === "b_fxall") document.getElementById("chips").classList.toggle("all");
+});

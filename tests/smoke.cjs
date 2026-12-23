@@ -41,6 +41,7 @@ async function openStudioTool(page, action) {
   const browser = await chromium.launch(launchOptions);
   const ctx = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "allow" });
   const page = await ctx.newPage();
+  await page.addLocatorHandler(page.locator(".qs-ask").first(), () => page.locator(".qs-ask button").first().click());
   const errors = [];
   let intentionalOfflineCheck = false;
   page.on("pageerror", (error) => errors.push("pageerror: " + error.message));
@@ -78,7 +79,7 @@ async function openStudioTool(page, action) {
     const violations = [];
     for (const destination of ["cards", "design", "review", "export"]) {
       await page.locator('#studio-mobile-actions [data-workspace-view="' + destination + '"]').click();
-      if (destination === "design") await page.locator('[data-design-section="identity"]').click();
+      if (destination === "design") await page.locator('[data-design-section="details"]').click();
       const current = await page.evaluate(async () => {
         const result = await axe.run(document);
         return result.violations.map((violation) => ({
@@ -110,30 +111,20 @@ async function openStudioTool(page, action) {
     assert(await page.locator("#studio-design-stage #stage .card").count() === 1, "card preview is missing from Design");
     assert(await page.locator("#editor-sheet").isVisible(), "inline editor is not visible");
   });
-  await test("Design sections expose Artwork, Style, Effects, Name, Stats, and Ability controls", async () => {
+  await test("Design sections expose Artwork, Card Details, and Effects controls", async () => {
     await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
     await page.locator('[data-design-section="artwork"]').click();
     await page.waitForSelector("#f_img", { state: "attached" });
     assert(await page.locator("#f_img").count() === 1, "Artwork controls are missing");
-    await page.locator('[data-design-section="style"]').click();
-    await page.waitForSelector("#studio-rarity", { state: "attached" });
-    assert(await page.locator("#studio-rarity").count() === 1, "Style controls are missing");
     await page.locator('[data-design-section="effects"]').click();
     await page.waitForSelector("#chips .chip", { state: "attached" });
     assert(await page.locator("#chips .chip").count() > 0, "Effects controls are missing");
-    await page.locator('[data-design-section="identity"]').click();
-    await page.waitForSelector("#f_name", { state: "attached" });
-    assert(await page.locator("#f_name").count() === 1, "Name controls are missing");
-    await page.locator('[data-design-section="stats"]').click();
-    await page.waitForTimeout(250);
-    assert((await page.evaluate(() => document.querySelector("#editor-sheet .tabs [aria-selected=true]").dataset.tab)) === "stats", "Stats controls are missing");
-    await page.locator('[data-design-section="ability"]').click();
-    await page.waitForTimeout(250);
-    assert(/special timing|what it does/i.test(await page.locator("#editor-sheet .tp").innerText()), "Ability controls are missing");
+    await page.locator('[data-design-section="details"]').click();
+    for (const id of ["#f_name", "#studio-rarity", "#f_spt"]) assert(await page.locator(id).count() === 1, id + " is missing");
   });
   await test("changing a card name updates the preview and persists", async () => {
     await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
-    await page.locator('[data-design-section="identity"]').click();
+    await page.locator('[data-design-section="details"]').click();
     await page.waitForSelector("#f_name", { state: "attached" });
     await page.locator("#f_name").fill("Test Name Zed");
     await page.waitForTimeout(700);
@@ -183,7 +174,7 @@ async function openStudioTool(page, action) {
   });
   await test("rarity and effects still render after the redesign", async () => {
     await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
-    await page.locator('[data-design-section="style"]').click();
+    await page.locator('[data-design-section="details"]').click();
     await page.waitForSelector("#studio-rarity", { state: "attached" });
     await page.locator("#studio-view-design").evaluate((element) => { element.scrollTop = element.scrollHeight; });
     await page.locator("#studio-rarity").evaluate((element) => { element.scrollLeft = element.scrollWidth; });
@@ -266,6 +257,7 @@ async function openStudioTool(page, action) {
   await test("artwork variants remain manageable and comparable on mobile", async () => {
     await page.locator('#studio-mobile-actions [data-workspace-view="design"]').click();
     await page.locator('[data-design-section="artwork"]').click();
+    await page.locator("#tp summary").click();
     await page.waitForSelector("#b_variant_save");
     if (!(await page.locator("#b_variant_save").isEnabled())) {
       await page.locator("#f_img").setInputFiles(path.join(ROOT, "tests", "fixtures", "test-art.jpg"));
@@ -431,7 +423,7 @@ async function openStudioTool(page, action) {
     assert((await snap()) === "peek", "Focus preview did not collapse the sheet");
     await page.locator('[data-ws-action="focus-preview"]').click(); await page.waitForTimeout(300);
     assert((await snap()) === "half", "Done previewing did not restore the sheet");
-    await page.locator('[data-design-section="identity"]').click(); await page.waitForTimeout(250);
+    await page.locator('[data-design-section="details"]').click(); await page.waitForTimeout(250);
     await page.locator("#f_name").focus(); await page.waitForTimeout(350);
     const full = await page.evaluate(() => ({
       snap: document.body.dataset.sheet,
@@ -481,7 +473,7 @@ async function openStudioTool(page, action) {
   });
   await test("with the keyboard up the sheet fills the space above it and the field stays visible", async () => {
     await page.click('#studio-mobile-actions [data-workspace-view="design"]'); await page.waitForTimeout(300);
-    await page.locator('[data-design-section="identity"]').click(); await page.waitForTimeout(250);
+    await page.locator('[data-design-section="details"]').click(); await page.waitForTimeout(250);
     await page.locator("#f_name").focus();
     const original = page.viewportSize();
     await page.setViewportSize({ width: original.width, height: 460 });
@@ -526,14 +518,14 @@ async function openStudioTool(page, action) {
       d.img = art; d.fit = 0; d.cutout = (await window.KBLImageImport.processCutout(good, art)).data; d.effect = "breakout";
       save(); renderAll();
       out.layer = !!document.querySelector("#stage .subl img.subj");
-      d.effect = "haze"; renderAll();
-      out.layerOffWhenNotBreakout = !document.querySelector("#stage .subj");
+      d.effect = "prism"; renderAll();
+      out.layerOffWhenNotBreakout = !!document.querySelector("#stage .subj");
       d.effect = "breakout"; save(); renderAll();
       return out;
     });
     assert(/^data:image\/(png|webp)/.test(result.good), "valid cutout was not accepted: " + JSON.stringify(result));
     assert(result.wrong === "shape" && result.opaque === "opaque" && result.jpeg === "not-cutout", "invalid cutouts were not rejected: " + JSON.stringify(result));
-    assert(result.layer && result.layerOffWhenNotBreakout, "subject layer is not drawn correctly: " + JSON.stringify(result));
+    assert(result.layer && result.layerOffWhenNotBreakout, "subject layer should show with any effect: " + JSON.stringify(result));
     await page.waitForTimeout(700);
     await page.reload(); await page.waitForSelector("#stage .wrap"); await page.waitForTimeout(900);
     assert(await page.evaluate(() => !!document.querySelector("#stage .subl img.subj")), "cutout did not survive a reload");

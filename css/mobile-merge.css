@@ -275,3 +275,14 @@
   .studio-review-compare-art { min-height: 180px; display: grid; place-items: center; overflow: hidden; background: #10151b; border-radius: 8px; }
   .studio-review-compare-art img { display: block; width: 100%; height: auto; }
 }
+
+/* Simplified editor + Quick Save */
+.only-rarity > :not(:has(#studio-rarity, #f_frame)) { display: none; }
+#editor-sheet summary { min-height: 44px; line-height: 44px; font-weight: 700; }
+.studio-design-sections button { min-height: 44px; }
+#stage .artl { touch-action: none; }
+.qs-btn { min-width: 52px; min-height: 44px; }
+.qs-toast, .qs-ask { position: fixed; z-index: 9999; left: 16px; right: 16px; padding: 14px; border-radius: 14px; background: #202a36; color: #fff; text-align: center; border: 1px solid #4ff0ff; }
+.qs-toast { top: calc(60px + env(safe-area-inset-top, 0px)); }
+.qs-ask { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.qs-ask button { min-height: 44px; margin: 6px 4px 0; padding: 0 16px; }

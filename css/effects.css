@@ -165,6 +165,9 @@
   background: radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #0000 0 11cqw, #021324 60cqw);
 }
 
+/* A cutout always shows, with a soft shadow so the subject lifts off the art. */
+.card.has-subj .subl { display: block; filter: drop-shadow(0 .8cqw 1.2cqw #0008); }
+
 /* ---------- 2.5D breakout ---------- */
 /* With a subject cutout the card has three planes: background art, the cutout (moves more,
    casts a shadow), and the text panels (move a little). Without a cutout it falls back to a
@@ -417,3 +420,18 @@
 
 .saver .fxl { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .saver .wrap::before { filter: none; }
+
+/* ---------- Foil shimmer, Rainfall, fire glow ---------- */
+[data-fx=foil] .fxl.a, [data-fx=foil] .fxl.b, [data-fx=rain] .fxl.a, [data-fx=rain] .fxl.b, [data-fx=ember] .fxl.c { display: block; }
+[data-fx=foil] .fxl.a { background: repeating-linear-gradient(100deg, rgba(255,255,255,0) 0 3px, rgba(255,240,200,.3) 4px, rgba(255,255,255,0) 6px); mix-blend-mode: overlay; opacity: var(--fi); }
+[data-fx=foil] .fxl.b { background: linear-gradient(115deg, transparent 35%, rgba(255,226,150,.55) 46%, rgba(255,255,255,.8) 50%, rgba(255,226,150,.55) 54%, transparent 65%) 0 0 / 300% 100%; mix-blend-mode: soft-light; opacity: var(--fi); animation: kbl-sweep 4s ease-in-out infinite; }
+[data-fx=rain] .fxl.a { background: linear-gradient(180deg, rgba(40,90,150,.45), rgba(10,30,60,.2)); mix-blend-mode: multiply; opacity: var(--fi); }
+[data-fx=rain] .fxl.b { inset: -20%; background: repeating-linear-gradient(105deg, transparent 0 11px, rgba(200,225,255,.45) 12px, transparent 13px 23px); -webkit-mask: repeating-linear-gradient(170deg, #000 0 22px, transparent 30px 48px); mask: repeating-linear-gradient(170deg, #000 0 22px, transparent 30px 48px); opacity: var(--fi); animation: kbl-rain .5s linear infinite; }
+[data-fx=ember] .fxl.c { background: radial-gradient(120% 55% at 50% 105%, rgba(255,120,20,.85), rgba(255,40,0,.35) 45%, transparent 75%); mix-blend-mode: screen; opacity: var(--fi); animation: kbl-flicker 2.4s ease-in-out infinite; }
+@keyframes kbl-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes kbl-rain { from { transform: translateY(-48px); } to { transform: translateY(0); } }
+@keyframes kbl-flicker { 50% { filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { .fxl { animation: none !important; } }
+.motion-paused .fxl { animation-play-state: paused; }
+#chips:not(.all) .chip.adv:not([aria-pressed=true]) { display: none; }
+.chip[data-fx=foil] i { background: linear-gradient(115deg,#7a6230,#ffe9a8,#8d7440); } .chip[data-fx=rain] i { background: repeating-linear-gradient(105deg,#14304f 0 6px,#a9c8ee 7px,#14304f 8px 14px); }
