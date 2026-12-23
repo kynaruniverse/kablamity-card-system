@@ -34,6 +34,8 @@ var SHELL = [
   "css/editor.css",
   "css/effects.css",
   "css/mobile-merge.css",
+  "css/redesign.css",
+  "js/redesign.js",
   "css/studio.css",
   "css/styles.css",
   "index.html",

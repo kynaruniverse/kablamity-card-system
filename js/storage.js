@@ -273,7 +273,8 @@
       .then(function () { return loadScript("js/studio.js"); })
       .then(function () { return loadScript("js/mobile-workspace.js"); })
       .then(function () { return loadScript("js/pages.js"); })
-      .then(function () { return loadScript("js/quicksave.js"); });
+      .then(function () { return loadScript("js/quicksave.js"); })
+      .then(function () { return loadScript("js/redesign.js"); });
   }).catch(function (err) {
     var error = document.createElement("p");
     error.setAttribute("role", "alert");
