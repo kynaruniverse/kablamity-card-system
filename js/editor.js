@@ -453,10 +453,10 @@
     return '<input id="' + id + '" value="' + esc(val) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : "") + ' autocomplete="off">';
   }
 
-  function stepper(id, val, min, max) {
+  function stepper(id, val, min, max, label) {
     return (
       '<div class="step"><button type="button" data-st="-1" aria-label="Decrease">\u2212</button>' +
-      '<input id="' + id + '" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" value="' + esc(val) + '">' +
+      '<input id="' + id + '"' + (label ? ' aria-label="' + label + '"' : "") + ' type="number" inputmode="numeric" min="' + min + '" max="' + max + '" value="' + esc(val) + '">' +
       '<button type="button" data-st="1" aria-label="Increase">+</button></div>'
     );
   }
@@ -568,7 +568,7 @@
       var h = '<p class="hint">' + (TY[d.type].powerIndex === 0 ? "DMG is this card’s Power and glows gold." : "The highest value is this card’s Power and glows gold.") + "</p>";
       [0, 1, 2].forEach(function (i) {
         h += '<div class="stat"><input id="f_sl' + i + '" maxlength="6" aria-label="Stat ' + (i + 1) + ' label" value="' + esc(d.st[i][0]) + '">' +
-          stepper("f_sv" + i, d.st[i][1], 0, 10) + "</div>";
+          stepper("f_sv" + i, d.st[i][1], 0, 10, "Stat " + (i + 1) + " value") + "</div>";
       });
       return h;
     },
