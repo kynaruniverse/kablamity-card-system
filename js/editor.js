@@ -497,7 +497,8 @@
       if (!d.img) h += '<button type="button" id="b_add_art" class="studio-add-art">Add artwork</button>';
       if (d.img) {
         h += seg("fit", [["0", "Fill card"], ["1", "Fit with blur"]], d.fit ? 1 : 0);
-        h += '<p class="hint"><b>Move image:</b> drag the picture on the card.</p>';
+        h += slider("f_py", "Move art up and down", y);
+        if (!d.fit) h += slider("f_px", "Move art left and right", x);
         
         h += '<button type="button" id="b_rm" class="danger">Remove image</button>';
         if (!d.fit) {
