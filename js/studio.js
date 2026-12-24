@@ -1477,11 +1477,13 @@
         !printButton.disabled
       ) {
         body.classList.add("studio-printing");
-        try {
-          window.print();
-        } finally {
+        var donePrinting = function () {
           body.classList.remove("studio-printing");
-        }
+          window.removeEventListener("afterprint", donePrinting);
+        };
+        window.addEventListener("afterprint", donePrinting);
+        setTimeout(donePrinting, 120000);
+        window.print();
       }
     });
     function next() {
@@ -1560,7 +1562,7 @@
       y +
       '"></label><label>Zoom <output id="studio-crop-z-out">' +
       Math.round((d.zoom || 1) * 100) +
-      '%</output><input id="studio-crop-z" type="range" min="80" max="200" value="' +
+      '%</output><input id="studio-crop-z" type="range" min="100" max="200" value="' +
       Math.round((d.zoom || 1) * 100) +
       '"></label><button data-crop-action="reset">Reset crop</button></div>';
     var box = q(".studio-crop-modal"),
@@ -1797,7 +1799,7 @@
     var w = q(".wrap", stage),
       d = current();
     if (!w || !d) return;
-    w.style.setProperty("--studio-zoom", d.zoom || 1);
+    w.style.setProperty("--studio-zoom", Math.max(1, d.zoom || 1));
     w.classList.add("studio-art-zoom");
     var face = q(".face", w);
     if (face) {
@@ -1908,7 +1910,7 @@
           var p1 = artPointers[ids[0]], p2 = artPointers[ids[1]];
           var distance = Math.max(1, Math.hypot(p1.x - p2.x, p1.y - p2.y));
           var d = current();
-          d.zoom = Math.max(0.8, Math.min(2, artPinch.zoom * distance / artPinch.distance));
+          d.zoom = Math.max(1, Math.min(2, artPinch.zoom * distance / artPinch.distance));
           artPinch.moved = true;
           var wrap = q(".wrap", stage);
           if (wrap) wrap.style.setProperty("--studio-zoom", d.zoom);
@@ -1927,7 +1929,8 @@
         "% " +
         Math.max(0, Math.min(100, gesture.pos[1] - (dy / rect.height) * 100)) +
         "%";
-      window.renderCard();
+      var face = q(".face", stage);
+      if (face) face.style.setProperty("--pos", d.pos);
     }
     function end(ev) {
       if (ev && ev.pointerType === "touch") delete artPointers[ev.pointerId];
