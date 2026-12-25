@@ -36,15 +36,6 @@ body.pin #stage .wrap { width: min(340px, 90vw, calc(32vh * .716)); }
 body.pin.typing #dock { position: static; }
 body.typing { --dockh: 0px; }
 
-@media (min-width: 900px) {
-  .layout { grid-template-columns: 380px minmax(0, 1fr); gap: 28px; }
-  #dock { position: sticky; top: 12px; }
-  body.pin #dock { top: 12px; }
-  body.pin #stage .wrap { width: min(340px, 90vw); }
-  body.pin.typing #dock { position: sticky; }
-  #panel { max-width: none; margin: 0; }
-  .pinbtn { display: none; }
-}
 
 /* Rarity row: one tidy scrolling line */
 #rar {
@@ -139,8 +130,6 @@ body.typing { --dockh: 0px; }
 
 #ed .rng { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
 .rng span { display: flex; justify-content: space-between; }
-#ed .chk, #ed .rng { flex-direction: row; }
-#ed .rng { flex-direction: column; }
 .rng output { color: #4ff0ff; }
 
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }

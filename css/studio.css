@@ -829,14 +829,6 @@ body.studio-exporting #panel,
 body.studio-exporting #dock {
   pointer-events: none !important;
 }
-@media (min-width: 900px) {
-  #studio-mobile-actions {
-    display: none !important;
-  }
-  .studio-gallery-modal {
-    width: min(1100px, 90vw);
-  }
-}
 @media (max-width: 720px) {
   html.kbl-mobile-preinit #editor-sheet {
     display: none !important;
@@ -984,11 +976,6 @@ body.studio-exporting #dock {
     border-radius: 9px;
     font-size: 12px;
     font-weight: 700;
-  }
-  #studio-mobile-actions button[data-studio="save"] {
-    background: var(--studio-cyan);
-    border-color: var(--studio-cyan);
-    color: #0c0414;
   }
   #studio-mobile-menu {
     position: fixed;

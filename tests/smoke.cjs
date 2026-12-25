@@ -363,24 +363,6 @@ async function openStudioTool(page, action) {
     await page.waitForFunction(() => S.cards.length === 1 && S.cards[0].name === "Imported mobile project");
     assert(await page.locator("#studio-mobile-card-label").innerText().then((label) => label.includes("Imported mobile project")), "imported project was not reflected in the phone workspace");
   });
-  await test("desktop retains the original editor layout", async () => {
-    const desktopContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    const desktop = await desktopContext.newPage();
-    await desktop.goto(url);
-    await desktop.waitForSelector("#stage .card");
-    await desktop.waitForSelector("#studio-tools");
-    const state = await desktop.evaluate(() => ({
-      workspace: getComputedStyle(document.querySelector("#studio-workspace")).display,
-      editorOpen: document.querySelector("#editor-sheet").open,
-      tools: getComputedStyle(document.querySelector("#studio-tools")).display,
-      dock: getComputedStyle(document.querySelector("#studio-mobile-actions")).display,
-      stageInsideLayout: document.querySelector(".layout").contains(document.querySelector("#dock")),
-      overflow: document.documentElement.scrollWidth - window.innerWidth
-    }));
-    await desktopContext.close();
-    assert(state.workspace === "none" && state.editorOpen && state.tools !== "none" && state.stageInsideLayout, "desktop workspace was unexpectedly changed: " + JSON.stringify(state));
-    assert(state.overflow <= 1, "desktop overflows horizontally by " + state.overflow + "px");
-  });
   await test("Android emulation keeps navigation, touch targets, and review accessible", async () => {
     const androidContext = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "allow" });
     const android = await androidContext.newPage();
