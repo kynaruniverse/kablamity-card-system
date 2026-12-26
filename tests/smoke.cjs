@@ -585,6 +585,10 @@ async function openStudioTool(page, action) {
     await page.evaluate(() => localStorage.setItem("kbl_v5", "{not valid json"));
     await page.reload();
     await page.waitForSelector("#studio-card-grid .studio-library-card", { state: "attached", timeout: 10000 });
+    // The card grid can render from the seed set before IndexedDB init
+    // finishes setting readFailed (slow CI runners). Wait for the storage
+    // layer to report the damaged state before asserting on it.
+    await page.waitForFunction(() => window.KBLStorage && KBLStorage.readFailed === true, null, { timeout: 10000 }).catch(() => {});
     const state = await page.evaluate(() => ({
       readFailed: KBLStorage.readFailed,
       warning: KBLStorage.startupWarning,
@@ -646,6 +650,10 @@ async function openStudioTool(page, action) {
       return outcome;
     });
     assert(result.startsWith("QUOTA_EXCEEDED"), "quota failure was not surfaced as QUOTA_EXCEEDED: " + result);
+    // The grid may be on a hidden view after earlier reloads; switch to
+    // Cards and wait for visibility instead of counting attached nodes.
+    await page.locator('#studio-mobile-actions [data-workspace-view="cards"]').click().catch(() => {});
+    await page.waitForSelector("#studio-card-grid .studio-library-card", { state: "visible", timeout: 5000 }).catch(() => {});
     assert(await page.locator("#studio-card-grid .studio-library-card").count() === 50, "app became unusable after a quota failure");
   });
   await test("B5 full backup round trip preserves artwork bytes", async () => {
@@ -676,6 +684,7 @@ async function openStudioTool(page, action) {
     assert(!restored.embedded, "round-tripped artwork leaked into localStorage metadata");
   });
   await test("A4 card back is per-card: style, title, and tint do not leak between cards", async () => {
+    await page.waitForFunction(() => window.S && Array.isArray(S.cards) && S.cards.length >= 2 && !!S.cards[0] && !!S.cards[1], null, { timeout: 10000 });
     await page.evaluate(() => {
       S.cards[0].backStyle = "custom"; S.cards[0].backTitle = "VICE NIGHTS"; S.cards[0].backTint = "#00e5ff"; S.cards[0].backImg = null;
       S.cards[1].backStyle = "standard"; S.cards[1].backTitle = "KABLAMITY"; S.cards[1].backTint = "#ff4fa8"; S.cards[1].backImg = null;
