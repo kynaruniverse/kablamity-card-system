@@ -584,35 +584,63 @@ async function openStudioTool(page, action) {
   await test("B5 corrupted saved metadata recovers to the seed set and blocks saves", async () => {
     await page.evaluate(() => localStorage.setItem("kbl_v5", "{not valid json"));
     await page.reload();
-    await page.waitForSelector("#studio-card-grid .studio-library-card", { state: "attached", timeout: 10000 });
-    // The card grid can render from the seed set before IndexedDB init
-    // finishes setting readFailed (slow CI runners). Wait for the storage
-    // layer to report the damaged state before asserting on it.
-    await page.waitForFunction(() => window.KBLStorage && KBLStorage.readFailed === true, null, { timeout: 10000 }).catch(() => {});
+    // CI race fix: waitForSelector({state:"attached"}) can match the
+    // pre-navigation DOM, and evaluating before boot.js calls init() can
+    // observe KBLStorage with its default readFailed=false (storage.js
+    // sets window.KBLStorage at module eval, before init() parses).
+    // parseSavedState runs synchronously inside init() and sets
+    // readFailed/startupWarning before any rendering, so wait (interval
+    // polling, not rAF) for that marker instead of assuming the grid
+    // appearing implies init finished.
+    try {
+      await page.waitForFunction(() => window.KBLStorage && (KBLStorage.readFailed === true || !!KBLStorage.startupWarning), null, { polling: 100, timeout: 15000 });
+    } catch (waitError) {
+      const probe = await page.evaluate(() => ({
+        hasKBLStorage: !!window.KBLStorage,
+        readFailed: window.KBLStorage ? KBLStorage.readFailed : null,
+        warning: window.KBLStorage ? KBLStorage.startupWarning : null,
+        initialState: window.KBLStorage ? (KBLStorage.initialState ? "set" : String(KBLStorage.initialState)) : null,
+        raw: localStorage.getItem("kbl_v5"),
+        recovery: localStorage.getItem("kbl_v5_recovery"),
+        cards: window.S && S.cards ? S.cards.length : null,
+        readyState: document.readyState,
+        grid: document.querySelectorAll("#studio-card-grid .studio-library-card").length,
+        swController: !!navigator.serviceWorker.controller
+      })).catch((probeError) => ({ probeError: String(probeError) }));
+      throw new Error("storage init did not report damaged metadata within 15s: " + JSON.stringify(probe));
+    }
     const state = await page.evaluate(() => ({
       readFailed: KBLStorage.readFailed,
       warning: KBLStorage.startupWarning,
       recovery: localStorage.getItem("kbl_v5_recovery"),
-      cards: S.cards.length,
-      saveError: null
+      cards: S.cards.length
     }));
-    assert(state.readFailed === true, "corrupt metadata did not set readFailed");
-    assert(/damaged/.test(state.warning || ""), "corrupt metadata produced no warning: " + state.warning);
-    assert(state.recovery === "{not valid json", "raw damaged metadata was not preserved for recovery");
-    assert(state.cards === 50, "app did not fall back to the seed set: " + state.cards);
-    const saveResult = await page.evaluate(async () => {
-      try { await KBLStorage.save(S); return "saved"; } catch (e) { return e.message; }
-    });
-    assert(/damaged/.test(saveResult), "saves were not blocked after corruption: " + saveResult);
-    // Repair saved metadata directly (the storage layer correctly refuses to
-    // save while damaged) so later B5 tests start from a healthy state.
-    await page.evaluate(() => {
-      const copy = JSON.parse(JSON.stringify(S));
-      copy.cards.forEach((card) => { delete card.img; delete card.cutout; (card.artVariants || []).forEach((variant) => { delete variant.img; delete variant.cutout; }); });
-      localStorage.setItem("kbl_v5", JSON.stringify(copy));
-    });
-    await page.reload();
-    await page.waitForSelector("#studio-card-grid .studio-library-card", { state: "attached", timeout: 10000 });
+    try {
+      assert(state.readFailed === true, "corrupt metadata did not set readFailed: " + JSON.stringify(state));
+      assert(/damaged/.test(state.warning || ""), "corrupt metadata produced no warning: " + state.warning);
+      assert(state.recovery === "{not valid json", "raw damaged metadata was not preserved for recovery");
+      assert(state.cards === 50, "app did not fall back to the seed set: " + state.cards);
+      const saveResult = await page.evaluate(async () => {
+        try { await KBLStorage.save(S); return "saved"; } catch (e) { return e.message; }
+      });
+      assert(/damaged/.test(saveResult), "saves were not blocked after corruption: " + saveResult);
+    } finally {
+      // Repair saved metadata directly (the storage layer correctly refuses
+      // to save while damaged) so later tests start from a healthy state.
+      // Runs even when an assert above fails, preventing cascade failures.
+      await page.evaluate(() => {
+        if (window.S && S.cards) {
+          const copy = JSON.parse(JSON.stringify(S));
+          copy.cards.forEach((card) => { delete card.img; delete card.cutout; delete card.backImg; (card.artVariants || []).forEach((variant) => { delete variant.img; delete variant.cutout; }); });
+          localStorage.setItem("kbl_v5", JSON.stringify(copy));
+        } else {
+          localStorage.removeItem("kbl_v5");
+        }
+        localStorage.removeItem("kbl_v5_recovery");
+      }).catch(() => {});
+      await page.reload().catch(() => {});
+      await page.waitForFunction(() => window.KBLStorage && window.S && S.cards.length === 50 && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 }).catch(() => {});
+    }
   });
   await test("B5 legacy inline artwork migrates into IndexedDB and compacts localStorage", async () => {
     const tiny = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=";
@@ -637,6 +665,11 @@ async function openStudioTool(page, action) {
     assert(state.stored && state.live === state.stored, "legacy artwork did not migrate into IndexedDB");
   });
   await test("B5 quota-exceeded metadata writes fail cleanly and the app stays usable", async () => {
+    // Start from a known-healthy state regardless of earlier tests.
+    await page.waitForFunction(() => window.KBLStorage && window.S && S.cards.length === 50 && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 }).catch(async () => {
+      await page.reload().catch(() => {});
+      await page.waitForFunction(() => window.KBLStorage && window.S && S.cards.length === 50 && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 });
+    });
     const result = await page.evaluate(async () => {
       const original = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key, value) {
@@ -684,7 +717,10 @@ async function openStudioTool(page, action) {
     assert(!restored.embedded, "round-tripped artwork leaked into localStorage metadata");
   });
   await test("A4 card back is per-card: style, title, and tint do not leak between cards", async () => {
-    await page.waitForFunction(() => window.S && Array.isArray(S.cards) && S.cards.length >= 2 && !!S.cards[0] && !!S.cards[1], null, { timeout: 10000 });
+    await page.waitForFunction(() => window.KBLStorage && window.S && Array.isArray(S.cards) && S.cards.length >= 2 && !!S.cards[0] && !!S.cards[1] && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 }).catch(async () => {
+      await page.reload().catch(() => {});
+      await page.waitForFunction(() => window.KBLStorage && window.S && Array.isArray(S.cards) && S.cards.length >= 2 && !!S.cards[0] && !!S.cards[1] && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 });
+    });
     await page.evaluate(() => {
       S.cards[0].backStyle = "custom"; S.cards[0].backTitle = "VICE NIGHTS"; S.cards[0].backTint = "#00e5ff"; S.cards[0].backImg = null;
       S.cards[1].backStyle = "standard"; S.cards[1].backTitle = "KABLAMITY"; S.cards[1].backTint = "#ff4fa8"; S.cards[1].backImg = null;
