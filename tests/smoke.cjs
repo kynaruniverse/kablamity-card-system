@@ -582,16 +582,33 @@ async function openStudioTool(page, action) {
     assert(await page.locator('[data-ws-action="share-card"]').count() === 1, "Share card image action is missing");
   });
   await test("B5 corrupted saved metadata recovers to the seed set and blocks saves", async () => {
-    await page.evaluate(() => localStorage.setItem("kbl_v5", "{not valid json"));
+    // CI root cause: editor.js flushes its debounced persist on pagehide
+    // (js/editor.js:1028 -> flushPersist -> persistNow -> KBLStorage.save),
+    // and storage.js serializes saves behind an async IndexedDB queue. On a
+    // slow CI runner the previous test's save can still be queued when this
+    // test writes "{not valid json"; during page.reload() the pagehide flush
+    // then rewrites the old in-memory state over the corrupted value before
+    // the new page's parseSavedState() runs. The 15s diagnostic proved this:
+    // after reload, kbl_v5 held the valid 1-card imported set, readFailed was
+    // false, and cards was 1. Locally the save has already flushed, so the
+    // corruption sticks. Block the old page's flush BEFORE corrupting, and
+    // verify the corrupted bytes are really stored before reloading.
+    const seeded = await page.evaluate(async () => {
+      // 1) Drain any already-queued save through the real storage.js save()
+      //    (returns the serialized queue promise) so nothing lands after we
+      //    corrupt. 2) THEN stub KBLStorage.save so the editor's pagehide
+      //    flush during reload cannot rewrite the old in-memory state.
+      //    The stub only lives on this page instance; reload rebuilds it.
+      try { await KBLStorage.save(S); } catch (e) {}
+      KBLStorage.save = function () { return Promise.reject(new Error("blocked by corruption test")); };
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      localStorage.setItem("kbl_v5", "{not valid json");
+      return localStorage.getItem("kbl_v5");
+    });
+    assert(seeded === "{not valid json", "corrupted metadata was not stored before reload: " + seeded);
     await page.reload();
-    // CI race fix: waitForSelector({state:"attached"}) can match the
-    // pre-navigation DOM, and evaluating before boot.js calls init() can
-    // observe KBLStorage with its default readFailed=false (storage.js
-    // sets window.KBLStorage at module eval, before init() parses).
-    // parseSavedState runs synchronously inside init() and sets
-    // readFailed/startupWarning before any rendering, so wait (interval
-    // polling, not rAF) for that marker instead of assuming the grid
-    // appearing implies init finished.
+    // Interval polling (not rAF): parseSavedState() runs synchronously in
+    // init() and sets readFailed/startupWarning before any rendering.
     try {
       await page.waitForFunction(() => window.KBLStorage && (KBLStorage.readFailed === true || !!KBLStorage.startupWarning), null, { polling: 100, timeout: 15000 });
     } catch (waitError) {
@@ -627,7 +644,10 @@ async function openStudioTool(page, action) {
     } finally {
       // Repair saved metadata directly (the storage layer correctly refuses
       // to save while damaged) so later tests start from a healthy state.
-      // Runs even when an assert above fails, preventing cascade failures.
+      // This finally runs even when an assert above fails — including when
+      // the wait above times out — so a corruption failure cannot cascade
+      // into the quota and A4 tests. Wait for health (not a card count):
+      // the suite may legitimately be on the 1-card imported set here.
       await page.evaluate(() => {
         if (window.S && S.cards) {
           const copy = JSON.parse(JSON.stringify(S));
@@ -639,7 +659,7 @@ async function openStudioTool(page, action) {
         localStorage.removeItem("kbl_v5_recovery");
       }).catch(() => {});
       await page.reload().catch(() => {});
-      await page.waitForFunction(() => window.KBLStorage && window.S && S.cards.length === 50 && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 }).catch(() => {});
+      await page.waitForFunction(() => window.KBLStorage && window.S && Array.isArray(S.cards) && S.cards.length >= 1 && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 }).catch(() => {});
     }
   });
   await test("B5 legacy inline artwork migrates into IndexedDB and compacts localStorage", async () => {
@@ -665,10 +685,14 @@ async function openStudioTool(page, action) {
     assert(state.stored && state.live === state.stored, "legacy artwork did not migrate into IndexedDB");
   });
   await test("B5 quota-exceeded metadata writes fail cleanly and the app stays usable", async () => {
-    // Start from a known-healthy state regardless of earlier tests.
-    await page.waitForFunction(() => window.KBLStorage && window.S && S.cards.length === 50 && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 }).catch(async () => {
+    // Start from a known-healthy state regardless of earlier tests. Do NOT
+    // require 50 cards: by this point the suite is legitimately on the
+    // 1-card imported set (mobile backup/import test), so a === 50 wait can
+    // never pass in CI. Health = storage ready, not damaged, cards present.
+    const healthy = () => window.KBLStorage && window.S && Array.isArray(S.cards) && S.cards.length >= 1 && !KBLStorage.readFailed;
+    await page.waitForFunction(healthy, null, { polling: 100, timeout: 15000 }).catch(async () => {
       await page.reload().catch(() => {});
-      await page.waitForFunction(() => window.KBLStorage && window.S && S.cards.length === 50 && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 });
+      await page.waitForFunction(healthy, null, { polling: 100, timeout: 15000 });
     });
     const result = await page.evaluate(async () => {
       const original = Storage.prototype.setItem;
@@ -685,9 +709,11 @@ async function openStudioTool(page, action) {
     assert(result.startsWith("QUOTA_EXCEEDED"), "quota failure was not surfaced as QUOTA_EXCEEDED: " + result);
     // The grid may be on a hidden view after earlier reloads; switch to
     // Cards and wait for visibility instead of counting attached nodes.
+    // Usability = grid shows exactly the cards in S (not a fixed 50).
+    const expected = await page.evaluate(() => S.cards.length);
     await page.locator('#studio-mobile-actions [data-workspace-view="cards"]').click().catch(() => {});
     await page.waitForSelector("#studio-card-grid .studio-library-card", { state: "visible", timeout: 5000 }).catch(() => {});
-    assert(await page.locator("#studio-card-grid .studio-library-card").count() === 50, "app became unusable after a quota failure");
+    assert(await page.locator("#studio-card-grid .studio-library-card").count() === expected, "app became unusable after a quota failure");
   });
   await test("B5 full backup round trip preserves artwork bytes", async () => {
     const exported = await page.evaluate(async () => {
@@ -717,9 +743,23 @@ async function openStudioTool(page, action) {
     assert(!restored.embedded, "round-tripped artwork leaked into localStorage metadata");
   });
   await test("A4 card back is per-card: style, title, and tint do not leak between cards", async () => {
-    await page.waitForFunction(() => window.KBLStorage && window.S && Array.isArray(S.cards) && S.cards.length >= 2 && !!S.cards[0] && !!S.cards[1] && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 }).catch(async () => {
+    // Health = storage ready and not damaged. If the suite is on the 1-card
+    // imported set, duplicate a card in-page so the per-card back check has
+    // two cards to compare — never depend on leftover state from earlier
+    // tests (the old wait timed out in CI for exactly this reason).
+    const healthyA4 = () => window.KBLStorage && window.S && Array.isArray(S.cards) && S.cards.length >= 1 && !!S.cards[0] && !KBLStorage.readFailed;
+    await page.waitForFunction(healthyA4, null, { polling: 100, timeout: 15000 }).catch(async () => {
       await page.reload().catch(() => {});
-      await page.waitForFunction(() => window.KBLStorage && window.S && Array.isArray(S.cards) && S.cards.length >= 2 && !!S.cards[0] && !!S.cards[1] && !KBLStorage.readFailed, null, { polling: 100, timeout: 15000 });
+      await page.waitForFunction(healthyA4, null, { polling: 100, timeout: 15000 });
+    });
+    await page.evaluate(() => {
+      if (S.cards.length < 2) {
+        const copy = JSON.parse(JSON.stringify(S.cards[0]));
+        copy.no = "002"; copy.name = S.cards[0].name + " (second card)";
+        copy._studioId = (S.cards[0]._studioId || "kbl") + "-second";
+        S.cards.push(copy);
+        S.total = S.cards.length;
+      }
     });
     await page.evaluate(() => {
       S.cards[0].backStyle = "custom"; S.cards[0].backTitle = "VICE NIGHTS"; S.cards[0].backTint = "#00e5ff"; S.cards[0].backImg = null;
