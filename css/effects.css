@@ -219,7 +219,7 @@
   background: #ff1744;
   filter: blur(5cqw);
   opacity: calc(var(--fi, .75) * .9);
-  animation: busted-glow 1.3s ease-in-out infinite alternate;
+  animation: busted-glow 6s ease-in-out infinite alternate;
 }
 
 [data-fx=busted] .fxl.a,
@@ -230,21 +230,21 @@
   mix-blend-mode: screen;
   opacity: calc(var(--fi, .75) * .8);
   background: radial-gradient(ellipse 85% 50% at 0% 0%, #ff1744, #ff174400 70%);
-  animation: busted-red 1.3s ease-in-out infinite alternate;
+  animation: busted-red 6s ease-in-out infinite alternate;
 }
 
 [data-fx=busted] .fxl.b {
   mix-blend-mode: screen;
   opacity: calc(var(--fi, .75) * .8);
   background: radial-gradient(ellipse 85% 50% at 100% 0%, #1e7bff, #1e7bff00 70%);
-  animation: busted-blue 1.3s ease-in-out infinite alternate;
+  animation: busted-blue 6s ease-in-out infinite alternate;
 }
 
 [data-fx=busted] .fxl.c {
   z-index: 5;
   opacity: var(--fi, .75);
   box-shadow: inset 0 0 0 .5cqw #ff1744, inset 0 0 4cqw #ff1744aa;
-  animation: busted-edge 1.3s ease-in-out infinite alternate;
+  animation: busted-edge 6s ease-in-out infinite alternate;
 }
 
 @keyframes busted-glow { from { background: #ff1744; } to { background: #1e7bff; } }
@@ -253,55 +253,6 @@
 @keyframes busted-edge {
   from { box-shadow: inset 0 0 0 .5cqw #ff1744, inset 0 0 4cqw #ff1744aa; }
   to { box-shadow: inset 0 0 0 .5cqw #1e7bff, inset 0 0 4cqw #1e7bffaa; }
-}
-
-.wrap[data-afterburn=true] {
-  position: relative;
-  isolation: isolate;
-  filter:
-    drop-shadow(0 8px 12px #000b)
-    drop-shadow(0 0 10px color-mix(in srgb, var(--r1) 50%, transparent));
-}
-
-.wrap[data-afterburn=true]::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  z-index: -1;
-  pointer-events: none;
-  background: #ff572e;
-  clip-path: polygon(
-    5cqw 0,
-    calc(100% - 5cqw) 0,
-    100% 5cqw,
-    100% calc(100% - 5cqw),
-    calc(100% - 5cqw) 100%,
-    5cqw 100%,
-    0 calc(100% - 5cqw),
-    0 5cqw
-  );
-  filter: blur(12px);
-  opacity: .45;
-  animation: afterburn-aura-opacity 4.8s ease-in-out infinite alternate;
-}
-
-.wrap[data-afterburn=true] .card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  box-shadow: inset 0 0 2.6cqw #ff572ecc;
-  opacity: .35;
-  animation: afterburn-rim-opacity 4.8s ease-in-out infinite alternate;
-}
-
-@keyframes afterburn-aura-opacity {
-  to { opacity: .82; }
-}
-
-@keyframes afterburn-rim-opacity {
-  to { opacity: .75; }
 }
 
 /* ---------- Neon haze ---------- */
@@ -366,10 +317,6 @@
   animation: none !important;
   display: none;
 }
-.saver .wrap[data-afterburn=true],
-.reduce-motion .wrap[data-afterburn=true],
-.exporting .wrap[data-afterburn=true],
-.wrap.exporting[data-afterburn=true],
 .saver .card::before,
 .reduce-motion .card::before,
 .exporting .card::before {
@@ -384,37 +331,6 @@
 .motion-paused #stage .wrap,
 .motion-paused #stage .wrap * {
   animation-play-state: paused !important;
-}
-
-
-.saver .wrap[data-afterburn=true] .card,
-.reduce-motion .wrap[data-afterburn=true] .card,
-.exporting .wrap[data-afterburn=true] .card,
-.wrap.exporting[data-afterburn=true] .card {
-  animation: none !important;
-}
-
-.saver .wrap[data-afterburn=true]::after,
-.reduce-motion .wrap[data-afterburn=true]::after,
-.exporting .wrap[data-afterburn=true]::after,
-.wrap.exporting[data-afterburn=true]::after {
-  animation: none !important;
-  opacity: .62 !important;
-}
-
-.saver .wrap[data-afterburn=true] .card::after,
-.reduce-motion .wrap[data-afterburn=true] .card::after,
-.exporting .wrap[data-afterburn=true] .card::after,
-.wrap.exporting[data-afterburn=true] .card::after {
-  animation: none !important;
-  opacity: .5 !important;
-}
-
-.saver .wrap[data-afterburn=true] {
-  filter:
-    drop-shadow(0 8px 12px #000b)
-    drop-shadow(0 0 10px color-mix(in srgb, var(--r1) 50%, transparent))
-    drop-shadow(0 0 .8cqw #ff753c66);
 }
 
 

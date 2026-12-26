@@ -1,5 +1,5 @@
 /* Kablamity Card Studio service worker: works offline, always fetches fresh files when online. */
-var CACHE = "kbl-shell-v7";
+var CACHE = "kbl-shell-v15";
 var SHELL = [
   "./",
   "assets/backs/dark-test.svg",
@@ -30,7 +30,6 @@ var SHELL = [
   "assets/textures/holo-rainbow.svg",
   "assets/textures/liquid-chrome.svg",
   "assets/textures/neon-grid.svg",
-  "assets/textures/scanlines.svg",
   "css/editor.css",
   "css/effects.css",
   "css/phone.css",
@@ -38,16 +37,21 @@ var SHELL = [
   "css/studio.css",
   "css/styles.css",
   "index.html",
+  "js/boot.js",
   "js/app.js",
   "js/editor.js",
-  "js/export-assets.js",
   "js/image-import.js",
   "js/mobile-workspace.js",
   "js/pages.js",
   "js/quicksave.js",
   "js/set1-data.js",
   "js/storage.js",
-  "js/studio.js"
+  "js/studio.js",
+  "js/preinit.js",
+  "js/register-sw.js",
+  "js/vendor/fflate.min.js",
+  "js/vendor/modern-screenshot.mjs",
+  "js/vendor/pdf-lib.min.js"
 ];
 
 self.addEventListener("install", function (event) {

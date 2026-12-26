@@ -1,5 +1,5 @@
 /* Canonical supplied roster: Set 1, The Leonida Collection (KBL 001–050). */
-var KBL_SET1 = {
+export const KBL_SET1 = {
   "code": "KBL",
   "name": "The Leonida Collection",
   "total": 50,
@@ -1675,3 +1675,4 @@ var KBL_SET1 = {
     }
   ]
 };
+window.KBL_SET1 = KBL_SET1;

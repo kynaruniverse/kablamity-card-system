@@ -1,6 +1,4 @@
 /* Shared image validation and normalization for card uploads and gallery imports. */
-(function () {
-  "use strict";
 
   var MAX_IMAGE_BYTES = 20 * 1024 * 1024;
   var MAX_IMAGE_PIXELS = 40000000;
@@ -115,5 +113,6 @@
     });
   }
 
-  window.KBLImageImport = { process: processImage, processCutout: processCutout };
-})();
+
+export { processImage, processCutout };
+window.KBLImageImport = { process: processImage, processCutout: processCutout };

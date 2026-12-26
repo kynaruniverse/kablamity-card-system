@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+  >
   <title>Kablamity Card Studio — The Leonida Collection</title>
   <meta
     name="claude:search"
@@ -11,11 +15,7 @@
     name="viewport"
     content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
   >
-  <script>
-    if (window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
-      document.documentElement.classList.add("kbl-mobile-preinit");
-    }
-  </script>
+  <script src="js/preinit.js"></script>
   <meta name="theme-color" content="#0e0615">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -75,15 +75,7 @@
   </main>
   <div class="md" id="md" hidden></div>
 
-  <script src="js/storage.js"></script>
-  <script>
-    if ("serviceWorker" in navigator && window.isSecureContext) {
-      navigator.serviceWorker.register("sw.js").catch(function (error) {
-        window.__kblServiceWorkerRegistrationError = error && error.name
-          ? error.name + ": " + error.message
-          : String(error);
-      });
-    }
-  </script>
+  <script type="module" src="js/boot.js"></script>
+  <script src="js/register-sw.js"></script>
 </body>
 </html>

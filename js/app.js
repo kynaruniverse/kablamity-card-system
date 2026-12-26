@@ -1,3 +1,6 @@
+import { KBL_SET1 } from "./set1-data.js";
+import { KBLStorage } from "./storage.js";
+import { domToBlob } from "./vendor/modern-screenshot.mjs";
 
 var HEX = "polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)";
 var ELL = "ellipse(50% 50%)";
@@ -211,8 +214,10 @@ var FX = {
   ember: { n: "Fire & ember", d: "Warm floating sparks for battle-scarred or fiery cards" },
   chrome: { n: "Liquid chrome", d: "Glossy metallic flow that pools toward the pointer" },
   breakout: { n: "2.5D breakout", d: "Depth parallax. Add a subject cutout in Artwork and the subject floats in front of the art" },
-  busted: { n: "BUSTED strobe", d: "Red and blue police strobe for heat or defeat testing" },
-  dust: { n: "Dust particles", d: "Subtle drifting particles for cinematic depth" }
+  busted: { n: "BUSTED heat flash", d: "Slow red and blue heat pulse for defeat testing. Never flashes rapidly" },
+  dust: { n: "Dust particles", d: "Subtle drifting particles for cinematic depth" },
+  haze: { n: "Neon haze", d: "Magenta and cyan colour grade with drifting light leaks and film grain" },
+  xray: { n: "X-ray lens", d: "A scanning lens follows the light that inverts the art inside its ring" }
 };
 
 var G = {
@@ -270,7 +275,7 @@ var DEF = JSON.parse(JSON.stringify(KBL_SET1.cards));
 
 var STORAGE_KEY = "kbl_v5";
 window.KBL_STORAGE_KEY = STORAGE_KEY;
-var S = {
+export let S = {
   cards: DEF,
   sel: 0,
   total: KBL_SET1.total,
@@ -288,8 +293,8 @@ window.revokeExportPreviewUrl = function () {
 
 
 try {
-  if (window.KBLStorage && window.KBLStorage.initialState) {
-    S = window.KBLStorage.initialState;
+  if (KBLStorage && KBLStorage.initialState) {
+    S = KBLStorage.initialState;
   } else {
     var j = localStorage.getItem(STORAGE_KEY);
     if (j) {
@@ -300,8 +305,8 @@ try {
 } catch (e) {}
 
 function save() {
-  if (window.KBLStorage) {
-    window.KBLStorage.save(S).catch(function (e) {
+  if (KBLStorage) {
+    KBLStorage.save(S).catch(function (e) {
       if (window.kblStorageStatus) window.kblStorageStatus(e.message || "Could not save project.", "error");
     });
     return;
@@ -562,19 +567,21 @@ function sel(i) {
 
 function btn(id, items, selIdx, fn, col) {
   var b = document.getElementById(id);
-
   b.innerHTML = "";
-
   items.forEach(function (it, i) {
     var e = document.createElement("button");
     e.textContent = it;
     e.setAttribute("aria-pressed", i === selIdx);
     e.style.setProperty("--b", col(i));
-    e.onclick = function () {
-      fn(i);
-    };
+    e.onclick = function () { fn(i); };
     b.appendChild(e);
   });
+}
+
+function opts(arr, cur, lab) {
+  return arr.map(function (x) {
+    return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(typeof lab === "function" ? lab(x) : x) + "</option>";
+  }).join("");
 }
 
 function renderSel() {
@@ -658,26 +665,6 @@ function renderSel() {
   document.getElementById("tbl").innerHTML = h + "</table>";
 }
 
-function fld(l, h, c) {
-  return '<label class="' + (c || "") + '">' + l + h + "</label>";
-}
-
-function opts(arr, cur, lab) {
-  return arr
-    .map(function (x) {
-      return (
-        '<option value="' +
-        x +
-        '"' +
-        (String(cur) === String(x) ? " selected" : "") +
-        ">" +
-        (lab ? lab(x) : x) +
-        "</option>"
-      );
-    })
-    .join("");
-}
-
 function msg(t) {
   var m = document.getElementById("msg");
   if (m) m.textContent = t || "";
@@ -688,302 +675,65 @@ function msg(t) {
   });
 }
 
-function buildEditor() {
-  var d = cc();
-  var o = "";
-  var cr = crew(d.type);
-  var loc = d.type === "location";
+function renderPng(requestedScale) {
+  var cardW = 340;
+  var cardH = Math.round((cardW * 88) / 63);
+  var scale = Number(requestedScale) > 0
+    ? Number(requestedScale)
+    : (Number(window.kblExportScale) === 2 ? 2 : 3);
+  var liveWrap = st.querySelector(".wrap");
 
-  /* High-use controls stay together at the top of the editor. */
-  o +=
-    '<div class="quick-hub"><div class="quick-row"><label class="up-btn">Upload card art<input type="file" accept="image/*" id="f_img" hidden></label><button id="b_rm" class="sub-btn" type="button">Remove art</button><button id="b_exp" class="exp-btn" type="button">Export PNG</button></div><div class="quick-row"><div class="quick-field">' +
-    fld("Visual effect", '<select id="f_effect">' + opts(Object.keys(FX), d.effect || "auto", function (x) { return FX[x].n; }) + "</select>") +
-    '</div><div class="quick-field">' +
-    fld("Art focus", '<input id="f_pos" type="range" min="0" max="100" value="' + (parseFloat((d.pos || "50% 35%").split(" ")[1]) || 35) + '">') +
-    '</div></div></div><hr class="editor-divider">';
-
-  o += fld("Card name", '<input id="f_name" value="' + esc(d.name) + '">', "full");
-  o += fld(
-    "Card type",
-    '<select id="f_type">' +
-      opts(Object.keys(TY), d.type, function (x) {
-        return TY[x].l;
-      }) +
-      "</select>"
-  );
-  o += loc
-    ? fld(
-        "Heat limit (Busted at)",
-        '<input id="f_lim" type="number" min="3" max="9" value="' + esc(d.limit) + '">'
-      )
-    : fld(
-        "Cost",
-        '<input id="f_cost" type="number" min="0" max="9" value="' + esc(d.cost) + '">'
-      );
-  o += fld("Subtype (Driver, Long Gun, Heist...)", '<input id="f_sub" value="' + esc(d.sub) + '">');
-  o += fld("Variant name (blank for base card)", '<input id="f_var" value="' + esc(d.variant) + '">');
-
-  if (cr) {
-    o += fld("Heat (pips, 0 to 4)", '<select id="f_heat">' + opts([0, 1, 2, 3, 4], d.heat) + "</select>");
+  if (!liveWrap) {
+    return Promise.reject(new Error("Card not found"));
   }
 
-  o += fld("Card number", '<input id="f_no" value="' + esc(d.no) + '">');
-  o += fld("Tags (comma separated, used by Specials)", '<input id="f_tags" value="' + esc(d.tags) + '">', "full");
-  if (cr) {
-    o +=
-      '<div class="full"><b style="font-size:13px">Stats: label and value (1-10). ' + (TY[d.type].powerIndex === 0 ? "DMG is this card’s Power." : "The highest value is this card’s Power.") + '</b><div class="st3">' +
-      [0, 1, 2]
-        .map(function (i) {
-          return (
-            '<div><input id="f_sl' +
-            i +
-            '" maxlength="6" aria-label="Stat ' +
-            (i + 1) +
-            ' label" value="' +
-            esc(d.st[i][0]) +
-            '"><input id="f_sv' +
-            i +
-            '" type="number" min="0" max="10" aria-label="Stat ' +
-            (i + 1) +
-            ' value" value="' +
-            esc(d.st[i][1]) +
-            '"></div>'
-          );
-        })
-        .join("") +
-      "</div></div>";
+  var savedStyle = liveWrap.getAttribute("style") || "";
+  var savedClass = liveWrap.className || "";
+
+  function restoreLiveWrap() {
+    if (savedStyle) liveWrap.setAttribute("style", savedStyle);
+    else liveWrap.removeAttribute("style");
+    liveWrap.className = savedClass;
+    var abilityNameNow = liveWrap.querySelector(".an");
+    if (abilityNameNow) abilityNameNow.style.removeProperty("white-space");
   }
 
-  o += fld(
-    "Special timing",
-    '<select id="f_spk">' +
-      opts(["", "When played", "Ongoing"], d.spk || "", function (x) {
-        return x || "(none)";
-      }) +
-      "</select>"
-  );
-  o += fld("Special name", '<input id="f_spn" value="' + esc(d.spn) + '">');
-  o += fld("Special description", '<textarea id="f_spt">' + esc(d.spt) + "</textarea>", "full");
-  o += fld("Flavour text (shown on the card)", '<textarea id="f_fl">' + esc(d.fl) + "</textarea>", "full");
-  o += fld("Cards in set", '<input id="f_tot" type="number" min="1" value="' + esc(S.total) + '">');
-  o +=
-    '<div class="full acts"><button id="b_dup" style="--b:#4ff0ff" type="button">Duplicate</button><button id="b_del" style="--b:#ff3b4a" type="button">Delete</button><button id="b_rst" style="--b:#888" type="button">Reset all</button><span class="msg" id="msg"></span></div>';
-
-  document.getElementById("ed").innerHTML = o;
-
-  function bind(id, fn) {
-    var e = document.getElementById(id);
-    if (!e) return;
-    e.oninput = function () {
-      fn(e.value);
-      save();
-      renderCard();
-      renderSel();
-    };
-  }
-
-  bind("f_name", function (v) { d.name = v; });
-  bind("f_cost", function (v) { d.cost = v; });
-  bind("f_lim", function (v) { d.limit = v; });
-  bind("f_sub", function (v) { d.sub = v; });
-  bind("f_var", function (v) { d.variant = v; });
-  bind("f_heat", function (v) { d.heat = +v; });
-  bind("f_no", function (v) { d.no = v; });
-  bind("f_spk", function (v) { d.spk = v; });
-  bind("f_spn", function (v) { d.spn = v; });
-  bind("f_spt", function (v) { d.spt = v; });
-  bind("f_fl", function (v) { d.fl = v; });
-  bind("f_tot", function (v) { S.total = +v || 50; });
-  bind("f_tags", function (v) { d.tags = v; });
-  bind("f_pos", function (v) { d.pos = "50% " + v + "%"; });
-
-  [0, 1, 2].forEach(function (i) {
-    bind("f_sl" + i, function (v) { d.st[i][0] = v; });
-    bind("f_sv" + i, function (v) { d.st[i][1] = v; });
+  ["--px", "--py", "--rx", "--ry", "--spark"].forEach(function (p) {
+    liveWrap.style.removeProperty(p);
   });
+  liveWrap.classList.add("exporting");
+  liveWrap.style.filter = "none";
+  liveWrap.style.perspective = "none";
+  liveWrap.style.cursor = "auto";
+  liveWrap.style.width = cardW + "px";
+  liveWrap.style.height = cardH + "px";
+  var abilityName = liveWrap.querySelector(".an");
+  if (abilityName) abilityName.style.whiteSpace = "nowrap";
 
-  document.getElementById("f_effect").onchange = function () {
-    d.effect = this.value;
-    save();
-    renderCard();
-  };
+  var fontsReady = document.fonts && document.fonts.ready
+    ? document.fonts.ready
+    : Promise.resolve();
 
-  document.getElementById("f_type").onchange = function () {
-    d.type = this.value;
-    var df = TY[d.type].d;
-    d.st = df.map(function (l, i) {
-      return [l, (d.st && d.st[i] && +d.st[i][1]) || 5];
+  return Promise.resolve(fontsReady)
+    .then(function () {
+      return domToBlob(liveWrap, {
+        type: "image/png",
+        scale: scale,
+        width: cardW,
+        height: cardH,
+        backgroundColor: null,
+        timeout: 60000,
+        font: { preferredFormat: "woff2" }
+      });
+    })
+    .then(function (blob) {
+      restoreLiveWrap();
+      if (!blob) throw new Error("PNG export failed");
+      return blob;
+    }, function (err) {
+      restoreLiveWrap();
+      throw err;
     });
-    if (!d.limit) d.limit = 6;
-    if (!df.length) d.heat = 0;
-    save();
-    renderAll();
-  };
-
-  document.getElementById("f_img").onchange = function (e) {
-    var f = e.target.files[0];
-    if (f) loadImg(f);
-  };
-
-  document.getElementById("b_rm").onclick = function () {
-    d.img = null;
-    d.cutout = null;
-    d.fit = 0;
-    save();
-    renderCard();
-  };
-
-  document.getElementById("b_exp").onclick = exportPng;
-
-  document.getElementById("b_dup").onclick = function () {
-    var c = JSON.parse(JSON.stringify(d));
-    S.cards.splice(S.sel + 1, 0, c);
-    S.sel++;
-    save();
-    renderAll();
-  };
-
-  document.getElementById("b_del").onclick = function () {
-    if (S.cards.length < 2) {
-      msg("Keep at least one card");
-      return;
-    }
-    S.cards.splice(S.sel, 1);
-    S.sel = Math.max(0, S.sel - 1);
-    save();
-    renderAll();
-  };
-
-  document.getElementById("b_rst").onclick = function () {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (e) {}
-    location.reload();
-  };
-}
-function renderPng() {
-  return new Promise(function (resolve, reject) {
-    var cardW = 340;
-    var cardH = Math.round((cardW * 88) / 63);
-    var pad = 0;
-    var outW = cardW + pad * 2;
-    var outH = cardH + pad * 2;
-    var scale = Number(window.kblExportScale) === 2 ? 2 : 3;
-    var liveWrap = st.querySelector(".wrap");
-
-    if (!liveWrap) {
-      reject(new Error("Card not found"));
-      return;
-    }
-
-    var wrap = liveWrap.cloneNode(true);
-
-    ["--px", "--py", "--rx", "--ry", "--spark"].forEach(function (p) {
-      wrap.style.removeProperty(p);
-    });
-
-    wrap.style.cssText +=
-      ";filter:none;position:absolute;left:" + pad + "px;top:" + pad +
-      "px;perspective:none;cursor:auto;width:" + cardW + "px;height:" + cardH + "px";
-
-    function waitForImages(root) {
-      return Promise.all(
-        Array.prototype.slice.call(root.querySelectorAll("img")).map(function (img) {
-          if (typeof img.decode === "function") return img.decode();
-
-          if (img.complete) {
-            return img.naturalWidth
-              ? Promise.resolve()
-              : Promise.reject(new Error("Image failed to load"));
-          }
-
-          return new Promise(function (resolveImage, rejectImage) {
-            img.onload = resolveImage;
-            img.onerror = function () {
-              rejectImage(new Error("Image failed to load"));
-            };
-          });
-        })
-      );
-    }
-
-    var fontsReady = document.fonts && document.fonts.ready
-      ? document.fonts.ready
-      : Promise.resolve();
-
-    Promise.resolve(fontsReady)
-      .then(function () {
-        return exportAssets(wrap);
-      })
-      .then(function (response) {
-        return response.text();
-      })
-      .then(function (css) {
-        return waitForImages(wrap).then(function () {
-          var xml =
-            '<svg xmlns="http://www.w3.org/2000/svg" width="' +
-            outW +
-            '" height="' +
-            outH +
-            '" viewBox="0 0 ' +
-            outW +
-            " " +
-            outH +
-            '"><foreignObject x="0" y="0" width="' +
-            outW +
-            '" height="' +
-            outH +
-            '"><div xmlns="http://www.w3.org/1999/xhtml"><style><![CDATA[' +
-            css +
-            "]]></style><div style=\"position:relative;width:" +
-            outW +
-            "px;height:" +
-            outH +
-            "px;overflow:visible\">" +
-            new XMLSerializer().serializeToString(wrap) +
-            "</div></div></foreignObject></svg>";
-
-          return new Promise(function (resolveImage, rejectImage) {
-            var img = new Image();
-
-            img.onload = function () {
-              try {
-                var canvas = document.createElement("canvas");
-                canvas.width = outW * scale;
-                canvas.height = outH * scale;
-
-                var context = canvas.getContext("2d");
-                if (!context) {
-                  rejectImage(new Error("Canvas unavailable"));
-                  return;
-                }
-
-                context.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-                if (typeof canvas.toBlob !== "function") {
-                  rejectImage(new Error("PNG export unavailable"));
-                  return;
-                }
-
-                canvas.toBlob(function (blob) {
-                  if (blob) resolveImage(blob);
-                  else rejectImage(new Error("PNG export failed"));
-                }, "image/png");
-              } catch (err) {
-                rejectImage(err);
-              }
-            };
-
-            img.onerror = function () {
-              rejectImage(new Error("SVG render failed"));
-            };
-
-            img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
-          });
-        });
-      })
-      .then(resolve, reject);
-  });
 }
 
 
@@ -1167,7 +917,7 @@ function exportJson() {
   } else {
     var m = document.getElementById("md");
     m.innerHTML =
-      '<div class="mb" onclick="event.stopPropagation()"><h3>Card data</h3><textarea readonly style="width:100%;height:240px;font:12px monospace">' +
+      '<div class="mb kbl-stop"><h3>Card data</h3><textarea readonly style="width:100%;height:240px;font:12px monospace">' +
       esc(txt) +
       '</textarea><p style="font-size:14px;opacity:.8">Select all and copy. Tap outside to close.</p></div>';
     m.hidden = false;
@@ -1218,12 +968,13 @@ document.getElementById("b_json").onclick = exportJson;
 
 function renderAll() {
   renderSel();
-  renderCard();
-  buildEditor();
+  if (typeof window.renderCard === "function" && window.renderCard !== renderCard) window.renderCard();
+  else renderCard();
+  if (typeof window.buildEditor === "function") window.buildEditor();
 }
 
-var tg = { x: 0.5, y: 0.5 };
-var cu = { x: 0.5, y: 0.5 };
+export const tg = { x: 0.5, y: 0.5 };
+export const cu = { x: 0.5, y: 0.5 };
 var gy = false;
 
 function cl(v) {
@@ -1246,53 +997,21 @@ window.addEventListener("deviceorientation", function (e) {
   tg.y = cl(0.5 + (e.beta - 45) / 60);
 });
 
-st.addEventListener("pointermove", function (e) {
-  if (!motionEnabled()) {
-    tg.x = tg.y = 0.5;
-    return;
-  }
-  if (gy) return;
-  var c = st.querySelector(".card");
-  if (!c) return;
-  var b = c.getBoundingClientRect();
-  tg.x = cl((e.clientX - b.left) / b.width);
-  tg.y = cl((e.clientY - b.top) / b.height);
-});
 
-st.addEventListener("pointerleave", function () {
-  tg.x = tg.y = 0.5;
-});
 
 st.addEventListener("click", function (e) {
   if (e.target.closest(".wrap")) inspect();
 });
 
 document.getElementById("md").addEventListener("click", function (e) {
-  if (e.target === this) {
+  if (e.target === this || e.target.closest(".kbl-stop")) {
+    if (e.target.closest(".kbl-stop")) return;
     this.hidden = true;
     window.revokeExportPreviewUrl();
   }
 });
 
 
-function tick() {
-  cu.x += (tg.x - cu.x) * 0.12;
-  cu.y += (tg.y - cu.y) * 0.12;
-
-  var c = st.querySelector(".wrap");
-
-  if (c) {
-    c.style.setProperty("--px", cu.x.toFixed(3));
-    c.style.setProperty("--py", cu.y.toFixed(3));
-    c.style.setProperty("--rx", ((0.5 - cu.y) * 16).toFixed(2) + "deg");
-    c.style.setProperty("--ry", ((cu.x - 0.5) * 20).toFixed(2) + "deg");
-    c.style.setProperty("--spark", cl((Math.abs(cu.x - 0.5) - 0.22) * 6).toFixed(2));
-  }
-
-  requestAnimationFrame(tick);
-}
-
-tick();
 
 if (
   window.DeviceOrientationEvent &&
@@ -1320,3 +1039,47 @@ if (window.claude && claude.use) {
 
 // The editor module performs the first render after storage and artwork are ready.
 sheet();
+
+window.S = S;
+window.FX = FX;
+window.TY = TY;
+window.R = R;
+window.SK = SK;
+window.FRAME_OPTIONS = FRAME_OPTIONS;
+window.FRAME_FILES = FRAME_FILES;
+window.FRAME_NONE = FRAME_NONE;
+window.FX_TOP = FX_TOP;
+window.G = G;
+window.HEX = HEX;
+window.ELL = ELL;
+window.PIN = PIN;
+window.AN = AN;
+window.btn = btn;
+window.opts = opts;
+window.crew = crew;
+window.stars = stars;
+window.vars = vars;
+window.bg = bg;
+window.C = C;
+window.pad = pad;
+window.cardLabel = cardLabel;
+window.renderSel = renderSel;
+window.sel = sel;
+window.msg = msg;
+window.inspect = inspect;
+window.sheet = sheet;
+window.exportJson = exportJson;
+window.st = st;
+window.cu = cu;
+window.cl = cl;
+window.motionEnabled = motionEnabled;
+window.save = save;
+window.renderCard = renderCard;
+window.renderAll = renderAll;
+window.renderPng = renderPng;
+window.exportPng = exportPng;
+window.cc = cc;
+window.esc = esc;
+window.tg = tg;
+window.cu = cu;
+export { cl, motionEnabled, save, renderCard, renderAll, renderPng, exportPng, cc, esc, cardLabel, pad, crew, sel, renderSel, msg, inspect, sheet, exportJson, C, btn, opts, stars, vars, bg, HEX, ELL, PIN, AN, SK, TY, R, FRAME_OPTIONS, FRAME_FILES, FRAME_NONE, FX_TOP, FX, G, STORAGE_KEY, DEF, DL, st };

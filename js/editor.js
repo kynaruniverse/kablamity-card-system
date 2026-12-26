@@ -1,10 +1,17 @@
-/* kablamity editor v2
-   Replaces card-lab.js. Loads after app.js and takes over the editor,
-   the toolbar, undo history, the light loop and the PNG export assets. */
-(function () {
-  "use strict";
+/* kablamity editor v2 — ES module (B3 Phase 3). Imports app core explicitly;
+   exposes buildEditor/render decoration via named exports + window compat. */
+import { S, cc, esc, FX, FX_TOP, TY, R, FRAME_OPTIONS, STORAGE_KEY as APP_STORAGE_KEY, st, tg, cu, cl, crew, opts, msg, sel, renderSel, renderAll as appRenderAll, renderCard as appRenderCard, save as appSave, exportPng } from "./app.js";
+import { KBLStorage } from "./storage.js";
+import { processImage, processCutout } from "./image-import.js";
 
-  var baseRenderCard = window.renderCard;
+var baseRenderCard = appRenderCard;
+var renderAll = appRenderAll;
+function renderCardViaWindow() { if (typeof window.renderCard === "function" && window.renderCard !== renderCardViaWindow) return window.renderCard(); return baseRenderCard(); }
+function save() {
+  if (typeof window.__kblComposedSave === "function") return window.__kblComposedSave();
+  if (typeof window.save === "function" && window.save !== save) return window.save.apply(this, arguments);
+  return appSave.apply(this, arguments);
+}
   var ed = document.getElementById("ed");
   var bar = document.getElementById("labbar");
   var dock = document.getElementById("dock");
@@ -12,7 +19,7 @@
 
   function q(s, r) { return (r || document).querySelector(s); }
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
-  var STORAGE_KEY = window.KBL_STORAGE_KEY || "kbl_v5";
+  var STORAGE_KEY = APP_STORAGE_KEY || "kbl_v5";
   function read(k, d) {
     try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; }
   }
@@ -60,6 +67,9 @@
     if (!Object.prototype.hasOwnProperty.call(TY, card.type)) { card.type = "character"; migratedCards = true; }
     if (!Object.prototype.hasOwnProperty.call(R, card.rar)) { card.rar = "common"; migratedCards = true; }
     if (card.texture === "scanlines") { card.texture = ""; migratedCards = true; }
+    if (!Object.prototype.hasOwnProperty.call(BACK_OPTIONS, card.backStyle)) { card.backStyle = prefs.backStyle; migratedCards = true; }
+    if (typeof card.backTitle !== "string" || !card.backTitle) { card.backTitle = "KABLAMITY"; migratedCards = true; }
+    if (!/^#[0-9a-f]{6}$/i.test(card.backTint || "")) { card.backTint = "#ff4fa8"; migratedCards = true; }
   });
   var savedPresets = read("kbl_effect_presets", []);
   if (!Array.isArray(savedPresets)) {
@@ -73,7 +83,7 @@
 
   window.kblSetCardView = function (mode) {
     viewMode = mode === "back" ? "back" : "front";
-    window.renderCard();
+    renderCardViaWindow();
   };
 
   /* ---------- Preferences ---------- */
@@ -148,8 +158,8 @@
 
   function persistNow() {
     syncActiveVariant(cc());
-    if (window.KBLStorage) {
-      window.KBLStorage.save(S).then(function () {
+    if (KBLStorage) {
+      KBLStorage.save(S).then(function () {
         if (warned) { warned = false; msg(""); }
         if (window.kblStorageStatus) window.kblStorageStatus("Saved locally", "saved");
       }).catch(function (e) {
@@ -204,7 +214,7 @@
     var variant = { _artId: id, name: "Art variant " + (card.artVariants.length + 1), img: card.img, cutout: card.cutout || null, fit: card.fit || 0, pos: card.pos || "50% 35%", zoom: card.zoom || 1 };
     card.artVariants.push(variant);
     card.activeVariant = id;
-    save(); renderCard(); renderPanel(); msg("Art variant saved.");
+    save(); renderCardViaWindow(); renderPanel(); msg("Art variant saved.");
   }
 
   function useArtVariant() {
@@ -232,7 +242,7 @@
     if (!confirm("Delete this saved art variant?")) return;
     if (card.activeVariant === chosen) card.activeVariant = "";
     card.artVariants.splice(index, 1);
-    save(); renderCard(); renderPanel(); msg("Art variant deleted.");
+    save(); renderCardViaWindow(); renderPanel(); msg("Art variant deleted.");
   }
 
   function pushHistory() {
@@ -251,12 +261,13 @@
 
   function flush() { if (hTimer) { clearTimeout(hTimer); pushHistory(); } }
 
-  window.save = function () {
+  function saveEditor() {
     persist();
     clearTimeout(hTimer);
     hTimer = setTimeout(pushHistory, 500);
     syncBar();
-  };
+  }
+  window.__kblRawEditorSave = saveEditor;
 
   function go(step) {
     flush();
@@ -278,7 +289,28 @@
     '<div class="face back"><div class="bk"><b>K</b><strong>KABLAMITY</strong>' +
     "<span>VICE CITY CARD SYSTEM</span><i>FAN-MADE · UNOFFICIAL</i></div></div>";
 
-  window.renderCard = function () {
+  function safeBackTint(value) {
+    return /^#[0-9a-f]{6}$/i.test(value || "") ? String(value).toLowerCase() : "#ff4fa8";
+  }
+
+  function renderBackMarkup(d) {
+    var style = Object.prototype.hasOwnProperty.call(BACK_OPTIONS, d.backStyle) ? d.backStyle : "custom";
+    if (style === "custom" && d.backImg) {
+      return '<div class="face back"><img class="kbl-card-back-art" alt="Custom card back" src="' + esc(d.backImg) + '"></div>';
+    }
+    if (Object.prototype.hasOwnProperty.call(BACK_ASSETS, style)) {
+      return '<div class="face back"><img class="kbl-card-back-art" alt="' + esc(BACK_OPTIONS[style]) + ' card back" src="' + BACK_ASSETS[style] + '"></div>';
+    }
+    var title = String(d.backTitle || "KABLAMITY").slice(0, 40) || "KABLAMITY";
+    var tint = safeBackTint(d.backTint);
+    return (
+      '<div class="face back"><div class="bk" style="--bk-tint:' + tint + '"><b>K</b>' +
+      "<strong>" + esc(title.toUpperCase()) + "</strong>" +
+      "<span>VICE CITY CARD SYSTEM</span><i>FAN-MADE · UNOFFICIAL</i></div></div>"
+    );
+  }
+
+  function renderCardEditor() {
     baseRenderCard();
     var w = st.querySelector(".wrap");
     if (!w) return;
@@ -286,13 +318,10 @@
     w.style.setProperty("--fi", ((d.intensity == null ? 75 : +d.intensity) / 100).toFixed(2));
     if (viewMode === "back") {
       var c = w.querySelector(".card");
-      var selectedBack = Object.prototype.hasOwnProperty.call(BACK_ASSETS, prefs.backStyle) ? BACK_ASSETS[prefs.backStyle] : "";
-      if (c) c.innerHTML = selectedBack
-        ? '<div class="face back"><img class="kbl-card-back-art" alt="' + esc(BACK_OPTIONS[prefs.backStyle]) + ' card back" src="' + selectedBack + '"></div>'
-        : BACK;
+      if (c) c.innerHTML = renderBackMarkup(d);
     }
     kick();
-  };
+  }
 
   /* ---------- Light loop: pointer, gyro, or a slow ambient sweep ---------- */
 
@@ -412,12 +441,12 @@
   window.loadImg = function (file) {
     var target = cc();
     if (!window.KBLImageImport) { msg("Image import is unavailable; reload the Studio and try again."); return; }
-    window.KBLImageImport.process(file).then(function (data) {
+    processImage(file).then(function (data) {
       target.img = data.data;
       target.cutout = null;
       target.fit = data.fit;
       target.activeVariant = "";
-      save(); renderCard(); renderPanel(); msg("Art added");
+      save(); renderCardViaWindow(); renderPanel(); msg("Art added");
     }).catch(function (err) {
       msg(err && err.message ? err.message : "Could not process that image.");
     });
@@ -426,11 +455,23 @@
   window.loadCutout = function (file) {
     var target = cc();
     if (!window.KBLImageImport || !target.img) { msg("Add the artwork first, then add its cutout."); return; }
-    window.KBLImageImport.processCutout(file, target.img).then(function (data) {
+    processCutout(file, target.img).then(function (data) {
       target.cutout = data.data;
       save(); renderAll(); msg("Cutout added. It always shows; pick 2.5D breakout for depth movement.");
     }).catch(function (err) {
       msg(err && err.message ? err.message : "Could not process that cutout.");
+    });
+  };
+
+  window.loadBackImg = function (file) {
+    var target = cc();
+    if (!window.KBLImageImport) { msg("Image import is unavailable; reload the Studio and try again."); return; }
+    processImage(file).then(function (data) {
+      target.backImg = data.data;
+      if (target.backStyle === "custom") { /* custom artwork overrides the generated panel */ }
+      save(); renderCardViaWindow(); renderPanel(); msg("Card back artwork added");
+    }).catch(function (err) {
+      msg(err && err.message ? err.message : "Could not process that image.");
     });
   };
 
@@ -617,9 +658,18 @@
           '<option value="2"' + (prefs.exportScale === 2 ? " selected" : "") + '>2× — lower memory</option>' +
           '<option value="3"' + (prefs.exportScale === 3 ? " selected" : "") + '>3× — higher detail</option>' +
           '</select>') +
-        field("Card back preview", '<select id="p_backStyle">' + Object.keys(BACK_OPTIONS).map(function (key) {
-          return '<option value="' + key + '"' + (prefs.backStyle === key ? " selected" : "") + '>' + esc(BACK_OPTIONS[key]) + '</option>';
+        '<div class="sec">Card back (this card)</div>' +
+        '<div class="g2">' +
+        field("Back style", '<select id="f_backStyle">' + Object.keys(BACK_OPTIONS).map(function (key) {
+          return '<option value="' + key + '"' + ((d.backStyle || "custom") === key ? " selected" : "") + '>' + esc(BACK_OPTIONS[key]) + '</option>';
         }).join("") + '</select>') +
+        field("Back title", text("f_backTitle", d.backTitle || "KABLAMITY", "KABLAMITY")) +
+        '</div>' +
+        '<div class="g2">' +
+        field("Back tint", '<input type="color" id="f_backTint" value="' + esc(safeBackTint(d.backTint)) + '">') +
+        '<label class="pick">' + (d.backImg ? "Replace back artwork" : "Upload back artwork") + '<input type="file" accept="image/*" id="f_backImg" hidden></label>' +
+        '</div>' +
+        (d.backImg ? '<button type="button" id="b_back_rm" style="--b:#ff3b4a">Remove back artwork</button>' : "") +
         check("p_contrast", "High contrast", prefs.contrast) +
         '<div class="sec">Checklist</div><div class="rds">' + rd + "</div>" +
         '<button type="button" id="b_rst" class="danger">Reset everything</button>'
@@ -638,7 +688,7 @@
       "<details" + open + "><summary>Advanced options</summary>" + panels.more(d) + "</details>";
   }
 
-  window.buildEditor = function () {
+  function buildEditorEditor() {
     var cr = crew(cc().type);
     if (tab === "stats" && !cr) tab = "info";
     ed.innerHTML =
@@ -647,7 +697,7 @@
         return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + "</button>";
       }).join("") + '</div><div class="tp" id="tp"></div>';
     renderPanel();
-  };
+  }
 
   /* ---------- Editor events (delegated, so they survive rebuilds) ---------- */
 
@@ -664,6 +714,8 @@
     f_spt: function (d, v) { d.spt = v; },
     f_fl: function (d, v) { d.fl = v; },
     f_int: function (d, v) { d.intensity = +v; },
+    f_backTitle: function (d, v) { d.backTitle = String(v || "").slice(0, 40); },
+    f_backTint: function (d, v) { d.backTint = safeBackTint(v); },
     f_tot: function () { S.total = +q("#f_tot").value || 50; },
     f_px: function (d) { setPos(d); },
     f_py: function (d) { setPos(d); }
@@ -676,7 +728,7 @@
     d.pos = (x ? x.value : parseFloat(old[0]) || 50) + "% " + (y ? y.value : parseFloat(old[1]) || 35) + "%";
   }
 
-  function commit() { save(); renderCard(); renderSel(); }
+  function commit() { save(); renderCardViaWindow(); renderSel(); }
 
   ed.addEventListener("input", function (e) {
     var t = e.target;
@@ -689,6 +741,7 @@
     }
     if (id === "f_img") { if (t.files[0]) loadImg(t.files[0]); t.value = ""; return; }
     if (id === "f_cut") { if (t.files[0]) loadCutout(t.files[0]); t.value = ""; return; }
+    if (id === "f_backImg") { if (t.files[0]) loadBackImg(t.files[0]); t.value = ""; return; }
     if (/^p_/.test(id) && t.type === "checkbox") {
       prefs[id.slice(2)] = t.checked;
       applyPrefs();
@@ -724,19 +777,19 @@
       applyPrefs();
       return;
     }
-    if (e.target.id === "p_backStyle") {
-      prefs.backStyle = BACK_OPTIONS[e.target.value] ? e.target.value : "custom";
-      applyPrefs();
-      renderCard();
+    if (e.target.id === "f_backStyle") {
+      cc().backStyle = BACK_OPTIONS[e.target.value] ? e.target.value : "custom";
+      save();
+      renderCardViaWindow();
+      renderPanel();
       return;
     }
     if (e.target.id === "f_img" && e.target.files[0]) { loadImg(e.target.files[0]); e.target.value = ""; }
     if (e.target.id === "f_cut" && e.target.files[0]) { loadCutout(e.target.files[0]); e.target.value = ""; }
+    if (e.target.id === "f_backImg" && e.target.files[0]) { loadBackImg(e.target.files[0]); e.target.value = ""; }
     if (e.target.id === "f_frame") { cc().frame = FRAME_OPTIONS[e.target.value] ? e.target.value : "auto"; commit(); }
     if (e.target.id === "f_artStatus") { cc().artStatus = ["pending", "draft", "approved"].indexOf(e.target.value) >= 0 ? e.target.value : "pending"; commit(); }
     if (e.target.id === "f_decision") { cc().decision = ["keep", "maybe", "cut"].indexOf(e.target.value) >= 0 ? e.target.value : "maybe"; commit(); }
-    if (e.target.id === "f_framefx") { cc().frameEffect = e.target.value; commit(); }
-    if (e.target.id === "f_afterburn") { cc().afterburnMode = e.target.value; commit(); }
   });
 
 
@@ -798,8 +851,9 @@
       case "b_add_art":
         q("#f_img").click();
         break;
-      case "b_rm": d.img = null; d.cutout = null; d.fit = 0; save(); renderCard(); renderPanel(); break;
-      case "b_cut_rm": d.cutout = null; save(); renderCard(); renderPanel(); msg("Cutout removed."); break;
+      case "b_rm": d.img = null; d.cutout = null; d.fit = 0; save(); renderCardViaWindow(); renderPanel(); break;
+      case "b_cut_rm": d.cutout = null; save(); renderCardViaWindow(); renderPanel(); msg("Cutout removed."); break;
+      case "b_back_rm": d.backImg = null; save(); renderCardViaWindow(); renderPanel(); msg("Back artwork removed."); break;
       case "b_variant_save": saveArtVariant(); break;
       case "b_variant_use": useArtVariant(); break;
       case "b_variant_delete": deleteArtVariant(); break;
@@ -829,7 +883,7 @@
       case "b_back":
         viewMode = viewMode === "front" ? "back" : "front";
         b.textContent = viewMode === "back" ? "Show front" : "Show back";
-        renderCard();
+        renderCardViaWindow();
         break;
       case "b_full": setFs(true); break;
       case "b_ba":
@@ -838,7 +892,7 @@
         var n = 0;
         S.cards.forEach(function (c) { if (c.rar === rar) { c.effect = fx; n++; } });
         save();
-        renderCard();
+        renderCardViaWindow();
         msg("Applied " + FX[fx].n + " to " + n + " " + R[rar].n + " card" + (n === 1 ? "" : "s") + ". Tap Undo to revert.");
         break;
       case "b_rst":
@@ -883,11 +937,11 @@
     viewMode = "front";
     var prev = unpack(history[hi - 1]);
     S.cards = prev.cards; S.sel = Math.max(0, Math.min(prev.sel, prev.cards.length - 1)); S.total = prev.total;
-    window.renderCard();
+    renderCardViaWindow();
     var before = st.innerHTML;
     S.cards = live.cards; S.sel = live.sel; S.total = live.total;
     viewMode = vm;
-    window.renderCard();
+    renderCardViaWindow();
     var after = st.innerHTML;
     var m = document.getElementById("md");
     m.innerHTML = '<div class="mb studio-modal cmp" role="dialog" aria-modal="true" aria-labelledby="studio-before-after-title"><button class="studio-close" data-close>Close</button><h3 id="studio-before-after-title">Before and after</h3><div class="cmpgrid"><div><b>Before</b>' + before +
@@ -904,7 +958,7 @@
       x.id = "fsx";
       x.type = "button";
       x.textContent = "Close";
-      x.onclick = function () { setFs(false); };
+      x.onclick = function () { setFs(false); }
       body.appendChild(x);
     }
     if (!on && x) x.remove();
@@ -981,7 +1035,7 @@
   applyPrefs();
   if (migratedCards) persist();
   renderAll();
-})();
+export { buildEditorEditor as buildEditor, renderCardEditor as renderCardEditorFn, saveEditor };
 
 document.addEventListener("click", function (event) {
   if (event.target.id === "b_fxall") document.getElementById("chips").classList.toggle("all");

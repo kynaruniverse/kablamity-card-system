@@ -1,6 +1,4 @@
 /* Persistent card artwork storage. Card metadata stays in localStorage; image data lives in IndexedDB. */
-(function () {
-  "use strict";
 
   var STORAGE_KEY = "kbl_v5";
   var DB_NAME = "kablamity-card-studio";
@@ -100,6 +98,7 @@
     copy.cards.forEach(function (card) {
       delete card.img;
       delete card.cutout;
+      delete card.backImg;
       (card.artVariants || []).forEach(function (variant) { delete variant.img; delete variant.cutout; });
     });
     return copy;
@@ -152,6 +151,14 @@
           } else if (stored[card._artId]) {
             card.img = stored[card._artId];
             knownImages[card._artId] = stored[card._artId];
+          }
+          var backKey = card._artId + "-back";
+          if (card.backImg) {
+            legacyRecords.push({ id: backKey, data: card.backImg });
+            knownImages[backKey] = card.backImg;
+          } else if (stored[backKey]) {
+            card.backImg = stored[backKey];
+            knownImages[backKey] = stored[backKey];
           }
           (card.artVariants || []).forEach(function (variant) {
             if (variant.img) {
@@ -215,6 +222,11 @@
         live[card._artId] = true;
         if (knownImages[card._artId] !== card.img) records.push({ id: card._artId, data: card.img });
       }
+      if (card.backImg) {
+        var backKey = card._artId + "-back";
+        live[backKey] = true;
+        if (knownImages[backKey] !== card.backImg) records.push({ id: backKey, data: card.backImg });
+      }
       (card.artVariants || []).forEach(function (variant) {
         if (!variant.img) return;
         live[variant._artId] = true;
@@ -254,31 +266,4 @@
     return queue;
   }
 
-  /* Load app modules only after browser storage is ready and legacy artwork is hydrated. */
-  function loadScript(src) {
-    return new Promise(function (resolve, reject) {
-      var script = document.createElement("script");
-      script.src = src;
-      script.onload = resolve;
-      script.onerror = function () { reject(new Error("Could not load " + src)); };
-      document.body.appendChild(script);
-    });
-  }
-
-  init().then(function () {
-    return loadScript("js/image-import.js").then(function () { return loadScript("js/set1-data.js"); })
-      .then(function () { return loadScript("js/app.js"); })
-      .then(function () { return loadScript("js/editor.js"); })
-      .then(function () { return loadScript("js/export-assets.js"); })
-      .then(function () { return loadScript("js/studio.js"); })
-      .then(function () { return loadScript("js/mobile-workspace.js"); })
-      .then(function () { return loadScript("js/pages.js"); })
-      .then(function () { return loadScript("js/quicksave.js"); })
-      .then(function () { return loadScript("js/redesign.js"); });
-  }).catch(function (err) {
-    var error = document.createElement("p");
-    error.setAttribute("role", "alert");
-    error.textContent = "Kablamity Card Studio could not start: " + err.message;
-    document.body.appendChild(error);
-  });
-})();
+export { api as KBLStorage, init, save };

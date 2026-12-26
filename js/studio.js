@@ -1,7 +1,10 @@
-/* Kablamity Card Creator Studio layer
+/* Kablamity Card Creator Studio layer — ES module (B3 Phase 3).
    Scope: artwork/card-design evaluation and card-production tooling only. No game runtime. */
-(function () {
-  "use strict";
+import { S, FX, TY, R, SK, FRAME_OPTIONS, bg, btn, crew, tg, sheet, renderAll as appRenderAll, renderCard as appRenderCard, save as appSave } from "./app.js";
+import { KBLStorage } from "./storage.js";
+import { processImage } from "./image-import.js";
+import { buildEditor as editorBuildEditor, renderCardEditorFn } from "./editor.js";
+import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
 
   var root = document.documentElement;
   var body = document.body;
@@ -10,9 +13,15 @@
   var panel = document.getElementById("panel");
   var stage = document.getElementById("stage");
   var bar = document.getElementById("labbar");
-  var originalRender = window.renderCard;
-  var originalBuild = window.buildEditor;
-  var originalSave = window.save;
+  var originalRender = renderCardEditorFn;
+  var originalBuild = editorBuildEditor;
+  var originalSave = appSave;
+  var renderAll = appRenderAll;
+  function save() {
+    if (typeof window.__kblComposedSave === "function") return window.__kblComposedSave();
+    if (typeof window.save === "function" && window.save !== save) return window.save.apply(this, arguments);
+    return appSave.apply(this, arguments);
+  }
   var galleryState = {
     query: "",
     type: "all",
@@ -134,7 +143,7 @@
     );
   }
   function commit(message) {
-    if (typeof originalSave === "function") originalSave();
+    save();
     setStatus(message || "Saved locally", message ? "saving" : "saved");
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
@@ -187,8 +196,11 @@
     setEditorContext(contextLabel || "Edit card");
     setEditorSheet(true);
     window.requestAnimationFrame(function () {
+      var section = tab === "art" ? "artwork" : tab === "look" ? "effects" : "details";
+      var nav = q('[data-design-section="' + section + '"]');
       var button = q('.tabs [data-tab="' + tab + '"]');
-      if (button) button.click();
+      if (nav) nav.click();
+      else if (button) button.click();
     });
   }
 
@@ -1260,6 +1272,15 @@
     c.texture = Object.prototype.hasOwnProperty.call(TEXTURES, c.texture)
       ? c.texture
       : "";
+    c.backStyle =
+      ["custom", "standard", "holographic", "prototype", "dark-test"].indexOf(c.backStyle) >= 0
+        ? c.backStyle
+        : "custom";
+    c.backTitle = cleanText(c.backTitle, "KABLAMITY", 40) || "KABLAMITY";
+    c.backTint = /^#[0-9a-f]{6}$/i.test(c.backTint || "")
+      ? String(c.backTint).toLowerCase()
+      : "#ff4fa8";
+    c.backImg = safeImageData(c.backImg);
     c.artStatus =
       ["pending", "draft", "approved"].indexOf(c.artStatus) >= 0
         ? c.artStatus
@@ -1319,7 +1340,7 @@
         var warning = next < now ? "WARNING: this file has less artwork. " : "";
         if (!confirm(warning + "Replace " + S.cards.length + " cards (" + now + " with art) with " + importedCards.length + " (" + next + " with art)?")) return;
         if (!saveProject()) return;
-        if (window.KBLStorage) window.KBLStorage.readFailed = false;
+        if (KBLStorage) KBLStorage.readFailed = false;
         S.cards = importedCards;
         ensureCardIds();
         S.code = cleanText(
@@ -1394,17 +1415,134 @@
       index = 0,
       failed = 0,
       cancelled = false;
+  async function downloadPrintPdf() {
+    var paperEl = q("#studio-paper");
+    var columnsEl = q("#studio-columns");
+    var guideEl = q("#studio-print-guide");
+    var progressEl = q("#studio-print-progress");
+    var pdfBtn = q('[data-print-action="pdf"]');
+    var paper = paperEl ? paperEl.value : "A4";
+    var columns = Math.max(1, Number(columnsEl && columnsEl.value) || 3);
+    var guide = guideEl ? guideEl.value : "none";
+    var MM = 72 / 25.4;
+    var pageWmm = paper === "Letter" ? 215.9 : 210;
+    var pageHmm = paper === "Letter" ? 279.4 : 297;
+    var marginMm = 5;
+    var cardWmm = 63;
+    var cardHmm = 88;
+    var bleedMm = 3;
+    var gapMm = 2;
+    var liveSel = S.sel;
+    pdfBtn.disabled = true;
+    progressEl.textContent = "Rendering print PDF at 300 DPI…";
+    try {
+      var doc = await PDFDocument.create();
+      doc.setTitle("Kablamity Card Studio — print sheet (" + paper + ")");
+      doc.setCreator("Kablamity Card Studio");
+      doc.setProducer("Kablamity Card Studio (pdf-lib)");
+      var font = await doc.embedFont(StandardFonts.Helvetica);
+      var pageW = pageWmm * MM;
+      var pageH = pageHmm * MM;
+      var usableW = (pageWmm - marginMm * 2) * MM;
+      var startX = (pageW - usableW) / 2;
+      var topY = pageH - marginMm * MM;
+      var cellW = cardWmm * MM;
+      var cellH = cardHmm * MM;
+      var bleed = bleedMm * MM;
+      var gap = gapMm * MM;
+      var rowsPerPage = Math.max(1, Math.floor(((pageHmm - marginMm * 2) * MM + gap) / (cellH + gap)));
+      var perPage = rowsPerPage * columns;
+      var page = null;
+      var col = 0;
+      var row = 0;
+      var rendered = 0;
+      var failedPdf = 0;
+      function newPage() {
+        page = doc.addPage([pageW, pageH]);
+        page.setMediaBox(0, 0, pageW, pageH);
+        page.setCropBox(0, 0, pageW, pageH);
+        col = 0;
+        row = 0;
+      }
+      for (var i = 0; i < S.cards.length; i++) {
+        if (cancelled) return;
+        if (!page || col >= columns) {
+          if (page && col >= columns) { row++; col = 0; }
+          if (!page || row >= rowsPerPage) newPage();
+        }
+        progressEl.textContent = "Rendering print PDF — card " + (i + 1) + " of " + S.cards.length + "…";
+        S.sel = i;
+        try { renderAll(); } catch (err) { failedPdf++; continue; }
+        var blob;
+        try {
+          blob = await window.renderPng(300 / 96);
+        } catch (err) {
+          failedPdf++;
+          continue;
+        }
+        var bytes = new Uint8Array(await blob.arrayBuffer());
+        var image = await doc.embedPng(bytes);
+        var x = startX + col * (cellW + gap);
+        var yTop = topY - row * (cellH + gap);
+        var y = yTop - cellH;
+        page.drawImage(image, { x: x, y: y, width: cellW, height: cellH });
+        page.setTrimBox(x, y, cellW, cellH);
+        page.setBleedBox(x - bleed, y - bleed, cellW + bleed * 2, cellH + bleed * 2);
+        if (guide === "crop") {
+          var markLen = 4 * MM;
+          var offset = bleed + 1 * MM;
+          var c = rgb(0, 0, 0);
+          var sw = 0.25;
+          page.drawLine({ start: { x: x - offset - markLen, y: y }, end: { x: x - offset, y: y }, color: c, thickness: sw });
+          page.drawLine({ start: { x: x - offset - markLen, y: y + cellH }, end: { x: x - offset, y: y + cellH }, color: c, thickness: sw });
+          page.drawLine({ start: { x: x + cellW + offset, y: y }, end: { x: x + cellW + offset + markLen, y: y }, color: c, thickness: sw });
+          page.drawLine({ start: { x: x + cellW + offset, y: y + cellH }, end: { x: x + cellW + offset + markLen, y: y + cellH }, color: c, thickness: sw });
+          page.drawLine({ start: { x: x, y: y - offset - markLen }, end: { x: x, y: y - offset }, color: c, thickness: sw });
+          page.drawLine({ start: { x: x + cellW, y: y - offset - markLen }, end: { x: x + cellW, y: y - offset }, color: c, thickness: sw });
+          page.drawLine({ start: { x: x, y: y + cellH + offset }, end: { x: x, y: y + cellH + offset + markLen }, color: c, thickness: sw });
+          page.drawLine({ start: { x: x + cellW, y: y + cellH + offset }, end: { x: x + cellW, y: y + cellH + offset + markLen }, color: c, thickness: sw });
+        }
+        if (guide === "bleed") {
+          page.drawRectangle({ x: x - bleed, y: y - bleed, width: cellW + bleed * 2, height: cellH + bleed * 2, borderColor: rgb(1, 0.25, 0.65), borderWidth: 0.5 });
+        }
+        if (guide === "safe") {
+          var safeMm = 3 * MM;
+          page.drawRectangle({ x: x + safeMm, y: y + safeMm, width: cellW - safeMm * 2, height: cellH - safeMm * 2, borderColor: rgb(0.1, 0.6, 1), borderWidth: 0.5 });
+        }
+        rendered++;
+        col++;
+      }
+      if (!rendered) throw new Error("No cards could be rendered for the print PDF.");
+      var footer = "Kablamity Card Studio — 300 DPI RGB print PDF · " + rendered + " cards · trim 63×88 mm · 3 mm bleed" + (failedPdf ? " · " + failedPdf + " failed" : "");
+      doc.getPages().forEach(function (pg, idx) {
+        pg.drawText(footer + " · page " + (idx + 1) + " of " + doc.getPageCount(), { x: marginMm * MM, y: 4 * MM, size: 7, font: font, color: rgb(0.35, 0.35, 0.35) });
+      });
+      var pdfBytes = await doc.save();
+      var pdfBlob = new Blob([pdfBytes], { type: "application/pdf" });
+      var name = ("kablamity-print-" + paper.toLowerCase() + "-" + columns + "col.pdf");
+      download(pdfBlob, name);
+      progressEl.textContent = "Print PDF downloaded (" + rendered + " cards, 300 DPI)." + (failedPdf ? " " + failedPdf + " card(s) failed to render." : "");
+      pdfBtn.disabled = false;
+    } catch (err) {
+      progressEl.textContent = "Print PDF failed: " + (err && err.message ? err.message : err);
+      pdfBtn.disabled = false;
+    } finally {
+      S.sel = Math.max(0, Math.min(liveSel, S.cards.length - 1));
+      try { renderAll(); } catch (e) {}
+    }
+  }
     md.hidden = false;
     md.innerHTML = `
       <div class="mb studio-modal studio-print-modal" role="dialog" aria-modal="true" aria-labelledby="studio-print-title">
         <button class="studio-close" data-close>Close</button>
         <h2 id="studio-print-title">Print sheet</h2>
-        <p>Cards are arranged for review and home printing. Use your browser print dialog for PDF output.</p>
+        <p>Cards are arranged for review and home printing. Download a 300-DPI print PDF with 3 mm bleed, or use your browser print dialog.</p>
         <div class="studio-print-options">
           <label>Paper <select id="studio-paper"><option value="A4">A4</option><option value="Letter">US Letter</option></select></label>
           <label>Columns <select id="studio-columns"><option value="3">3</option><option value="2">2</option></select></label>
           <label>Print guide <select id="studio-print-guide"><option value="none">None</option><option value="bleed">Bleed</option><option value="crop">Crop marks</option><option value="safe">Safe area</option></select></label>
           <button data-print-action="print" disabled>Rendering cards…</button>
+          <button data-print-action="pdf" disabled>Download print PDF<small>300 DPI · 3 mm bleed</small></button>
         </div>
         <p id="studio-print-progress" role="status" aria-live="polite">Preparing print sheet…</p>
         <div id="studio-print-sheet" class="studio-print-sheet"></div>
@@ -1412,6 +1550,7 @@
     var box = q(".studio-print-modal"),
       sheet = q("#studio-print-sheet"),
       printButton = q('[data-print-action="print"]'),
+      pdfButton = q('[data-print-action="pdf"]'),
       progress = q("#studio-print-progress");
     function updateGuides() {
       var key = q("#studio-print-guide").value;
@@ -1473,6 +1612,13 @@
     box.addEventListener("click", function (e) {
       if (e.target.matches("[data-close]")) return closePrint();
       if (
+        e.target.matches('[data-print-action="pdf"]') &&
+        !pdfButton.disabled
+      ) {
+        downloadPrintPdf();
+        return;
+      }
+      if (
         e.target.matches('[data-print-action="print"]') &&
         !printButton.disabled
       ) {
@@ -1492,6 +1638,7 @@
         restore();
         printButton.disabled = false;
         printButton.textContent = "Print / Save PDF";
+        pdfButton.disabled = false;
         progress.textContent = failed
           ? "Ready to print; " +
             failed +
@@ -2017,23 +2164,57 @@
     stage.innerHTML = before;
     md.hidden = false;
     md.innerHTML =
-      '<div class="mb studio-modal studio-effect-compare-modal" role="dialog" aria-modal="true" aria-labelledby="studio-effect-compare-title"><button class="studio-close" data-close>Close</button><h2 id="studio-effect-compare-title">Effect comparison</h2><div class="studio-compare"><div><b>Current · ' +
+      '<div class="mb studio-modal studio-effect-compare-modal" role="dialog" aria-modal="true" aria-labelledby="studio-effect-compare-title"><button class="studio-close" data-close>Close</button><h2 id="studio-effect-compare-title">Effect comparison</h2><div class="studio-compare-pickers"><label>Effect A<select id="studio-compare-a" aria-label="Effect A"></select></label><label>Effect B<select id="studio-compare-b" aria-label="Effect B"></select></label></div><div class="studio-compare"><div><b>Effect A · ' +
       esc(FX[old].n) +
       "</b>" +
       left +
-      "</div><div><b>Candidate · " +
+      "</div><div><b>Effect B · " +
       esc(FX[candidateEffect].n) +
       "</b>" +
       right +
-      "</div></div><p>Choose the candidate from the Look tab when you are ready to apply it.</p></div>";
+      '</div></div><p>Pick any two effects to compare. Choose the one you prefer from the Look tab when you are ready to apply it.</p></div>';
+    var effects = Object.keys(FX);
+    var pickA = q("#studio-compare-a", md);
+    var pickB = q("#studio-compare-b", md);
+    effects.forEach(function (key) {
+      var optA = document.createElement("option");
+      optA.value = key;
+      optA.textContent = FX[key].n;
+      pickA.appendChild(optA);
+      var optB = document.createElement("option");
+      optB.value = key;
+      optB.textContent = FX[key].n;
+      pickB.appendChild(optB);
+    });
+    pickA.value = old;
+    pickB.value = candidateEffect;
+    function refreshCompare() {
+      var first = pickA.value;
+      var second = pickB.value;
+      if (!FX[first]) first = "auto";
+      if (!FX[second]) second = "auto";
+      var saved = d.effect;
+      d.effect = first;
+      window.renderCard();
+      var leftHtml = stage.innerHTML;
+      d.effect = second;
+      window.renderCard();
+      var rightHtml = stage.innerHTML;
+      d.effect = saved;
+      stage.innerHTML = before;
+      var panes = qa(".studio-compare > div", md);
+      if (panes[0]) panes[0].innerHTML = "<b>Effect A · " + esc(FX[first].n) + "</b>" + leftHtml;
+      if (panes[1]) panes[1].innerHTML = "<b>Effect B · " + esc(FX[second].n) + "</b>" + rightHtml;
+      decorateStage();
+    }
+    pickA.addEventListener("change", refreshCompare);
+    pickB.addEventListener("change", refreshCompare);
     q("[data-close]", md).onclick = closeModal;
     decorateStage();
   }
 
   function fileData(file) {
-    if (!window.KBLImageImport)
-      return Promise.reject(new Error("Shared image importer is unavailable."));
-    return window.KBLImageImport.process(file);
+    return processImage(file);
   }
   function bulkImages(files) {
     var all = files || [];
@@ -2139,7 +2320,7 @@
   function u32(n) {
     return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
   }
-  function zip(files) {
+  function zipStore(files) {
     var chunks = [],
       central = [],
       offset = 0;
@@ -2193,6 +2374,27 @@
     return new Blob(chunks.concat(central).concat([end]), {
       type: "application/zip",
     });
+  }
+  // Compressed ZIP (deflate) via the self-hosted fflate build when present;
+  // falls back to the uncompressed writer above if it failed to load.
+  function zip(files) {
+    var fflate = window.fflate;
+    if (fflate && typeof fflate.zipSync === "function") {
+      try {
+        var entries = {};
+        files.forEach(function (f) {
+          entries[f.name] =
+            f.data instanceof Uint8Array
+              ? f.data
+              : new TextEncoder().encode(f.data);
+        });
+        var zipped = fflate.zipSync(entries, { level: 6 });
+        return new Blob([zipped], { type: "application/zip" });
+      } catch (err) {
+        /* fall through to the uncompressed writer */
+      }
+    }
+    return zipStore(files);
   }
   function exportZip() {
     if (typeof window.renderPng !== "function") {
@@ -2367,12 +2569,12 @@
     else if (e.key === "ArrowLeft" && S.sel > 0) selectCard(S.sel - 1);
   }
 
-  window.renderCard = function () {
+  function renderCardStudio() {
     originalRender();
     decorateStage();
     identity();
-  };
-  window.buildEditor = function () {
+  }
+  function buildEditorStudio() {
     originalBuild();
     qa(".tabs [data-tab]").forEach(function (b) {
       b.textContent =
@@ -2386,12 +2588,13 @@
         }[b.dataset.tab] || b.textContent;
     });
     identity();
-  };
-  window.save = function () {
-    if (typeof originalSave === "function") originalSave.apply(this, arguments);
+  }
+  function saveStudio() {
+    if (typeof window.__kblEditorSave === "function") window.__kblEditorSave.apply(this, arguments);
+    else if (typeof originalSave === "function") originalSave.apply(this, arguments);
     setStatus("Saving…", "saving");
     clearTimeout(saveTimer);
-  };
+  }
   window.kblStorageStatus = function (message, kind) {
     setStatus(message || "Saved locally", kind || "saved");
     qa(".kbl-reload").forEach(function (button) { button.remove(); });
@@ -2421,8 +2624,8 @@
   setTimeout(function () {
     identity();
     decorateStage();
-    if (window.KBLStorage && window.KBLStorage.startupWarning)
-      setStatus(window.KBLStorage.startupWarning, "error");
+    if (KBLStorage && KBLStorage.startupWarning)
+      setStatus(KBLStorage.startupWarning, "error");
     else setStatus("Saved locally", "saved");
   }, 0);
-})();
+export { renderCardStudio, buildEditorStudio, saveStudio };
