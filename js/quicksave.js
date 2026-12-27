@@ -13,8 +13,9 @@ function toast(text) {
   document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800);
 }
 function save(then) {
-  KBLStorage.save(S).then(function () { mark(); toast("Saved ✓"); if (then) then(); })
-    .catch(function (e) { toast("Not saved: " + e.message); });
+  if (window.kblStorageStatus) window.kblStorageStatus("Saved locally", "saving");
+  KBLStorage.save(S).then(function () { mark(); toast("Saved ✓"); if (window.kblStorageStatus) window.kblStorageStatus("Saved locally", "saved"); if (then) then(); })
+    .catch(function (e) { toast("Not saved: " + e.message); if (window.kblStorageStatus) window.kblStorageStatus((e && e.message) || "Could not save", "error"); });
 }
 /* The baseline is the card as it was when you first touched it in Design. */
 var inDesign = function () { return document.body.dataset.workspaceView === "design"; };

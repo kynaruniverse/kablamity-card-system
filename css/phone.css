@@ -512,21 +512,6 @@ body.studio-mobile-workspace .studio-backup-status[data-state="critical"] {
   color: #ffd9df;
 }
 
-body.studio-mobile-workspace #studio-mobile-saved {
-  position: absolute;
-  top: calc(2px + env(safe-area-inset-top));
-  right: 60px;
-  z-index: 3;
-  padding: 1px 6px;
-  color: var(--u-muted, #9ffaff);
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1.2;
-  pointer-events: none;
-}
-body.studio-mobile-workspace #studio-mobile-saved[data-state="saving"] { color: var(--u-accent, #ffc933); }
-body.studio-mobile-workspace #studio-mobile-saved[data-state="error"] { color: var(--u-danger, #ff6e7a); }
-
 /* Compact Cards view */
 body.studio-mobile-workspace #studio-card-grid[data-view="compact"] {
   grid-template-columns: repeat(3, minmax(0, 1fr));

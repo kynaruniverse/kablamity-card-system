@@ -124,10 +124,25 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
       n.textContent = t;
       n.dataset.state = kind || "saved";
     });
-    var mobileSaved = q("#studio-mobile-saved");
-    if (mobileSaved) {
-      mobileSaved.textContent = kind === "saving" ? "Saving…" : kind === "error" ? "Needs attention" : "Saved";
-      mobileSaved.dataset.state = kind || "saved";
+    var saveBtn = q(".qs-btn");
+    if (saveBtn) {
+      if (kind === "saving") {
+        clearTimeout(saveBtn._kblReset);
+        saveBtn.textContent = "Saving…";
+        saveBtn.dataset.state = "saving";
+      } else if (kind === "error") {
+        clearTimeout(saveBtn._kblReset);
+        saveBtn.textContent = "Not saved";
+        saveBtn.dataset.state = "error";
+      } else if (saveBtn.dataset.state !== "saved") {
+        clearTimeout(saveBtn._kblReset);
+        saveBtn.textContent = "Saved";
+        saveBtn.dataset.state = "saved";
+        saveBtn._kblReset = setTimeout(function () {
+          saveBtn.textContent = "Save";
+          saveBtn.dataset.state = "";
+        }, 1500);
+      }
     }
   }
   function backupLabel() {

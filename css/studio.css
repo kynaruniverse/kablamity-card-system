@@ -1505,19 +1505,6 @@ body.studio-exporting #dock {
     grid-template-columns: 44px 44px minmax(0, 1fr) repeat(4, 44px);
   }
 
-  #studio-mobile-saved {
-    position: absolute;
-    top: calc(1px + env(safe-area-inset-top));
-    right: 10px;
-    z-index: 2;
-    padding: 1px 4px;
-    color: #9ffaff;
-    font-size: 9px;
-    font-weight: 800;
-    pointer-events: none;
-  }
-  #studio-mobile-saved[data-state="saving"] { color: var(--studio-warn); }
-  #studio-mobile-saved[data-state="error"] { color: #ff6e7a; }
 
   #studio-mobile-menu:not([hidden]) {
     display: block !important;
