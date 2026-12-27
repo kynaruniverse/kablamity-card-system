@@ -19,14 +19,12 @@ function typing() {
 }
 function syncViewport() {
   if (!isMobile()) {
-    root.style.removeProperty("--vvh");
     body.classList.remove("kb-open");
     return;
   }
   var vv = window.visualViewport;
   var h = vv ? vv.height : window.innerHeight;
   if (!typing()) fullHeight = Math.max(window.innerHeight, h);
-  root.style.setProperty("--vvh", Math.round(h) + "px");
   body.classList.toggle("kb-open", typing() && fullHeight - h > 120);
 }
 if (window.visualViewport) window.visualViewport.addEventListener("resize", syncViewport);

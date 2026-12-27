@@ -273,3 +273,9 @@ body.fs #stage .wrap { width: min(88vw, 62vh); }
 .high-contrast .fxl { opacity: .45 !important; }
 
 .msg { font-size: 12px; opacity: .72; }
+
+/* Desktop: unstyled <summary> in the editor should match label styling.
+   Mobile has its own rule in phone.css (#tp summary) that wins by cascade. */
+@media (min-width: 721px) {
+  #ed details > summary { font: inherit; font-size: 13px; font-weight: 700; }
+}

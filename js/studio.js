@@ -131,16 +131,26 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
     }
   }
   function backupLabel() {
+    return backupInfo().text;
+  }
+  function backupInfo() {
     var value = "";
-    try {
-      value = localStorage.getItem(BACKUP_KEY) || "";
-    } catch (err) {}
-    if (!value) return "Last project backup: Never";
+    try { value = localStorage.getItem(BACKUP_KEY) || ""; } catch (err) {}
+    if (!value) return { state: "warning", text: "No project backup yet. Export a backup to keep a separate copy." };
     var date = new Date(value);
-    return (
-      "Last project backup: " +
-      (isNaN(date.getTime()) ? value : date.toLocaleString())
-    );
+    if (isNaN(date.getTime())) return { state: "warning", text: "Last backup time is unknown. Export a fresh backup." };
+    var days = Math.floor((Date.now() - date.getTime()) / 86400000);
+    if (days < 1) return { state: "ok", text: "Last backup: today." };
+    if (days < 14) return { state: "ok", text: "Last backup: " + days + " day" + (days === 1 ? "" : "s") + " ago." };
+    if (days < 30) return { state: "warning", text: "Last backup: " + days + " days ago. Export a fresh backup." };
+    return { state: "critical", text: "Last backup: " + days + " days ago. Export a backup soon." };
+  }
+  function updateBackupLabel() {
+    var info = backupInfo();
+    qa(".studio-backup-status").forEach(function (node) {
+      node.textContent = info.text;
+      node.dataset.state = info.state;
+    });
   }
   function commit(message) {
     save();
@@ -432,6 +442,7 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
         " · " +
         (c.name || "Untitled card");
     }
+    updateBackupLabel();
   }
 
   function addShell() {
@@ -452,6 +463,7 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
         <button type="button" data-studio="compare">Compare effects</button>
         <button type="button" data-studio="zip">Export set ZIP</button>
         <button type="button" data-studio="project-save">Save project backup</button>
+        <button type="button" data-studio="project-open">Open project</button>
         <label class="studio-theme">Workspace
           <select data-studio-theme>
             ${Object.keys(THEMES)
@@ -496,7 +508,7 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
     mobileMenu.innerHTML = `
       <div class="studio-mobile-menu-head"><strong>Tools</strong><button data-studio="tools">Done</button></div>
       <label class="studio-tools-search">Search tools<input type="search" id="studio-tools-search" placeholder="Search tools" autocomplete="off"></label>
-      <div class="studio-tool-group"><h3>Review</h3><div class="studio-mobile-menu-grid"><button data-studio="gallery">Organize gallery</button><button data-studio="dashboard">Set readiness</button><button data-studio="all-cards">All cards</button><button data-studio="design-guide">Design guide</button></div></div>
+      <div class="studio-tool-group"><h3>Review</h3><div class="studio-mobile-menu-grid"><button data-studio="gallery">Organize gallery</button><button data-studio="dashboard">Set readiness</button></div></div>
       <div class="studio-tool-group"><h3>Adjust</h3><div class="studio-mobile-menu-grid"><button data-studio="crop">Crop &amp; focus</button><button data-studio="texture">Texture library</button><button data-studio="light">Studio light</button><button data-studio="compare">Compare effects</button></div></div>
       <div class="studio-tool-group"><h3>Export and project</h3><div class="studio-mobile-menu-grid"><button data-studio="export-center">Export center</button><button data-studio="zip">Export set ZIP</button><button data-studio="project-save">Save project</button><button data-studio="project-open">Open project</button></div></div>
       <div class="studio-tool-group"><h3>History</h3><div class="studio-mobile-menu-grid"><button data-studio="undo">Undo</button><button data-studio="redo">Redo</button><button data-studio="export">Current card PNG</button><button data-studio="capture">Capture mode</button></div></div>
@@ -1173,8 +1185,7 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
       try {
         localStorage.setItem(BACKUP_KEY, now);
       } catch (err) {}
-      var backupNode = q("#studio-backup-status");
-      if (backupNode) backupNode.textContent = backupLabel();
+      updateBackupLabel();
       setStatus("Project backup exported", "saved");
       return true;
     } catch (err) {
@@ -1393,6 +1404,8 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
           <button data-export-action="png">Current card PNG<small>One rendered card</small></button>
           <button data-export-action="zip">Complete set ZIP<small>PNG cards plus JSON</small></button>
           <button data-export-action="project">Project file<small>Portable .kblset.json</small></button>
+          <button data-export-action="project-open">Open project<small>Import a .kblset.json backup</small></button>
+          
           <button data-export-action="print">Print sheet<small>A4 / Letter preview</small></button>
         </div>
       </div>`;
@@ -1403,6 +1416,10 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
       if (a.dataset.exportAction === "png") window.exportPng();
       else if (a.dataset.exportAction === "zip") exportZip();
       else if (a.dataset.exportAction === "project") saveProject();
+      else if (a.dataset.exportAction === "project-open") {
+        var projectInput = q("#studio-project-file");
+        if (projectInput) projectInput.click();
+      }      
       else showPrintSheet();
     });
   }

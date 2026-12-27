@@ -27,7 +27,7 @@ Neon Edge Sweep is the clearest replacement direction for scanlines, and Afterbu
 
 ## Changes made to the working project
 
-Cyber Scanlines, Warning Flash, Signal Glitch, and Fractured Glass are no longer active card effects. The scanline texture choice and the built-in Neon Dusk scanline overlay are also removed. The old scanline SVG remains in the assets folder, but the app no longer offers or renders it.
+Cyber Scanlines, Warning Flash, Signal Glitch, and Fractured Glass are no longer active card effects. The scanline texture choice and the built-in Neon Dusk scanline overlay are also removed.
 
 Saved cards using a retired effect now fall back to the rarity-based **Auto** look. Saved presets with unsupported effects are discarded. Imported projects receive the same effect fallback, and saved scanline texture choices are cleared. A browser smoke test confirmed the migration and a clean page load.
 

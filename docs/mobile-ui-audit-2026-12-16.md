@@ -1,5 +1,7 @@
 # Mobile UI performance and accessibility audit
 
+> **Historical snapshot.** Counts and measurements reflect the audit run date. See `docs/implementation-status.md` for current state.
+
 **Run date:** 2026-12-16  
 **Scope:** Mobile home view, editor bottom sheet, and More menu  
 **Application:** Local static copy at `http://127.0.0.1:8000/`

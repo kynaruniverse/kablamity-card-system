@@ -847,9 +847,6 @@ function save() {
     }
 
     switch (b.id) {
-      case "b_add_art":
-        q("#f_img").click();
-        break;
       case "b_rm": d.img = null; d.cutout = null; d.fit = 0; save(); renderCardViaWindow(); renderPanel(); break;
       case "b_cut_rm": d.cutout = null; save(); renderCardViaWindow(); renderPanel(); msg("Cutout removed."); break;
       case "b_back_rm": d.backImg = null; save(); renderCardViaWindow(); renderPanel(); msg("Back artwork removed."); break;

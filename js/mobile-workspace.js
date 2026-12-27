@@ -64,6 +64,7 @@ app.innerHTML = [
   '  </div>',
   '  <p class="studio-local-note"><strong>Saved on this device.</strong> Project data is stored in this browser. Download a project backup to move it or keep a separate copy.</p>',
   '  <p class="studio-storage-health" id="studio-storage-health" role="status">Checking storage space…</p>',
+  '  <p class="studio-backup-status" role="status"></p>',
   '  <p class="studio-export-status" data-studio-status data-state="saved" aria-live="polite">Saved locally</p>',
   '</section>',
   '<nav id="studio-mobile-actions" aria-label="Main navigation"><button type="button" data-workspace-view="cards" aria-current="page"><span aria-hidden="true">▦</span>Cards</button><button type="button" data-workspace-view="design"><span aria-hidden="true">✎</span>Design</button><button type="button" data-workspace-view="review"><span aria-hidden="true">✓</span>Review</button><button type="button" data-workspace-view="export"><span aria-hidden="true">⇧</span>Export</button></nav>'
@@ -357,6 +358,7 @@ function mountMobile() {
   app.dataset.mounted = "true";
   if (topbar) {
     topbar.innerHTML = '<button type="button" class="studio-back-chip" data-ws-action="back-cards" aria-label="Back to all cards"><span aria-hidden="true">&#8592;</span> Cards</button><div class="studio-topbar-title"><strong>Kablamity</strong><span id="studio-mobile-card-label"></span></div><button type="button" class="studio-icon-button studio-pager-button" data-ws-action="previous" aria-label="Previous card">&#8249;</button><button type="button" class="studio-icon-button studio-pager-button" data-ws-action="next" aria-label="Next card">&#8250;</button><button type="button" class="studio-icon-button" data-ws-action="tools" aria-label="More tools"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>';
+    topbar.innerHTML += '<span id="studio-mobile-saved" aria-live="polite">Saved</span>';
     app.insertBefore(topbar, app.firstChild);
   }
   stageSlot.appendChild(dock);

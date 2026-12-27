@@ -6,7 +6,7 @@ This project contains the Kablamity Card Studio source and test suite after the 
 
 ## Verification completed
 
-The smoke suite was run before Batch 4 edits and passed 35/35. It was run again after the final Batch 4 edits and passed 35/35.
+The smoke suite was run before Batch 4 edits and passed 46/46. It was run again after the final Batch 4 edits and passed 46/46.
 
 Run the suite from the project root with:
 
@@ -70,7 +70,7 @@ The main source changes are in:
 - `js/studio.js`
 - `css/styles.css`
 - `css/studio.css`
-- `css/mobile-merge.css`
+- `css/phone.css`
 - `tests/smoke.cjs`
 
 The ZIP also contains all unchanged source files, assets, package files, tests, and existing documentation.

@@ -17,7 +17,6 @@ css/editor.css          editor controls, toolbar, and accessibility
 css/studio.css          gallery, themes, print preview, and responsive workspace
 js/storage.js           startup, IndexedDB artwork storage, and module loader
 js/image-import.js      shared image validation and resizing
-js/export-assets.js     inlining fonts, textures, and images for card exports
 js/set1-data.js         the 50-card seed roster
 js/app.js               card state, rendering, and base export
 js/editor.js            editing, review fields, undo, and export controls
@@ -27,7 +26,7 @@ assets/                 icons, fonts, effects, textures, frames, backs, and prin
 docs/                   research, audit, implementation, and comparison files
 ```
 
-`index.html` loads `js/storage.js`. The storage module restores saved artwork, then loads the shared image importer, card data, renderer, editor, export asset inliner, Studio modules, and the mobile workspace in order.
+`index.html` loads `js/boot.js`. The boot module initialises storage, then dynamically imports the image importer, card data, renderer, editor, Studio modules, and the mobile workspace in order.
 
 ## Run locally
 
@@ -39,12 +38,12 @@ Open `http://localhost:8000`. Opening `index.html` directly can block PNG export
 
 ## Tests
 
-Use Node.js 20 or newer. Run `npm ci`, then `npx playwright install chromium`, then `npm test`. The 28-check Playwright suite covers mobile navigation and layout, axe-core accessibility across primary and specialized dialogs, search and filters, design editing and deep links, review status and comparison, artwork persistence and variants, texture and crop tools, studio lighting, capture mode, print setup, project backup/import, PNG output, offline startup, and desktop layout. It emulates an iPhone 13 and Pixel 7; physical Android device testing has not been done. If Chromium is already installed system-wide, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` (for example `/usr/bin/chromium`) when running `npm test`. GitHub Actions runs the same suite on pushes and pull requests to `main`.
+Use Node.js 20 or newer. Run `npm ci`, then `npx playwright install chromium`, then `npm test`. The 46-check Playwright suite covers mobile navigation and layout, axe-core accessibility across primary and specialized dialogs, search and filters, design editing and deep links, review status and comparison, artwork persistence and variants, texture and crop tools, studio lighting, capture mode, print setup, project backup/import, PNG output, offline startup, and desktop layout. It emulates an iPhone 13 and Pixel 7; physical Android device testing has not been done. If Chromium is already installed system-wide, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` (for example `/usr/bin/chromium`) when running `npm test`. GitHub Actions runs the same suite on pushes and pull requests to `main`.
 
 ## Mobile workflow
 
 - **Cards** is the searchable card library with quick filters for all cards, missing artwork, drafts, and approved art. Selecting a card opens its Design route using a stable card ID.
-- **Design** keeps the existing card renderer and editor controls, with a dedicated preview and clear **Artwork**, **Style**, **Details**, and **Effects** sections. Card names, rarity, effects, and artwork continue to use the existing save/render pipeline.
+- **Design** keeps the existing card renderer and editor controls, with a dedicated preview and clear **Artwork**, **Card Details**, and **Effects** sections. Card names, rarity, effects, and artwork continue to use the existing save/render pipeline.
 - **Review** shows art-status and Keep/Maybe/Cut decisions, filterable review cards, progress counts, and side-by-side comparison of two selected cards.
 - **Export** distinguishes current-card PNG, complete-set ZIP, project backup/import, and print-sheet actions, and notes that project data is stored on the current device.
 
@@ -58,7 +57,7 @@ Use the **Project backup** action or Studio tools to download a portable `.kblse
 
 ## Editor and artwork review
 
-The underlying editor tabs are **Art**, **Look**, **Info**, **Stats**, **Text**, and **More**. The mobile Design section selector presents the most common work as Artwork, Style, Details, and Effects. Uploads use a shared validator and image resizer. Saved art variants keep their own crop settings and can be previewed side by side.
+The underlying editor tabs are **Art**, **Look**, **Info**, **Stats**, **Text**, and **More**. The mobile Design section selector presents the most common work as Artwork, Card Details, and Effects. Uploads use a shared validator and image resizer. Saved art variants keep their own crop settings and can be previewed side by side.
 
 Each card has an art status: **Pending art**, **Draft**, or **Approved**. It also has a set decision: **Keep**, **Maybe**, or **Cut**. Review filters and two-card comparison use these fields.
 
