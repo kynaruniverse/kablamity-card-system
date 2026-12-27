@@ -27,21 +27,5 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ],
-  "screenshots": [
-    {
-      "src": "assets/screenshots/cards.webp",
-      "sizes": "780x1688",
-      "type": "image/webp",
-      "form_factor": "narrow",
-      "label": "Browse and filter the whole set"
-    },
-    {
-      "src": "assets/screenshots/design.webp",
-      "sizes": "780x1688",
-      "type": "image/webp",
-      "form_factor": "narrow",
-      "label": "Design a card with the preview pinned"
-    }
   ]
 }
