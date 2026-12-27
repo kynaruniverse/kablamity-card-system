@@ -526,3 +526,78 @@ body.studio-mobile-workspace #studio-mobile-saved {
 }
 body.studio-mobile-workspace #studio-mobile-saved[data-state="saving"] { color: var(--u-accent, #ffc933); }
 body.studio-mobile-workspace #studio-mobile-saved[data-state="error"] { color: var(--u-danger, #ff6e7a); }
+
+/* Compact Cards view */
+body.studio-mobile-workspace #studio-card-grid[data-view="compact"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+body.studio-mobile-workspace #studio-card-grid[data-view="compact"] .studio-library-card {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 5px;
+  gap: 5px;
+}
+body.studio-mobile-workspace #studio-card-grid[data-view="compact"] .studio-card-badges {
+  display: none;
+}
+body.studio-mobile-workspace #studio-card-grid[data-view="compact"] .studio-rarity-tag {
+  font-size: 8px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+body.studio-mobile-workspace #studio-card-grid[data-view="compact"] .studio-library-title strong {
+  font-size: 11px;
+  line-height: 1.1;
+  -webkit-line-clamp: 2;
+}
+body.studio-mobile-workspace #studio-card-grid[data-view="compact"] .studio-library-title small {
+  font-size: 9px;
+}
+body.studio-mobile-workspace #studio-card-grid[data-view="compact"] .studio-card-placeholder {
+  font-size: 14px;
+}
+body.studio-mobile-workspace #studio-card-grid[data-view="compact"] .studio-card-placeholder small {
+  display: none;
+}
+
+/* Bulk review actions */
+body.studio-mobile-workspace .studio-review-bulk {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--u-line, #303a46);
+  border-radius: 12px;
+  background: var(--u-panel, #1a222b);
+}
+body.studio-mobile-workspace .studio-review-bulk-heading {
+  color: var(--u-ink, #f3f5f8);
+  font-size: 12px;
+  font-weight: 800;
+}
+body.studio-mobile-workspace .studio-review-bulk-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+body.studio-mobile-workspace .studio-review-bulk-row > span {
+  flex: 0 0 auto;
+  min-width: 56px;
+  color: var(--u-muted, #aeb9c5);
+  font-size: 11px;
+  font-weight: 700;
+}
+body.studio-mobile-workspace .studio-review-bulk-row button {
+  flex: 1 1 0;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 1px solid var(--u-line, #303a46);
+  border-radius: 8px;
+  background: var(--u-input, #1e2430);
+  color: var(--u-ink, #f3f5f8);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
