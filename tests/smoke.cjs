@@ -212,7 +212,7 @@ async function openStudioTool(page, action) {
       const registration = await Promise.race([navigator.serviceWorker.ready, new Promise((resolve) => { timer = setTimeout(() => resolve(null), 10000); })]);
       clearTimeout(timer);
       if (!registration) return { ready: false };
-      const cache = await caches.open("kbl-shell-v15");
+      const cache = await caches.open("kbl-shell-v18");
       const cached = (await cache.keys()).map((request) => new URL(request.url).pathname);
       return { ready: !!registration.active, icons: manifest.icons.length, module: cached.some((path) => path.endsWith("/js/mobile-workspace.js")), modernScreenshot: cached.some((path) => path.endsWith("/js/vendor/modern-screenshot.mjs")), pdfLib: cached.some((path) => path.endsWith("/js/vendor/pdf-lib.min.js")), fflate: cached.some((path) => path.endsWith("/js/vendor/fflate.min.js")) };
     });
@@ -610,7 +610,7 @@ async function openStudioTool(page, action) {
     // Interval polling (not rAF): parseSavedState() runs synchronously in
     // init() and sets readFailed/startupWarning before any rendering.
     try {
-      await page.waitForFunction(() => window.KBLStorage && (KBLStorage.readFailed === true || !!KBLStorage.startupWarning), null, { polling: 100, timeout: 15000 });
+      await page.waitForFunction(() => window.KBLStorage && (KBLStorage.readFailed === true || !!KBLStorage.startupWarning) && window.S && S.cards && S.cards.length, null, { polling: 100, timeout: 15000 });
     } catch (waitError) {
       const probe = await page.evaluate(() => ({
         hasKBLStorage: !!window.KBLStorage,
@@ -672,6 +672,8 @@ async function openStudioTool(page, action) {
       const db = await new Promise((resolve, reject) => { const r = indexedDB.open("kablamity-card-studio", 1); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
       await new Promise((resolve, reject) => { const tx = db.transaction("artwork", "readwrite"); tx.objectStore("artwork").delete("legacy-art-1"); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
       db.close();
+      // The app saves on pagehide; block that so the reload sees the injected legacy data.
+      Storage.prototype.setItem = () => {};
     }, tiny);
     await page.reload();
     await page.waitForSelector("#studio-card-grid .studio-library-card", { state: "attached", timeout: 10000 });
@@ -716,6 +718,10 @@ async function openStudioTool(page, action) {
     assert(await page.locator("#studio-card-grid .studio-library-card").count() === expected, "app became unusable after a quota failure");
   });
   await test("B5 full backup round trip preserves artwork bytes", async () => {
+    await page.evaluate(async () => {
+      S.cards[0].img = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=";
+      await KBLStorage.save(S);
+    });
     const exported = await page.evaluate(async () => {
       const downloadPromise = new Promise((resolve) => {
         const original = URL.createObjectURL;
@@ -836,6 +842,10 @@ async function openStudioTool(page, action) {
     assert(/not recognized|unsupported/.test(after.status), "hostile import produced no rejection status: " + after.status);
   });
   await test("B5 concurrent saves serialize without losing artwork", async () => {
+    await page.evaluate(async () => {
+      S.cards[0].img = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=";
+      await KBLStorage.save(S);
+    });
     const result = await page.evaluate(async () => {
       S.cards[0].name = "Concurrent Save";
       const saves = [KBLStorage.save(S), KBLStorage.save(S), KBLStorage.save(S)];

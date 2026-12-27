@@ -534,8 +534,7 @@ function save() {
       var h = '<label class="pick">Upload image<input type="file" accept="image/*" id="f_img" hidden></label>';
       h += '<p class="hint">' + (d.img
         ? "Image added. Upload another to replace it, or drop one onto the card."
-        : "No image yet, so this card shows generated art. Add artwork to make this card review-ready, or drop an image onto the card.") + "</p>";
-      if (!d.img) h += '<button type="button" id="b_add_art" class="studio-add-art">Add artwork</button>';
+        : "No image yet, so this card shows generated art. Upload an image to make this card review-ready, or drop an image onto the card.") + "</p>";
       if (d.img) {
         h += seg("fit", [["0", "Fill card"], ["1", "Fit with blur"]], d.fit ? 1 : 0);
         h += slider("f_py", "Move art up and down", y);

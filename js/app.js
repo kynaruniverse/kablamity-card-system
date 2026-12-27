@@ -382,8 +382,14 @@ function bg(t) {
     '<rect width="200" height="280" fill="url(#g' +
     t +
     ')"/>' +
-    '<circle cx="100" cy="105" r="44" style="fill:var(--s3)" opacity=".85"/>' +
+    '<circle cx="100" cy="105" r="50" style="fill:var(--s3)" opacity=".92"/>' +
+    /* sunset slats across the lower half of the sun */
+    '<path d="M46 112h108v2H46zM46 123h108v3H46zM46 134h108v4H46zM46 146h108v5H46z" style="fill:var(--s2)"/>' +
+    /* skyline on the horizon */
+    '<path d="M0 170v-18h14v-12h12v20h10v-30h8v-8h6v38h16v-10h14v10h40v-16h10v-24h12v40h10v-22h16v14h14v-28h10v46h8v-12z" style="fill:var(--s4)" opacity=".8"/>' +
     '<rect y="170" width="200" height="110" style="fill:var(--s4)"/>' +
+    /* neon road grid */
+    '<path d="M0 171H200M0 180H200M0 194H200M0 216H200M0 250H200M100 170L-90 280M100 170L-10 280M100 170L60 280M100 170L140 280M100 170L210 280M100 170L290 280" fill="none" style="stroke:var(--s3)" stroke-width=".7" opacity=".45"/>' +
     "</svg>"
   );
 }
