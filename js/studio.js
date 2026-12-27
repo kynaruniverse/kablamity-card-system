@@ -483,24 +483,9 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
     topbar.id = "studio-mobile-topbar";
     topbar.setAttribute("role", "navigation");
     topbar.setAttribute("aria-label", "Card controls");
-    topbar.innerHTML =
-      '<button type="button" data-studio="prev" class="studio-top-icon" aria-label="Previous card">‹</button>' +
-      '<button type="button" data-studio="next" class="studio-top-icon" aria-label="Next card">›</button>' +
-      '<button type="button" data-studio="picker" id="studio-mobile-card-picker" class="studio-mobile-card-picker" title="Search and choose card"><span id="studio-mobile-card-label">KBL 001 / 050</span></button>' +
-      '<button type="button" data-studio="tools" class="studio-top-icon" aria-label="Open tools">⋯</button>' +
-      '<button type="button" data-studio="undo" class="studio-top-icon" aria-label="Undo">↶</button>' +
-      '<button type="button" data-studio="redo" class="studio-top-icon" aria-label="Redo">↷</button>' +
-      '<button type="button" data-studio="export" class="studio-top-icon" aria-label="Export current card">⇩</button>' +
-      '<span id="studio-mobile-saved" aria-live="polite">Saved</span>';
     document.body.insertBefore(topbar, document.body.firstChild);
-    topbar.addEventListener("click", toolClick);
     var mobile = document.createElement("nav");
     mobile.id = "studio-mobile-actions";
-    mobile.innerHTML =
-      '<button data-studio="cards" aria-label="Open cards gallery">Cards</button>' +
-      '<button data-studio="look" aria-label="Open card look controls">Look</button>' +
-      '<button data-studio="edit-sheet" aria-label="Edit card fields" aria-controls="editor-sheet" aria-expanded="false">Edit</button>' +
-      '<button data-studio="export-center" aria-label="Open export actions">Export</button>';
     panel.appendChild(mobile);
     var mobileMenu = document.createElement("div");
     mobileMenu.id = "studio-mobile-menu";
@@ -520,7 +505,6 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
     panel.appendChild(mobileMenu);
 
     tools.addEventListener("click", toolClick);
-    mobile.addEventListener("click", toolClick);
     mobileMenu.addEventListener("click", toolClick);
     q("#studio-tools-search").addEventListener("input", function (e) {
       var query = e.target.value.toLowerCase().trim();

@@ -1362,15 +1362,6 @@ body.studio-exporting #dock {
     color: #f7edff;
   }
 
-  #panel > #studio-identity,
-  #studio-tools,
-  #labbar,
-  #dock .cs,
-  #dock > #rar,
-  #studio-mobile-menu {
-    display: none !important;
-  }
-
   .page-heading {
     position: absolute;
     width: 1px;
@@ -1387,59 +1378,6 @@ body.studio-exporting #dock {
     display: block;
     width: 100%;
     min-height: calc(100dvh - 136px);
-  }
-
-  #studio-mobile-topbar {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 120;
-    display: grid;
-    grid-template-columns: 40px 40px minmax(0, 1fr) 40px 40px 40px;
-    gap: 4px;
-    align-items: center;
-    min-height: 58px;
-    padding: 6px 8px;
-    padding-top: calc(6px + env(safe-area-inset-top));
-    background: #0b0614;
-    border-bottom: 1px solid #6a4f86;
-    box-shadow: 0 8px 24px #0008;
-  }
-
-  .studio-top-icon {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: 1px solid #6a4f86;
-    border-radius: 10px;
-    background: #17102b;
-    color: #f7edff;
-    font-size: 22px;
-    line-height: 1;
-  }
-
-  .studio-mobile-card-picker {
-    position: relative;
-    display: grid;
-    min-width: 0;
-    min-height: 44px;
-    align-items: center;
-    padding: 0 30px 0 12px;
-    border: 1px solid #6a4f86;
-    border-radius: 12px;
-    background: #17102b;
-    color: #f7edff;
-    overflow: hidden;
-    text-align: left;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .studio-mobile-card-picker::after {
-    content: "⌄";
-    position: absolute;
-    right: 11px;
-    color: #4ff0ff;
-    pointer-events: none;
   }
 
   #studio-mobile-card-label {
