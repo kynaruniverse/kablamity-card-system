@@ -329,7 +329,7 @@ body.studio-mobile-workspace[data-ui="dark"], body.studio-mobile-workspace[data-
   body[data-workspace-view="design"] #studio-mobile-topbar .studio-pager-button { display: none; }
   body[data-workspace-view="design"] .studio-topbar-title strong { display: none; }
   body:not([data-workspace-view="design"]) #studio-mobile-topbar .qs-btn { display: none; }
-  #studio-mobile-topbar .qs-btn { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 0; background: color-mix(in srgb, var(--u-accent) 22%, transparent); color: var(--u-accent); font-size: 14px; font-weight: 800; transition: transform .12s ease, background .15s ease, opacity .15s ease; }
+  #studio-mobile-topbar .qs-btn { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 0; background: color-mix(in srgb, var(--u-accent) 22%, transparent); color: color-mix(in srgb, var(--u-accent) 70%, var(--u-ink)); font-size: 14px; font-weight: 800; transition: transform .12s ease, background .15s ease, opacity .15s ease; }
   #studio-mobile-topbar .qs-btn:active { transform: scale(0.97); }
   #studio-mobile-topbar .qs-btn[data-state="saving"] { opacity: 0.75; }
   #studio-mobile-topbar .qs-btn[data-state="saved"] { background: color-mix(in srgb, var(--u-accent) 40%, transparent); }

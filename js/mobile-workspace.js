@@ -41,7 +41,7 @@ app.setAttribute("aria-label", "Kablamity Card Studio workspace");
 app.innerHTML = [
   '<section class="studio-workspace-view" id="studio-view-cards" aria-labelledby="studio-cards-heading">',
   '  <div class="studio-view-heading"><div><p class="studio-eyebrow">The Leonida Collection</p><h1 id="studio-cards-heading">Your cards</h1><p class="studio-view-subtitle" id="studio-cards-count"></p></div><div class="studio-design-head-actions"><button type="button" class="studio-secondary" data-ws-action="toggle-view" aria-pressed="false">Compact</button><button type="button" class="studio-primary" data-ws-action="add-card">+ New card</button></div></div>',
-  '  <label class="studio-search"><span aria-hidden="true">⌕</span><input id="studio-card-search" type="search" placeholder="Search name, number, tag, subtype, or ability" autocomplete="off" aria-label="Search cards"><button type="button" class="studio-search-clear" data-ws-action="clear-search" aria-label="Clear search"><span aria-hidden="true">×</span></button></label>',
+  '  <label class="studio-search"><span aria-hidden="true">⌕</span><input id="studio-card-search" type="search" placeholder="Search name, number, tag, or subtype" autocomplete="off" aria-label="Search cards"><button type="button" class="studio-search-clear" data-ws-action="clear-search" aria-label="Clear search"><span aria-hidden="true">×</span></button></label>',
   '  <div class="studio-filter-chips" role="group" aria-label="Filter cards"><button type="button" data-card-filter="all">All</button><button type="button" data-card-filter="needs-art">Needs art</button><button type="button" data-card-filter="draft">Draft</button><button type="button" data-card-filter="approved">Approved</button></div>',
   '  <div class="studio-card-grid" id="studio-card-grid" aria-live="polite"></div>',
   '  <button type="button" class="studio-secondary studio-advanced-link" data-ws-action="advanced-gallery">Advanced set tools</button>',
@@ -49,7 +49,7 @@ app.innerHTML = [
   '<section class="studio-workspace-view" id="studio-view-design" aria-labelledby="studio-design-heading" hidden>',
   '  <div class="studio-design-head"><div><p class="studio-eyebrow">Selected card</p><h1 id="studio-design-heading">Design card</h1><p id="studio-design-meta"></p></div><div class="studio-design-head-actions"><button type="button" class="studio-icon-button" data-ws-action="undo" aria-label="Undo">↶</button><button type="button" class="studio-icon-button" data-ws-action="redo" aria-label="Redo">↷</button></div></div>',
   '  <div id="studio-design-stage"></div>',
-  '  <div class="studio-focus-row"><button type="button" class="studio-secondary" data-ws-action="focus-preview" aria-pressed="false">Focus preview</button><button type="button" class="studio-secondary" data-ws-action="flip" aria-label="Show back" aria-pressed="false">Flip</button><button type="button" class="studio-secondary" data-ws-action="crop">Adjust crop</button></div>',
+  '  <div class="studio-focus-row"><button type="button" class="studio-secondary" data-ws-action="focus-preview" aria-pressed="false">Focus preview</button><button type="button" class="studio-secondary" data-ws-action="flip" aria-label="Flip card" aria-pressed="false">Flip</button><button type="button" class="studio-secondary" data-ws-action="crop">Adjust crop</button></div>',
   '  <div id="studio-design-controls"></div>',
   '</section>',
   '<section class="studio-workspace-view" id="studio-view-review" aria-labelledby="studio-review-heading" hidden>',
@@ -129,7 +129,7 @@ function renderCards() {
   var query = cardQuery.toLowerCase().trim();
   var filtered = S.cards.map(function (card, index) { return { card: card, index: index }; }).filter(function (item) {
     var card = item.card;
-    var haystack = (String(card.name || "") + " " + String(card.no || "") + " " + String(card.tags || "") + " " + String(card.sub || "") + " " + String(card.spn || "") + " " + String(card.spt || "")).toLowerCase();
+    var haystack = (String(card.name || "") + " " + String(card.no || "") + " " + String(card.tags || "") + " " + String(card.sub || "")).toLowerCase();
     var matches = !query || haystack.indexOf(query) >= 0;
     if (!matches) return false;
     if (cardFilter === "needs-art") return !card.img;
@@ -217,7 +217,6 @@ function renderDesign() {
   if (flipBtn) {
     var view = window.kblGetCardView ? window.kblGetCardView() : "front";
     flipBtn.setAttribute("aria-pressed", String(view === "back"));
-    flipBtn.setAttribute("aria-label", view === "back" ? "Show front" : "Show back");
   }
 }
 
@@ -692,7 +691,6 @@ app.addEventListener("click", function (event) {
     var flipBtn = app.querySelector('[data-ws-action="flip"]');
     if (flipBtn) {
       flipBtn.setAttribute("aria-pressed", String(next === "back"));
-      flipBtn.setAttribute("aria-label", next === "back" ? "Show front" : "Show back");
     }
   } else if (name === "crop") {
     triggerLegacy('#studio-mobile-menu [data-studio="crop"]');
