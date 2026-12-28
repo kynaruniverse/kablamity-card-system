@@ -450,12 +450,7 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
       "</em>";
     var topLabel = q("#studio-mobile-card-label");
     if (topLabel) {
-      topLabel.textContent =
-        (window.cardLabel
-          ? window.cardLabel(c.no, true)
-          : "KBL " + c.no + "/" + S.total) +
-        " · " +
-        (c.name || "Untitled card");
+      topLabel.textContent = c.name || "Untitled card";
     }
     updateBackupLabel();
   }
