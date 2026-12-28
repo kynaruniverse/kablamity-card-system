@@ -20,6 +20,10 @@ var cardFilter = "all";
 var cardView = "large";
 try { if (localStorage.getItem("kbl_card_view") === "compact") cardView = "compact"; } catch (e) {}
 var reviewFilter = "all";
+var reviewRarity = "all";
+var reviewType = "all";
+var lastBulk = null;
+var bulkUndoTimer = null;
 var compareIds = {};
 var focusPreview = false;
 var viewScroll = {};
@@ -52,6 +56,7 @@ app.innerHTML = [
   '  <div class="studio-view-heading"><div><p class="studio-eyebrow">Set decisions</p><h1 id="studio-review-heading">Review</h1><p class="studio-view-subtitle">Artwork progress and keep/cut decisions</p></div></div>',
   '  <div class="studio-review-metrics" id="studio-review-metrics"></div>',
   '  <div class="studio-filter-chips" role="group" aria-label="Filter review cards"><button type="button" data-review-filter="all">All</button><button type="button" data-review-filter="pending">Pending art</button><button type="button" data-review-filter="draft">Draft</button><button type="button" data-review-filter="approved">Approved</button><button type="button" data-review-filter="maybe">Maybe</button></div>',
+  '  <div class="studio-review-more-filters"><label><span class="studio-sr-only">Filter by rarity</span><select data-review-rarity-select><option value="all">Any rarity</option>' + Object.keys(R).map(function(k) { return '<option value="' + k + '">' + (R[k].n || k) + '</option>'; }).join('') + '</select></label><label><span class="studio-sr-only">Filter by type</span><select data-review-type-select><option value="all">Any type</option>' + Object.keys(TY).map(function(k) { return '<option value="' + k + '">' + (TY[k].l || k) + '</option>'; }).join('') + '</select></label></div>',
   '  <div class="studio-review-bulk" id="studio-review-bulk" hidden></div>',
   '  <div class="studio-review-compare-bar"><span id="studio-compare-count">Select two cards to compare</span><button type="button" class="studio-secondary" data-ws-action="compare" disabled>Compare selected</button></div>',
   '  <div class="studio-review-list" id="studio-review-list"></div>',
@@ -145,6 +150,16 @@ function renderCards() {
   });
 }
 
+function reviewFiltersMatch(card) {
+  if (reviewFilter !== "all") {
+    if (["pending", "draft", "approved"].indexOf(reviewFilter) >= 0) {
+      if ((card.artStatus || "pending") !== reviewFilter) return false;
+    } else if ((card.decision || "maybe") !== reviewFilter) return false;
+  }
+  if (reviewRarity !== "all" && card.rar !== reviewRarity) return false;
+  if (reviewType !== "all" && card.type !== reviewType) return false;
+  return true;
+}
 function renderReview() {
   var cards = S.cards || [];
   var counts = { pending: 0, draft: 0, approved: 0, keep: 0, maybe: 0, cut: 0 };
@@ -156,14 +171,17 @@ function renderReview() {
     ["pending", "Pending art"], ["draft", "Drafts"], ["approved", "Approved"], ["keep", "Keep"]
   ].map(function (entry) { return '<div class="studio-metric"><strong>' + (counts[entry[0]] || 0) + '</strong><span>' + entry[1] + '</span></div>'; }).join("");
   var visible = cards.map(function (card, index) { return { card: card, index: index }; }).filter(function (item) {
-    if (reviewFilter === "all") return true;
-    if (["pending", "draft", "approved"].indexOf(reviewFilter) >= 0) return (item.card.artStatus || "pending") === reviewFilter;
-    return (item.card.decision || "maybe") === reviewFilter;
+    return reviewFiltersMatch(item.card);
   });
   var bulk = app.querySelector("#studio-review-bulk");
   if (bulk) {
     bulk.hidden = visible.length === 0;
-    bulk.innerHTML =
+    var undoHtml = "";
+    if (lastBulk && Date.now() < lastBulk.expires) {
+      var label = lastBulk.field === "art" ? "art status" : "decision";
+      undoHtml = '<div class="studio-review-bulk-undo"><span>Last: set ' + lastBulk.changes.length + ' to ' + esc(String(lastBulk.value)) + ' (' + label + ')</span><button type="button" data-ws-action="undo-bulk">Undo</button></div>';
+    }
+    bulk.innerHTML = undoHtml +
       '<div class="studio-review-bulk-heading">Bulk set ' + visible.length + ' visible card' + (visible.length === 1 ? '' : 's') + '</div>' +
       '<div class="studio-review-bulk-row"><span>Art</span><button type="button" data-review-bulk="art:pending" aria-label="Mark all visible as Pending">Pending</button><button type="button" data-review-bulk="art:draft" aria-label="Mark all visible as Draft">Draft</button><button type="button" data-review-bulk="art:approved" aria-label="Mark all visible as Approved">Approved</button></div>' +
       '<div class="studio-review-bulk-row"><span>Decision</span><button type="button" data-review-bulk="decision:keep" aria-label="Mark all visible as Keep">Keep</button><button type="button" data-review-bulk="decision:maybe" aria-label="Mark all visible as Maybe">Maybe</button><button type="button" data-review-bulk="decision:cut" aria-label="Mark all visible as Cut">Cut</button></div>';
@@ -173,10 +191,14 @@ function renderReview() {
       var id = esc(c._studioId || item.index);
       var thumbnail = c.img ? '<img loading="lazy" src="' + esc(c.img) + '" alt="Artwork for ' + esc(c.name || "Untitled card") + '">' : '<span class="studio-review-thumb-placeholder">No art</span>';
       return '<article class="studio-review-card" data-review-card="' + item.index + '"><label class="studio-review-select"><input type="checkbox" data-compare-id="' + id + '"' + (compareIds[id] ? " checked" : "") + '><span class="studio-sr-only">Select ' + esc(c.name || "Untitled card") + ' for comparison</span></label><div class="studio-review-thumb">' + thumbnail + '</div><button type="button" class="studio-review-open" data-review-open="' + item.index + '"><strong>' + esc(c.no || "") + ' · ' + esc(c.name || "Untitled card") + '</strong><small>Artwork: ' + esc(c.artStatus || "pending") + ' · Decision: ' + esc(c.decision || "maybe") + '</small></button><div class="studio-review-controls"><label>Art<select data-review-art="' + item.index + '"><option value="pending"' + ((c.artStatus || "pending") === "pending" ? " selected" : "") + '>Pending</option><option value="draft"' + (c.artStatus === "draft" ? " selected" : "") + '>Draft</option><option value="approved"' + (c.artStatus === "approved" ? " selected" : "") + '>Approved</option></select></label><label>Decision<select data-review-decision="' + item.index + '"><option value="keep"' + (c.decision === "keep" ? " selected" : "") + '>Keep</option><option value="maybe"' + ((c.decision || "maybe") === "maybe" ? " selected" : "") + '>Maybe</option><option value="cut"' + (c.decision === "cut" ? " selected" : "") + '>Cut</option></select></label></div></article>';
-    }).join("") || '<p class="studio-empty-state">Nothing matches this review filter.</p>';
+    }).join("") || '<div class="studio-empty-state"><p>No cards match these filters.</p><button type="button" class="studio-secondary" data-ws-action="clear-review-filters">Clear filters</button></div>';
     app.querySelectorAll("[data-review-filter]").forEach(function (button) {
       button.setAttribute("aria-pressed", String(button.dataset.reviewFilter === reviewFilter));
     });
+    var rarSel = app.querySelector("[data-review-rarity-select]");
+    if (rarSel) rarSel.value = reviewRarity;
+    var typeSel = app.querySelector("[data-review-type-select]");
+    if (typeSel) typeSel.value = reviewType;
     var selected = Object.keys(compareIds).filter(function (key) { return compareIds[key]; });
     app.querySelector("#studio-compare-count").textContent = selected.length ? selected.length + " of 2 selected" : "Select two cards to compare";
     var compareButton = app.querySelector('[data-ws-action="compare"]');
@@ -575,15 +597,18 @@ app.addEventListener("click", function (event) {
     var parts = reviewBulk.dataset.reviewBulk.split(":");
     var field = parts[0];
     var value = parts[1];
-    var targets = (S.cards || []).filter(function (card) {
-      if (reviewFilter === "all") return true;
-      if (["pending", "draft", "approved"].indexOf(reviewFilter) >= 0) return (card.artStatus || "pending") === reviewFilter;
-      return (card.decision || "maybe") === reviewFilter;
-    });
+    var targets = (S.cards || []).filter(reviewFiltersMatch);
+    var changes = [];
     targets.forEach(function (c) {
+      var prev = field === "art" ? (c.artStatus || "pending") : (c.decision || "maybe");
+      if (prev !== value) changes.push({ card: c, prev: prev });
       if (field === "art") c.artStatus = value;
       if (field === "decision") c.decision = value;
     });
+    if (!changes.length) return;
+    lastBulk = { field: field, value: value, changes: changes, expires: Date.now() + 10000 };
+    clearTimeout(bulkUndoTimer);
+    bulkUndoTimer = setTimeout(function () { lastBulk = null; renderReview(); }, 10000);
     if (window.save) window.save();
     if (window.renderAll) window.renderAll();
     renderReview();
@@ -609,6 +634,26 @@ app.addEventListener("click", function (event) {
     return;
   }
   var name = action.dataset.wsAction;
+  if (name === "undo-bulk") {
+    if (!lastBulk) return;
+    lastBulk.changes.forEach(function (change) {
+      if (lastBulk.field === "art") change.card.artStatus = change.prev;
+      if (lastBulk.field === "decision") change.card.decision = change.prev;
+    });
+    lastBulk = null;
+    clearTimeout(bulkUndoTimer);
+    if (window.save) window.save();
+    if (window.renderAll) window.renderAll();
+    renderReview();
+    return;
+  }
+  if (name === "clear-review-filters") {
+    reviewFilter = "all";
+    reviewRarity = "all";
+    reviewType = "all";
+    renderReview();
+    return;
+  }
   if (name === "clear-search") {
     event.preventDefault();
     event.stopPropagation();
@@ -681,6 +726,8 @@ app.addEventListener("change", function (event) {
   if (field.matches("#studio-card-search")) { cardQuery = field.value; renderCards(); }
   if (field.matches("[data-review-art]")) saveReview(+field.dataset.reviewArt, "art", field.value);
   if (field.matches("[data-review-decision]")) saveReview(+field.dataset.reviewDecision, "decision", field.value);
+  if (field.matches("[data-review-rarity-select]")) { reviewRarity = field.value; renderReview(); }
+  if (field.matches("[data-review-type-select]")) { reviewType = field.value; renderReview(); }
   if (field.matches("[data-compare-id]")) {
     var picked = Object.keys(compareIds).filter(function (id) { return compareIds[id]; });
     if (field.checked && picked.length >= 2) field.checked = false;

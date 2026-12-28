@@ -570,6 +570,52 @@ body.studio-mobile-workspace .studio-review-bulk-heading {
   font-size: 12px;
   font-weight: 800;
 }
+body.studio-mobile-workspace .studio-review-bulk-undo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--u-accent, #ff4fa8);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--u-accent, #ff4fa8) 12%, transparent);
+  color: var(--u-ink, #f3f5f8);
+  font-size: 12px;
+}
+body.studio-mobile-workspace .studio-review-bulk-undo span { flex: 1 1 auto; }
+body.studio-mobile-workspace .studio-review-bulk-undo button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--u-accent, #ff4fa8);
+  border-radius: 8px;
+  background: var(--u-accent, #ff4fa8);
+  color: var(--u-on-accent, #0b0d11);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+body.studio-mobile-workspace .studio-review-more-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+body.studio-mobile-workspace .studio-review-more-filters label {
+  display: grid;
+  min-width: 0;
+}
+body.studio-mobile-workspace .studio-review-more-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--u-line, #303a46);
+  border-radius: 10px;
+  background: var(--u-input, #1e2430);
+  color: var(--u-ink, #f3f5f8);
+  font-size: 13px;
+}
 body.studio-mobile-workspace .studio-review-bulk-row {
   display: flex;
   align-items: center;
