@@ -131,6 +131,8 @@ function addShareAction() {
 }
 function shareCard() {
   if (typeof appRenderPng !== "function") { if (appExportPng) appExportPng(); return; }
+  var savedView = window.kblGetCardView ? window.kblGetCardView() : "front";
+  if (savedView !== "front" && window.kblSetCardView) window.kblSetCardView("front");
   var c = S.cards[S.sel];
   appRenderPng().then(function (blob) {
     var name = ((S && S.code) || "KBL") + "-" + ((c && c.no) || "") + "-" + ((c && c.name) || "card");
@@ -140,7 +142,10 @@ function shareCard() {
       return navigator.share({ files: [file], title: (c && c.name) || "Card" }).catch(function () {});
     }
     if (appExportPng) appExportPng();
-  }).catch(function () { if (appExportPng) appExportPng(); });
+  }).catch(function () { if (appExportPng) appExportPng(); })
+    .finally(function () {
+      if (savedView !== "front" && window.kblSetCardView) window.kblSetCardView(savedView);
+    });
 }
 document.addEventListener("click", function (e) {
   if (e.target.closest('[data-ws-action="share-card"]')) shareCard();

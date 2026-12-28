@@ -1421,6 +1421,8 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
   function showPrintSheet() {
     if (typeof window.renderPng !== "function")
       return setStatus("PNG renderer unavailable", "error");
+    var savedView = window.kblGetCardView ? window.kblGetCardView() : "front";
+    if (savedView !== "front" && window.kblSetCardView) window.kblSetCardView("front");
     var live = S.sel,
       urls = [],
       index = 0,
@@ -1602,6 +1604,7 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
     updateLayout();
     function restore() {
       S.sel = Math.max(0, Math.min(live, S.cards.length - 1));
+      if (savedView !== "front" && window.kblSetCardView) window.kblSetCardView(savedView);
       renderAll();
     }
     function backdropExit(e) {
@@ -1626,7 +1629,11 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
         e.target.matches('[data-print-action="pdf"]') &&
         !pdfButton.disabled
       ) {
-        downloadPrintPdf();
+        import("./print-export.js").then(function (m) {
+          return m.downloadPrintPdf();
+        }).catch(function (err) {
+          progress.textContent = "Print PDF failed: " + err.message;
+        });
         return;
       }
       if (
@@ -2412,6 +2419,8 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
       setStatus("PNG renderer unavailable", "error");
       return;
     }
+    var savedView = window.kblGetCardView ? window.kblGetCardView() : "front";
+    if (savedView !== "front" && window.kblSetCardView) window.kblSetCardView("front");
     ensureCardIds();
     var live = S.sel,
       activeId = S.cards[S.sel] && S.cards[S.sel]._studioId,
@@ -2454,6 +2463,7 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
         failed++;
       } finally {
         body.classList.remove("studio-exporting");
+        if (savedView !== "front" && window.kblSetCardView) window.kblSetCardView(savedView);
       }
       var message;
       if (files.length > 1) {

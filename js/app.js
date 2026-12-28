@@ -748,6 +748,8 @@ function renderPng(requestedScale) {
 
 function exportPng() {
   var d = cc();
+  var savedView = window.kblGetCardView ? window.kblGetCardView() : "front";
+  if (savedView !== "front" && window.kblSetCardView) window.kblSetCardView("front");
   msg("Rendering...");
 
   renderPng()
@@ -783,6 +785,9 @@ function exportPng() {
     })
     .catch(function () {
       msg("Couldn't render the card");
+    })
+    .finally(function () {
+      if (savedView !== "front" && window.kblSetCardView) window.kblSetCardView(savedView);
     });
 }
 

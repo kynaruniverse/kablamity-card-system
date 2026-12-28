@@ -212,7 +212,7 @@ async function openStudioTool(page, action) {
       const registration = await Promise.race([navigator.serviceWorker.ready, new Promise((resolve) => { timer = setTimeout(() => resolve(null), 10000); })]);
       clearTimeout(timer);
       if (!registration) return { ready: false };
-      const cache = await caches.open("kbl-shell-v18");
+      const cache = await caches.open("kbl-shell-v19");
       const cached = (await cache.keys()).map((request) => new URL(request.url).pathname);
       return { ready: !!registration.active, icons: manifest.icons.length, module: cached.some((path) => path.endsWith("/js/mobile-workspace.js")), modernScreenshot: cached.some((path) => path.endsWith("/js/vendor/modern-screenshot.mjs")), pdfLib: cached.some((path) => path.endsWith("/js/vendor/pdf-lib.min.js")), fflate: cached.some((path) => path.endsWith("/js/vendor/fflate.min.js")) };
     });
@@ -370,7 +370,7 @@ async function openStudioTool(page, action) {
     await page.locator("#studio-paper").selectOption("A4");
     await page.locator("#studio-columns").selectOption("2");
     await page.locator("#studio-print-guide").selectOption("crop");
-    const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
+    const downloadPromise = page.waitForEvent("download", { timeout: 240000 });
     await page.locator('[data-print-action="pdf"]').click();
     const download = await downloadPromise;
     try {
@@ -391,10 +391,12 @@ async function openStudioTool(page, action) {
         try { full += "\n" + zlib.inflateSync(Buffer.from(sm[1], "latin1")).toString("latin1"); } catch (e) { /* image streams stay compressed */ }
       }
       assert(full.includes("/MediaBox"), "print PDF has no MediaBox");
+      const pages = (full.match(/\/MediaBox\b/g) || []).length;
+      assert(pages === 14, "expected 14 pages (7 fronts + 7 backs), got: " + pages);
       assert(full.includes("/TrimBox") && full.includes("/BleedBox"), "print PDF has no TrimBox/BleedBox");
       assert(full.includes("/XObject") && full.includes("/Image"), "print PDF embeds no image XObject");
       const dims = [...full.matchAll(/\/Width\s+(\d+)\s+\/Height\s+(\d+)/g)].map((m) => ({ w: Number(m[1]), h: Number(m[2]) }));
-      assert(dims.length > 0 && dims.every((d) => d.w === 1 && d.h === 1), "stubbed 1x1 pixel should embed as 1x1, got: " + JSON.stringify(dims.slice(0, 3)));
+      assert(dims.length > 0 && dims.every((d) => d.w === 1087 && d.h === 1480), "cards should embed at 69x94 mm, 400 DPI, got: " + JSON.stringify(dims.slice(0, 3)));
       const progress = await page.locator("#studio-print-progress").innerText();
       assert(progress.includes("Print PDF downloaded"), "print PDF progress not reported: " + progress);
     } finally {

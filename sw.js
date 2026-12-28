@@ -1,5 +1,5 @@
 /* Kablamity Card Studio service worker: works offline, always fetches fresh files when online. */
-var CACHE = "kbl-shell-v18";
+var CACHE = "kbl-shell-v19";
 var SHELL = [
   "./",
   "assets/backs/dark-test.svg",
@@ -47,6 +47,7 @@ var SHELL = [
   "js/set1-data.js",
   "js/storage.js",
   "js/studio.js",
+  "js/print-export.js",
   "js/preinit.js",
   "js/register-sw.js",
   "js/vendor/fflate.min.js",

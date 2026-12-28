@@ -316,7 +316,7 @@ body.studio-mobile-workspace[data-ui="dark"], body.studio-mobile-workspace[data-
   body.studio-mobile-workspace :is(#studio-mobile-topbar, .studio-sheet-head, .studio-sheet-body, .studio-workspace-view, .studio-popup-page, #studio-mobile-menu) { background: var(--u-bg); color: var(--u-ink); }
   body.studio-mobile-workspace #studio-mobile-actions { border-top: 1px solid var(--u-line); }
   body.studio-mobile-workspace #studio-mobile-actions button { color: var(--u-muted); background: transparent; }
-  body.studio-mobile-workspace #studio-mobile-actions button[aria-current="page"] { color: var(--u-accent); background: var(--u-soft); }
+  body.studio-mobile-workspace #studio-mobile-actions button[aria-current="page"] { color: color-mix(in srgb, var(--u-accent) 70%, var(--u-ink)); background: var(--u-soft); }
   body.studio-mobile-workspace :is(button, select, input, textarea) { font-family: inherit; }
   body.studio-mobile-workspace :is(input:not([type=range]):not([type=checkbox]), select, textarea) { background: var(--u-input); color: var(--u-ink); border: 1px solid var(--u-line); border-radius: 14px; min-height: 48px; font-size: 17px; }
   body.studio-mobile-workspace :is(button, .pick, label.pick) { color: var(--u-ink); }
@@ -332,7 +332,7 @@ body.studio-mobile-workspace[data-ui="dark"], body.studio-mobile-workspace[data-
   #studio-mobile-topbar .qs-btn { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 0; background: color-mix(in srgb, var(--u-accent) 22%, transparent); color: color-mix(in srgb, var(--u-accent) 70%, var(--u-ink)); font-size: 14px; font-weight: 800; transition: transform .12s ease, background .15s ease, opacity .15s ease; }
   #studio-mobile-topbar .qs-btn:active { transform: scale(0.97); }
   #studio-mobile-topbar .qs-btn[data-state="saving"] { opacity: 0.75; }
-  #studio-mobile-topbar .qs-btn[data-state="saved"] { background: color-mix(in srgb, var(--u-accent) 40%, transparent); }
+  #studio-mobile-topbar .qs-btn[data-state="saved"] { }
   #studio-mobile-topbar .qs-btn[data-state="error"] { background: color-mix(in srgb, var(--u-danger) 28%, transparent); color: var(--u-danger); }
   #studio-mobile-topbar .studio-back-chip { font-size: 0; }
   #studio-mobile-topbar .studio-back-chip span { font-size: 20px; }
