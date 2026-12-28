@@ -374,7 +374,7 @@ async function openStudioTool(page, action) {
     await page.locator('[data-print-action="pdf"]').click();
     const download = await downloadPromise;
     try {
-      assert(download.suggestedFilename() === "kablamity-print-a4-2col.pdf", "print PDF filename is wrong: " + download.suggestedFilename());
+      assert(/^kablamity-print-a4-2col-\d{4}-\d{2}-\d{2}\.pdf$/.test(download.suggestedFilename()), "print PDF filename is wrong: " + download.suggestedFilename());
       const pdfPath = await download.path();
       assert(pdfPath, "print PDF download has no temp path");
       const bytes = fs.readFileSync(pdfPath);

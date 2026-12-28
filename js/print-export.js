@@ -189,7 +189,9 @@ export async function downloadPrintPdf() {
     var url = URL.createObjectURL(new Blob([await doc.save()], { type: "application/pdf" }));
     var link = document.createElement("a");
     link.href = url;
-    link.download = "kablamity-print-a4-2col.pdf";
+    var now = new Date();
+    var stamp = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+    link.download = "kablamity-print-a4-2col-" + stamp + ".pdf";
     document.body.appendChild(link);
     link.click();
     link.remove();

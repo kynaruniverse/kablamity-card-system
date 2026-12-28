@@ -2523,17 +2523,21 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
         })
         .then(function (blob) {
           return blob.arrayBuffer().then(function (buffer) {
-            files.push({
-              name:
-                slug(
-                  (S.code || "KBL") +
-                    "-" +
-                    initialCards[i].no +
-                    "-" +
-                    initialCards[i].name,
-                ) + ".png",
-              data: new Uint8Array(buffer),
-            });
+            var baseName =
+              slug(
+                (S.code || "KBL") +
+                  "-" +
+                  initialCards[i].no +
+                  "-" +
+                  initialCards[i].name,
+              ) + ".png";
+            var name = baseName;
+            var n = 2;
+            while (files.some(function (f) { return f.name === name; })) {
+              name = baseName.replace(/\.png$/, "-" + n + ".png");
+              n++;
+            }
+            files.push({ name: name, data: new Uint8Array(buffer) });
           });
         })
         .catch(function () {
