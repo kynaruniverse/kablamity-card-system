@@ -145,8 +145,8 @@ async function openStudioTool(page, action) {
   });
   await test("Review updates artwork status and decision and reports counts", async () => {
     await page.locator('#studio-mobile-actions [data-workspace-view="review"]').click();
-    await page.locator('[data-review-art="0"]').selectOption("draft");
-    await page.locator('[data-review-decision="0"]').selectOption("keep");
+    await page.locator('[data-review-art="0"] [data-value="draft"]').click();
+    await page.locator('[data-review-decision="0"] [data-value="keep"]').click();
     const record = await page.evaluate(() => ({ artStatus: S.cards[0].artStatus, decision: S.cards[0].decision }));
     assert(record.artStatus === "draft" && record.decision === "keep", "review fields did not save");
     assert((await page.locator("#studio-review-metrics").innerText()).includes("Drafts"), "review counts are absent");
@@ -212,7 +212,7 @@ async function openStudioTool(page, action) {
       const registration = await Promise.race([navigator.serviceWorker.ready, new Promise((resolve) => { timer = setTimeout(() => resolve(null), 10000); })]);
       clearTimeout(timer);
       if (!registration) return { ready: false };
-      const cache = await caches.open("kbl-shell-v19");
+      const cache = await caches.open("kbl-shell-v26");
       const cached = (await cache.keys()).map((request) => new URL(request.url).pathname);
       return { ready: !!registration.active, icons: manifest.icons.length, module: cached.some((path) => path.endsWith("/js/mobile-workspace.js")), modernScreenshot: cached.some((path) => path.endsWith("/js/vendor/modern-screenshot.mjs")), pdfLib: cached.some((path) => path.endsWith("/js/vendor/pdf-lib.min.js")), fflate: cached.some((path) => path.endsWith("/js/vendor/fflate.min.js")) };
     });
@@ -438,7 +438,7 @@ async function openStudioTool(page, action) {
       small: [...document.querySelectorAll("#studio-mobile-topbar button, #studio-mobile-actions button")].filter((button) => button.offsetParent !== null && Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height) < 44).length
     }));
     await android.locator('#studio-mobile-actions [data-workspace-view="review"]').click();
-    await android.locator('[data-review-art="0"]').selectOption("draft");
+    await android.locator('[data-review-art="0"] [data-value="draft"]').click();
     const reviewSaved = await android.evaluate(() => S.cards[0].artStatus === "draft");
     await androidContext.close();
     assert(androidErrors.length === 0, androidErrors.join(" | "));

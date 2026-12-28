@@ -129,19 +129,34 @@ function addShareAction() {
   button.innerHTML = '<span class="studio-export-icon" aria-hidden="true">&#8599;</span><strong>Share card image</strong><small>Send the current card from your phone</small>';
   host.insertBefore(button, host.children[1] || null);
 }
-function shareCard() {
+var CROPS = { feed: [1080, 1350], story: [1080, 1920], square: [1080, 1080] };
+function cropBlob(blob, size) {
+  if (!size) return Promise.resolve(blob);
+  return createImageBitmap(blob).then(function (img) {
+    var cv = document.createElement("canvas"); cv.width = size[0]; cv.height = size[1];
+    var g = cv.getContext("2d"); g.fillStyle = "#111015"; g.fillRect(0, 0, cv.width, cv.height);
+    var k = Math.min(cv.width / img.width, cv.height / img.height) * 0.92;
+    g.drawImage(img, (cv.width - img.width * k) / 2, (cv.height - img.height * k) / 2, img.width * k, img.height * k);
+    return new Promise(function (ok, no) { cv.toBlob(function (b) { b ? ok(b) : no(new Error("crop failed")); }, "image/png"); });
+  });
+}
+function saveFile(file) {
+  var a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+function shareCard(crop) {
   if (typeof appRenderPng !== "function") { if (appExportPng) appExportPng(); return; }
   var savedView = window.kblGetCardView ? window.kblGetCardView() : "front";
   if (savedView !== "front" && window.kblSetCardView) window.kblSetCardView("front");
   var c = S.cards[S.sel];
-  appRenderPng().then(function (blob) {
+  appRenderPng().then(function (b) { return cropBlob(b, CROPS[crop]); }).then(function (blob) {
     var name = ((S && S.code) || "KBL") + "-" + ((c && c.no) || "") + "-" + ((c && c.name) || "card");
-    name = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") + ".png";
+    name = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") + (crop ? "-" + crop : "") + ".png";
     var file = new File([blob], name, { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       return navigator.share({ files: [file], title: (c && c.name) || "Card" }).catch(function () {});
     }
-    if (appExportPng) appExportPng();
+    saveFile(file);
   }).catch(function () { if (appExportPng) appExportPng(); })
     .finally(function () {
       if (savedView !== "front" && window.kblSetCardView) window.kblSetCardView(savedView);
@@ -149,5 +164,16 @@ function shareCard() {
 }
 document.addEventListener("click", function (e) {
   if (e.target.closest('[data-ws-action="share-card"]')) shareCard();
+  var crop = e.target.closest("[data-crop]");
+  if (crop) shareCard(crop.getAttribute("data-crop"));
 });
 addShareAction();
+(function () {
+  var host = $(".studio-export-actions");
+  if (!host) return;
+  var row = document.createElement("div");
+  row.className = "kbl-crops"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Share for social");
+  row.innerHTML = [["feed", "Feed 4:5"], ["story", "Story 9:16"], ["square", "Square 1:1"]].map(function (c) { return '<button type="button" class="studio-secondary" data-crop="' + c[0] + '">' + c[1] + '</button>'; }).join("");
+  var share = $('[data-ws-action="share-card"]', host);
+  host.insertBefore(row, share ? share.nextSibling : null);
+}());

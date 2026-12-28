@@ -7,13 +7,7 @@ var card = function () { return S.cards[S.sel]; };
 var plain = function (o) { return JSON.stringify(o, function (k, v) { return k.charAt(0) === "_" || k === "activeVariant" ? undefined : v; }); };
 var mark = function () { base = { id: card()._studioId, full: JSON.stringify(card()) }; };
 var dirty = function () { return base && base.id === card()._studioId && plain(card()) !== plain(JSON.parse(base.full)); };
-var lastToastText = "";
-var lastToastAt = 0;
 function toast(text, kind) {
-  var now = Date.now();
-  if (text === lastToastText && now - lastToastAt < 2000) return;
-  lastToastText = text;
-  lastToastAt = now;
   var t = document.createElement("div");
   t.className = "qs-toast";
   if (kind) t.dataset.kind = kind;
@@ -25,7 +19,7 @@ function toast(text, kind) {
 window.kblToast = toast;
 function save(then) {
   if (window.kblStorageStatus) window.kblStorageStatus("Saved locally", "saving");
-  KBLStorage.save(S).then(function () { mark(); toast("Saved ✓"); if (window.kblStorageStatus) window.kblStorageStatus("Saved locally", "saved"); if (then) then(); })
+  KBLStorage.save(S).then(function () { mark(); toast("Checkpoint saved ✓"); if (window.kblStorageStatus) window.kblStorageStatus("Saved locally", "saved"); if (then) then(); })
     .catch(function (e) { toast("Not saved: " + e.message); if (window.kblStorageStatus) window.kblStorageStatus((e && e.message) || "Could not save", "error"); });
 }
 /* The baseline is the card as it was when you first touched it in Design. */
@@ -38,9 +32,13 @@ var inDesign = function () { return document.body.dataset.workspaceView === "des
 var history = document.querySelector(".studio-sheet-history");
 if (history) {
   var b = document.createElement("button");
-  b.type = "button"; b.className = "qs-btn"; b.textContent = "Save";
+  b.type = "button"; b.className = "qs-btn"; b.textContent = "Save checkpoint";
   b.onclick = function () { save(); };
   history.appendChild(b);
+  var st = document.createElement("span");
+  st.className = "qs-status"; st.setAttribute("data-studio-status", ""); st.setAttribute("aria-live", "polite");
+  st.dataset.state = "saved"; st.textContent = "Saved locally";
+  history.appendChild(st);
 }
 document.addEventListener("click", function (event) {
   var go = event.target.closest('[data-ws-action="previous"],[data-ws-action="next"],[data-ws-action="back-cards"],button[data-workspace-view]:not([data-workspace-view="design"])');

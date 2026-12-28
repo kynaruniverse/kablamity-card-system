@@ -41,8 +41,8 @@ app.setAttribute("aria-label", "Kablamity Card Studio workspace");
 app.innerHTML = [
   '<section class="studio-workspace-view" id="studio-view-cards" aria-labelledby="studio-cards-heading">',
   '  <div class="studio-view-heading"><div><p class="studio-eyebrow">The Leonida Collection</p><h1 id="studio-cards-heading">Your cards</h1><p class="studio-view-subtitle" id="studio-cards-count"></p></div><div class="studio-design-head-actions"><button type="button" class="studio-secondary" data-ws-action="toggle-view" aria-pressed="false">Compact</button><button type="button" class="studio-primary" data-ws-action="add-card">+ New card</button></div></div>',
-  '  <label class="studio-search"><span aria-hidden="true">⌕</span><input id="studio-card-search" type="search" placeholder="Search name, number, tag, or subtype" autocomplete="off" aria-label="Search cards"><button type="button" class="studio-search-clear" data-ws-action="clear-search" aria-label="Clear search"><span aria-hidden="true">×</span></button></label>',
-  '  <div class="studio-filter-chips" role="group" aria-label="Filter cards"><button type="button" data-card-filter="all">All</button><button type="button" data-card-filter="needs-art">Needs art</button><button type="button" data-card-filter="draft">Draft</button><button type="button" data-card-filter="approved">Approved</button></div>',
+  '  <label class="studio-search"><span aria-hidden="true">⌕</span><input id="studio-card-search" type="search" placeholder="Search name, # or tag" autocomplete="off" aria-label="Search cards"><button type="button" class="studio-search-clear" data-ws-action="clear-search" aria-label="Clear search"><span aria-hidden="true">×</span></button></label>',
+  '  <div class="studio-filter-chips" role="group" aria-label="Filter cards"><button type="button" data-card-filter="all">All</button><button type="button" data-card-filter="needs-art">Pending art</button><button type="button" data-card-filter="draft">Draft</button><button type="button" data-card-filter="approved">Approved</button></div>',
   '  <div class="studio-card-grid" id="studio-card-grid" aria-live="polite"></div>',
   '  <button type="button" class="studio-secondary studio-advanced-link" data-ws-action="advanced-gallery">Advanced set tools</button>',
   '</section>',
@@ -65,13 +65,17 @@ app.innerHTML = [
   '  <div class="studio-view-heading"><div><p class="studio-eyebrow">Outputs and safety</p><h1 id="studio-export-heading">Export</h1><p class="studio-view-subtitle">Create card images or back up this project.</p></div></div>',
   '  <div class="studio-export-actions">',
   '    <button type="button" class="studio-export-action" data-ws-action="png"><span class="studio-export-icon">▧</span><strong>Current card PNG</strong><small>Export the design you are editing</small></button>',
+  '    <h2 class="kbl-export-group">Backup &amp; archive</h2>',
   '    <button type="button" class="studio-export-action" data-ws-action="zip"><span class="studio-export-icon">▤</span><strong>Complete set ZIP</strong><small>Rendered cards and card data</small></button>',
   '    <button type="button" class="studio-export-action" data-ws-action="backup"><span class="studio-export-icon">⬇</span><strong>Project backup</strong><small>Portable .kblset.json file</small></button>',
   '    <button type="button" class="studio-export-action" data-ws-action="open-project"><span class="studio-export-icon">⬆</span><strong>Open project</strong><small>Import a project backup</small></button>',
+  '    <h2 class="kbl-export-group">Print</h2>',
   '    <button type="button" class="studio-export-action" data-ws-action="print"><span class="studio-export-icon">▦</span><strong>Print sheet</strong><small>Preview A4 or US Letter</small></button>',
   '  </div>',
   '  <p class="studio-local-note"><strong>Saved on this device.</strong> Project data is stored in this browser. Download a project backup to move it or keep a separate copy.</p>',
+  '  <details><summary class="kbl-summary">Storage details</summary>',
   '  <p class="studio-storage-health" id="studio-storage-health" role="status">Checking storage space…</p>',
+  '  </details>',
   '  <p class="studio-backup-status" role="status"></p>',
   '  <p class="studio-export-status" data-studio-status data-state="saved" aria-live="polite">Saved locally</p>',
   '</section>',
@@ -137,7 +141,7 @@ function renderCards() {
     if (cardFilter === "approved") return card.artStatus === "approved";
     return true;
   });
-  app.querySelector("#studio-cards-count").textContent = filtered.length + " shown · " + S.cards.length + " cards in set";
+  app.querySelector("#studio-cards-count").textContent = filtered.length + " of " + S.cards.length + " cards";
   host.innerHTML = filtered.map(function (item) {
     var c = item.card;
     var art = c.img ? '<img class="studio-card-art" src="' + esc(c.img) + '" alt="" loading="lazy">' : '<span class="studio-card-placeholder" aria-hidden="true">＋<small>Artwork needed</small></span>';
@@ -190,7 +194,7 @@ function renderReview() {
       var c = item.card;
       var id = esc(c._studioId || item.index);
       var thumbnail = c.img ? '<img loading="lazy" src="' + esc(c.img) + '" alt="Artwork for ' + esc(c.name || "Untitled card") + '">' : '<span class="studio-review-thumb-placeholder">No art</span>';
-      return '<article class="studio-review-card" data-review-card="' + item.index + '"><label class="studio-review-select"><input type="checkbox" data-compare-id="' + id + '"' + (compareIds[id] ? " checked" : "") + '><span class="studio-sr-only">Select ' + esc(c.name || "Untitled card") + ' for comparison</span></label><div class="studio-review-thumb">' + thumbnail + '</div><button type="button" class="studio-review-open" data-review-open="' + item.index + '"><strong>' + esc(c.no || "") + ' · ' + esc(c.name || "Untitled card") + '</strong><small>Artwork: ' + esc(c.artStatus || "pending") + ' · Decision: ' + esc(c.decision || "maybe") + '</small></button><div class="studio-review-controls"><label>Art<select data-review-art="' + item.index + '"><option value="pending"' + ((c.artStatus || "pending") === "pending" ? " selected" : "") + '>Pending</option><option value="draft"' + (c.artStatus === "draft" ? " selected" : "") + '>Draft</option><option value="approved"' + (c.artStatus === "approved" ? " selected" : "") + '>Approved</option></select></label><label>Decision<select data-review-decision="' + item.index + '"><option value="keep"' + (c.decision === "keep" ? " selected" : "") + '>Keep</option><option value="maybe"' + ((c.decision || "maybe") === "maybe" ? " selected" : "") + '>Maybe</option><option value="cut"' + (c.decision === "cut" ? " selected" : "") + '>Cut</option></select></label></div></article>';
+      return '<article class="studio-review-card" data-review-card="' + item.index + '"><label class="studio-review-select"><input type="checkbox" data-compare-id="' + id + '"' + (compareIds[id] ? " checked" : "") + '><span class="studio-sr-only">Select ' + esc(c.name || "Untitled card") + ' for comparison</span></label><div class="studio-review-thumb">' + thumbnail + '</div><button type="button" class="studio-review-open" data-review-open="' + item.index + '"><strong>' + esc(c.no || "") + ' · ' + esc(c.name || "Untitled card") + '</strong><small>Artwork: ' + esc(c.artStatus || "pending") + ' · Decision: ' + esc(c.decision || "maybe") + '</small></button><div class="studio-review-controls">' + [["art", "Art", c.artStatus || "pending", ["pending", "draft", "approved"]], ["decision", "Decision", c.decision || "maybe", ["keep", "maybe", "cut"]]].map(function (g) { return '<div class="kbl-seg" role="group" aria-label="' + g[1] + '" data-review-' + g[0] + '="' + item.index + '">' + g[3].map(function (v) { return '<button type="button" data-value="' + v + '" aria-pressed="' + (g[2] === v) + '">' + v.charAt(0).toUpperCase() + v.slice(1) + '</button>'; }).join("") + '</div>'; }).join("") + '</div></article>';
     }).join("") || '<div class="studio-empty-state"><p>No cards match these filters.</p><button type="button" class="studio-secondary" data-ws-action="clear-review-filters">Clear filters</button></div>';
     app.querySelectorAll("[data-review-filter]").forEach(function (button) {
       button.setAttribute("aria-pressed", String(button.dataset.reviewFilter === reviewFilter));
@@ -719,11 +723,16 @@ app.addEventListener("click", function (event) {
   }
 });
 
+app.addEventListener("click", function (event) {
+  var button = event.target.closest(".kbl-seg button");
+  if (!button) return;
+  var group = button.parentNode, field = group.hasAttribute("data-review-art") ? "art" : "decision";
+  saveReview(+group.getAttribute("data-review-" + field), field, button.dataset.value);
+});
+
 app.addEventListener("change", function (event) {
   var field = event.target;
   if (field.matches("#studio-card-search")) { cardQuery = field.value; renderCards(); }
-  if (field.matches("[data-review-art]")) saveReview(+field.dataset.reviewArt, "art", field.value);
-  if (field.matches("[data-review-decision]")) saveReview(+field.dataset.reviewDecision, "decision", field.value);
   if (field.matches("[data-review-rarity-select]")) { reviewRarity = field.value; renderReview(); }
   if (field.matches("[data-review-type-select]")) { reviewType = field.value; renderReview(); }
   if (field.matches("[data-compare-id]")) {
@@ -775,3 +784,51 @@ if (mq.matches) {
   if (!location.hash) history.replaceState({ view: view }, "", "#/cards");
 }
 }
+
+/* Phase 4: long-press two cards in Cards to compare them */
+(function () {
+  var timer = 0, start = null, held = false;
+  function cancel() { clearTimeout(timer); }
+  app.addEventListener("pointerdown", function (e) {
+    var tile = e.target.closest(".studio-library-card[data-card-index]");
+    held = false; cancel();
+    if (!tile) return;
+    start = [e.clientX, e.clientY];
+    timer = setTimeout(function () {
+      var index = +tile.dataset.cardIndex, id = S.cards[index]._studioId || index;
+      held = true;
+      compareIds[id] = !compareIds[id];
+      tile.classList.toggle("kbl-picked", compareIds[id]);
+      if (navigator.vibrate) navigator.vibrate(30);
+      if (Object.keys(compareIds).filter(function (k) { return compareIds[k]; }).length === 2) {
+        app.querySelector('[data-workspace-view="review"]').click();
+        renderReview();
+        compareSelected();
+      }
+    }, 500);
+  });
+  app.addEventListener("pointermove", function (e) { if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) cancel(); });
+  app.addEventListener("pointerup", cancel);
+  app.addEventListener("pointercancel", cancel);
+  app.addEventListener("contextmenu", function (e) { if (e.target.closest(".studio-library-card")) e.preventDefault(); });
+  app.addEventListener("click", function (e) { if (held) { held = false; e.stopPropagation(); e.preventDefault(); } }, true);
+}());
+
+/* Phase 5: swipe the Design top bar to change card, light haptic on controls */
+(function () {
+  var from = null;
+  app.addEventListener("touchstart", function (e) {
+    from = e.target.closest("#studio-mobile-topbar") && e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null;
+  }, { passive: true });
+  app.addEventListener("touchend", function (e) {
+    if (!from) return;
+    var dx = e.changedTouches[0].clientX - from[0], dy = e.changedTouches[0].clientY - from[1];
+    from = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    var button = app.querySelector('#studio-mobile-topbar [data-ws-action="' + (dx < 0 ? "next" : "previous") + '"]');
+    if (button) button.click();
+  }, { passive: true });
+  app.addEventListener("click", function (e) {
+    if (e.target.closest("button") && navigator.vibrate) navigator.vibrate(8);
+  });
+}());

@@ -301,8 +301,8 @@ body.studio-mobile-workspace, body.studio-mobile-workspace[data-workspace-theme]
   --u-danger: #b42318; --u-note: #fff4d6; --u-toast: #1a0d26; --u-toast-ink: #ffffff; color-scheme: light;
 }
 body.studio-mobile-workspace[data-ui="dark"], body.studio-mobile-workspace[data-ui="dark"][data-workspace-theme] {
-  --u-bg: #0a0515; --u-panel: #120b20; --u-input: #1a122b; --u-soft: #2a1535; --u-stage: #150e24;
-  --u-ink: #f7f0ff; --u-muted: #9d8fb8; --u-line: #2b1e3d; --u-accent: #ff4fa8; --u-on-accent: #150520;
+  --u-bg: #111015; --u-panel: #1b1824; --u-input: #262233; --u-soft: #262233; --u-stage: #111015;
+  --u-ink: #f7f5fb; --u-muted: #b5aec7; --u-line: #2b1e3d; --u-accent: #ff3b9a; --u-on-accent: #150520;
   --u-danger: #ff6e7a; --u-note: #2e2610; --u-toast: #1a122b; --u-toast-ink: #f7f0ff; color-scheme: dark;
 }
 /* Bright redesign (mobile). Loaded last; royal-blue accent on a light ground. */
@@ -648,3 +648,60 @@ body.studio-mobile-workspace .studio-review-bulk-row button {
   font-weight: 700;
   cursor: pointer;
 }
+/* UI audit: Flip/zoom controls sit under the card, never over it */
+@media (max-width: 760px) {
+  body.studio-mobile-workspace #studio-view-design > #studio-design-stage { padding-top: 10px; padding-bottom: 62px; }
+  body.studio-mobile-workspace #studio-view-design > .studio-focus-row { top: auto; bottom: calc(var(--sheet-h) + 8px); }
+}
+/* UI audit: 44px tap targets in Review */
+body.studio-mobile-workspace #studio-view-review label:has(> input[type="checkbox"]) { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+body.studio-mobile-workspace .studio-filter-chips button { min-height: 44px; }
+
+/* UI audit Phase 1: save status, no zoom on focus, 44px controls */
+.qs-status { font-size: 12px; color: var(--u-muted); align-self: center; }
+.qs-status[data-state="error"] { color: #ff8a8a; }
+@media (max-width: 760px) {
+  body.studio-mobile-workspace :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { font-size: 16px !important; }
+  body.studio-mobile-workspace :is(.studio-secondary, .studio-sheet-history button) { min-width: 44px; min-height: 44px; }
+}
+
+/* UI audit Phase 2: one-tap Review states, clearer Compare */
+.studio-review-controls:has(.kbl-seg) { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.kbl-seg { display: flex; gap: 4px; }
+.kbl-seg button { flex: 1; min-height: 44px; border: 1px solid var(--u-muted); border-radius: 8px; background: transparent; color: inherit; font-size: 13px; }
+.kbl-seg button[aria-pressed="true"] { background: #ff3b9a; border-color: #ff3b9a; color: #111015; font-weight: 700; }
+.studio-review-compare-bar button:disabled { opacity: .45; border-style: dashed; }
+.studio-review-compare-bar button:not(:disabled) { background: #ff3b9a; color: #111015; }
+
+/* UI audit Phase 3 */
+body.studio-mobile-workspace { font-variant-numeric: tabular-nums; }
+.kbl-export-group { grid-column: 1 / -1; margin: 8px 0 0; font-size: 14px; color: var(--u-muted); }
+.kbl-summary { min-height: 44px; line-height: 44px; cursor: pointer; }
+
+/* Phase 4, step 1: TCG Binder & Press-Proof Studio (styling only) */
+body.studio-mobile-workspace { --kbl-display: "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", system-ui, sans-serif; --kbl-paper: #e9e2d3; }
+body.studio-mobile-workspace :is(.studio-view-heading h1, .studio-library-title strong, .studio-export-action strong, .kbl-export-group) { font-family: var(--kbl-display); letter-spacing: .03em; }
+body.studio-mobile-workspace :is(.studio-library-card, .studio-review-card, .studio-export-action) { border-radius: 12px; box-shadow: 0 8px 20px rgb(0 0 0 / .28); }
+body.studio-mobile-workspace .studio-filter-chips button { border-radius: 999px; }
+/* Warm proofing mat around the live card, drawn inside the stage so it covers no controls */
+body.studio-mobile-workspace #studio-view-design > #studio-design-stage { box-shadow: inset 0 0 0 6px var(--kbl-paper), inset 0 0 40px rgb(0 0 0 / .45); border-radius: 12px; }
+
+.kbl-crops { grid-column: 1 / -1; display: flex; gap: 8px; }
+.kbl-crops button { flex: 1; min-height: 44px; }
+.studio-library-card { -webkit-touch-callout: none; user-select: none; }
+.studio-library-card.kbl-picked { outline: 3px solid #ff3b9a; }
+
+/* Phase 5: Design, Cards, controls and overall look */
+/* A: more room for the card, slimmer mat */
+body.studio-mobile-workspace #studio-view-design > #studio-design-stage { padding-left: 4px; padding-right: 4px; padding-top: 6px; box-shadow: inset 0 0 0 3px var(--kbl-paper), inset 0 -30px 60px rgb(255 59 154 / .12); }
+/* B: binder pockets */
+body.studio-mobile-workspace #studio-card-grid { padding: 10px; border-radius: 14px; border-left: 6px double rgb(181 174 199 / .35); background: rgb(127 110 160 / .08); }
+body.studio-mobile-workspace .studio-library-card { border: 1px solid rgb(255 255 255 / .12); padding-bottom: 8px; background-image: linear-gradient(135deg, rgb(255 255 255 / .09), transparent 40%); }
+/* C: press feedback */
+body.studio-mobile-workspace button { transition: transform .12s ease, filter .12s ease; }
+body.studio-mobile-workspace button:active:not(:disabled) { transform: scale(.96); filter: brightness(1.15); }
+/* D: glow and foil accents */
+body.studio-mobile-workspace .studio-view-heading h1 { text-transform: uppercase; }
+body.studio-mobile-workspace .studio-view-heading::after { content: ""; display: block; width: 56px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #ff3b9a, #ffb45c, #4fe0d0); align-self: flex-end; }
+body.studio-mobile-workspace #studio-mobile-actions [aria-current="page"] { box-shadow: 0 0 18px rgb(255 59 154 / .45); }
+@media (prefers-reduced-motion: reduce) { body.studio-mobile-workspace button { transition: none; } body.studio-mobile-workspace button:active { transform: none; } }
