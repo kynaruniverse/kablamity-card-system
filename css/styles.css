@@ -12,10 +12,10 @@
 }
 
 :root {
-  --page: #efe6f4;
-  --ink: #2a1233;
+  --page: #fdf6fc;
+  --ink: #1a0d26;
   --btn: #fff;
-  --line: #00000022;
+  --line: #1a0d2622;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -23,10 +23,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0e0615;
-    --ink: #f6e9ff;
-    --btn: #24123a;
-    --line: #ffffff22;
+    --page: #0a0515;
+    --ink: #f7f0ff;
+    --btn: #1a122b;
+    --line: #f7f0ff22;
   }
 }
 
@@ -97,7 +97,7 @@ button[aria-pressed="true"] {
 }
 
 button:focus-visible {
-  outline: 3px solid #ffd23f;
+  outline: 3px solid #4ff0ff;
   outline-offset: 2px;
 }
 
