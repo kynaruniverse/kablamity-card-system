@@ -1278,7 +1278,7 @@ import { PDFDocument, rgb, StandardFonts } from "./vendor/pdf-lib.min.js";
       ? c.texture
       : "";
     c.backStyle =
-      ["custom", "standard", "holographic", "prototype", "dark-test"].indexOf(c.backStyle) >= 0
+      ["custom", "standard", "holographic", "prototype", "dark-test", "gator-vault", "chrome-blast", "storm-eye"].indexOf(c.backStyle) >= 0
         ? c.backStyle
         : "custom";
     c.backTitle = cleanText(c.backTitle, "KABLAMITY", 40) || "KABLAMITY";

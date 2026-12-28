@@ -705,3 +705,12 @@ body.studio-mobile-workspace .studio-view-heading h1 { text-transform: uppercase
 body.studio-mobile-workspace .studio-view-heading::after { content: ""; display: block; width: 56px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #ff3b9a, #ffb45c, #4fe0d0); align-self: flex-end; }
 body.studio-mobile-workspace #studio-mobile-actions [aria-current="page"] { box-shadow: 0 0 18px rgb(255 59 154 / .45); }
 @media (prefers-reduced-motion: reduce) { body.studio-mobile-workspace button { transition: none; } body.studio-mobile-workspace button:active { transform: none; } }
+
+/* Evolve: original Kablamity art assets and foil sheen */
+body.studio-mobile-workspace #studio-card-grid { background-image: url(../assets/kbl-weave.svg); }
+body.studio-mobile-workspace .studio-card-placeholder { background: #1b1140 url(../assets/kbl-placeholder.svg) center / cover; color: #fff; text-shadow: 0 1px 4px #000; }
+body.studio-mobile-workspace .studio-view-heading h1::before { content: ""; display: inline-block; width: 1.1em; height: 1.1em; margin-right: .3em; vertical-align: -.2em; background: url(../assets/kbl-emblem.svg) center / contain no-repeat; }
+body.studio-mobile-workspace .studio-library-card { position: relative; overflow: hidden; }
+body.studio-mobile-workspace .studio-library-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / .16) 50%, rgb(79 224 208 / .1) 54%, transparent 62%) 150% 0 / 300% 100% no-repeat; animation: kbl-sheen 6s ease-in-out infinite; }
+@keyframes kbl-sheen { 0%, 65% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { body.studio-mobile-workspace .studio-library-card::after { animation: none; } }

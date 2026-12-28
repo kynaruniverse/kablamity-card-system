@@ -212,7 +212,7 @@ async function openStudioTool(page, action) {
       const registration = await Promise.race([navigator.serviceWorker.ready, new Promise((resolve) => { timer = setTimeout(() => resolve(null), 10000); })]);
       clearTimeout(timer);
       if (!registration) return { ready: false };
-      const cache = await caches.open("kbl-shell-v26");
+      const cache = await caches.open("kbl-shell-v28");
       const cached = (await cache.keys()).map((request) => new URL(request.url).pathname);
       return { ready: !!registration.active, icons: manifest.icons.length, module: cached.some((path) => path.endsWith("/js/mobile-workspace.js")), modernScreenshot: cached.some((path) => path.endsWith("/js/vendor/modern-screenshot.mjs")), pdfLib: cached.some((path) => path.endsWith("/js/vendor/pdf-lib.min.js")), fflate: cached.some((path) => path.endsWith("/js/vendor/fflate.min.js")) };
     });

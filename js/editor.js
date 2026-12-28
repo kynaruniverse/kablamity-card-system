@@ -32,6 +32,9 @@ function save() {
     storedPrefs
   );
   var BACK_OPTIONS = {
+    "gator-vault": "Gator Vault",
+    "chrome-blast": "Kablamity Chrome",
+    "storm-eye": "Storm Eye",
     custom: "Studio back",
     standard: "Standard",
     holographic: "Holographic",
@@ -39,6 +42,9 @@ function save() {
     "dark-test": "Midnight"
   };
   var BACK_ASSETS = {
+    "gator-vault": "assets/backs/gator-vault.webp",
+    "chrome-blast": "assets/backs/chrome-blast.webp",
+    "storm-eye": "assets/backs/storm-eye.webp",
     standard: "assets/backs/standard.svg",
     holographic: "assets/backs/holographic.svg",
     prototype: "assets/backs/prototype.svg",

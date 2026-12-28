@@ -1,8 +1,9 @@
 /* Kablamity Card Studio service worker: works offline, always fetches fresh files when online. */
-var CACHE = "kbl-shell-v26";
+var CACHE = "kbl-shell-v28";
 var SHELL = [
   "./",
   "assets/backs/dark-test.svg",
+  "assets/backs/gator-vault.webp", "assets/backs/chrome-blast.webp", "assets/backs/storm-eye.webp",
   "assets/backs/holographic.svg",
   "assets/backs/prototype.svg",
   "assets/backs/standard.svg",
@@ -32,7 +33,7 @@ var SHELL = [
   "assets/textures/neon-grid.svg",
   "css/editor.css",
   "css/effects.css",
-  "css/phone.css",
+  "css/phone.css", "./assets/kbl-placeholder.svg", "./assets/kbl-weave.svg", "./assets/kbl-emblem.svg",
   "js/redesign.js",
   "css/studio.css",
   "css/styles.css",
