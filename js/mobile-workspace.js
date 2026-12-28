@@ -221,7 +221,7 @@ function syncDesignSection(next, scrollToControl) {
   section = next || section;
   if (!editor) return;
   editor.dataset.section = section;
-  var legacy = { artwork: "art", style: "look", effects: "look", details: "info", identity: "info", stats: "stats", ability: "text", more: "more" }[section] || "art";
+  var legacy = { artwork: "art", style: "look", effects: "look", details: "info", identity: "info", stats: "info", ability: "text", more: "more" }[section] || "art";
   var oldTabs = editor.querySelector(".tabs");
   if (oldTabs) {
     oldTabs.hidden = false;
@@ -392,7 +392,7 @@ function mountMobile() {
     var sectionNav = document.createElement("nav");
     sectionNav.className = "studio-design-sections";
     sectionNav.setAttribute("aria-label", "Design card");
-    sectionNav.innerHTML = [["artwork","Artwork"],["details","Card Details"],["effects","Effects"]].map(function (t) { return '<button type="button" data-design-section="' + t[0] + '" aria-pressed="' + (t[0] === "artwork") + '">' + t[1] + "</button>"; }).join("");
+    sectionNav.innerHTML = [["artwork","Art"],["details","Card"],["stats","Stats"],["effects","Style"]].map(function (t) { return '<button type="button" data-design-section="' + t[0] + '" aria-pressed="' + (t[0] === "artwork") + '">' + t[1] + "</button>"; }).join("");
     sectionNav.addEventListener("click", function (event) {
       var button = event.target.closest("[data-design-section]");
       if (button) {

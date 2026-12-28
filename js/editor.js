@@ -600,8 +600,10 @@ function save() {
       if (cr) h += field("Heat pips", stepper("f_heat", d.heat, 0, 4));
       h += "</div>";
       h += field("Subtype", text("f_sub", d.sub, "Driver, Long Gun, Heist"), "wide");
-      h += field("Variant", text("f_var", d.variant, "Leave blank for the base card"), "wide");
-      h += field("Tags", text("f_tags", d.tags, "Comma separated, used by Specials"), "wide");
+      h += '<details class="info-advanced"><summary>Advanced: variant and tags</summary>' +
+        field("Variant", text("f_var", d.variant, "Leave blank for the base card"), "wide") +
+        field("Tags", text("f_tags", d.tags, "Comma separated, used by Specials"), "wide") +
+        '</details>';
       return h;
     },
 
@@ -682,9 +684,12 @@ function save() {
     var d = cc();
     if (tab !== "info") { var was = tp.querySelector("details[open]"); tp.innerHTML = panels[tab](d); var more = tp.querySelector("details"); if (was && more) more.open = true; return; }
     var open = tp.querySelector("details[open]") ? " open" : "";
-    tp.innerHTML = panels.info(d) + '<div class="only-rarity">' + panels.look(d) + "</div>" +
-      (q('.tabs [data-tab="stats"]') ? panels.stats(d) : "") + panels.text(d) +
-      "<details" + open + "><summary>Advanced options</summary>" + panels.more(d) + "</details>";
+    tp.innerHTML =
+      '<div data-block="info">' + panels.info(d) + '</div>' +
+      '<div class="only-rarity" data-block="rarity">' + panels.look(d) + '</div>' +
+      (q('.tabs [data-tab="stats"]') ? '<div data-block="stats">' + panels.stats(d) + '</div>' : '') +
+      '<div data-block="text">' + panels.text(d) + '</div>' +
+      "<details data-block='more'" + open + "><summary>Advanced options</summary>" + panels.more(d) + "</details>";
   }
 
   function buildEditorEditor() {

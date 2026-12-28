@@ -5,8 +5,10 @@ var svg = function (p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="cu
 var ICON = {
   artwork: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
   details: '<path d="M5 6h14M5 12h14M5 18h9"/>',
+  stats: '<path d="M6 20V10M12 20V4M18 20V14"/>',
   effects: '<path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/>'
 };
+
 function build() {
   var top = document.getElementById("studio-mobile-topbar"), save = document.querySelector(".qs-btn");
   var stage = document.getElementById("dock") && document.getElementById("dock").parentNode;
