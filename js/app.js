@@ -542,16 +542,21 @@ function renderCard() {
 
   var tl = st.querySelector(".title");
   var fs = 8.4;
+  var titleMin = 5.5;
 
   tl.style.fontSize = fs + "cqw";
 
-  while (tl.scrollWidth > tl.clientWidth && fs > 4.4) {
+  while (tl.scrollWidth > tl.clientWidth && fs > titleMin) {
     fs -= 0.4;
     tl.style.fontSize = fs + "cqw";
+  }
+  if (tl.scrollWidth > tl.clientWidth && typeof window.msg === "function") {
+    window.msg("Card name is very long and may not fit on the card.");
   }
 
   var pn = st.querySelector(".pn");
   var at = pn && pn.querySelector(".at");
+  var fl = pn && pn.querySelector(".flavour");
   if (at && pn.parentElement) {
     var abilityPx = parseFloat(getComputedStyle(at).fontSize) || 13;
     var minimumAbilityPx = abilityPx * 0.75;
@@ -559,8 +564,16 @@ function renderCard() {
       abilityPx -= 0.25;
       at.style.fontSize = abilityPx.toFixed(2) + "px";
     }
+    if (fl && pn.offsetHeight > pn.parentElement.offsetHeight * 0.55) {
+      var flPx = parseFloat(getComputedStyle(fl).fontSize) || 11;
+      var minimumFlPx = flPx * 0.75;
+      while (pn.offsetHeight > pn.parentElement.offsetHeight * 0.55 && flPx > minimumFlPx) {
+        flPx -= 0.25;
+        fl.style.fontSize = flPx.toFixed(2) + "px";
+      }
+    }
     if (pn.offsetHeight > pn.parentElement.offsetHeight * 0.55 && typeof window.msg === "function") {
-      window.msg("Ability text is very long and may not fit on the card.");
+      window.msg("Card text is very long and may not fit on the card.");
     }
   }
 }

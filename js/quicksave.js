@@ -7,7 +7,13 @@ var card = function () { return S.cards[S.sel]; };
 var plain = function (o) { return JSON.stringify(o, function (k, v) { return k.charAt(0) === "_" || k === "activeVariant" ? undefined : v; }); };
 var mark = function () { base = { id: card()._studioId, full: JSON.stringify(card()) }; };
 var dirty = function () { return base && base.id === card()._studioId && plain(card()) !== plain(JSON.parse(base.full)); };
+var lastToastText = "";
+var lastToastAt = 0;
 function toast(text, kind) {
+  var now = Date.now();
+  if (text === lastToastText && now - lastToastAt < 2000) return;
+  lastToastText = text;
+  lastToastAt = now;
   var t = document.createElement("div");
   t.className = "qs-toast";
   if (kind) t.dataset.kind = kind;
