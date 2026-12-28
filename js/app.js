@@ -674,11 +674,14 @@ function renderSel() {
 function msg(t) {
   var m = document.getElementById("msg");
   if (m) m.textContent = t || "";
-  var isError = /couldn.t|too large|choose|unreadable|process/i.test(t || "");
+  var isError = /couldn't|too large|choose|unreadable|process/i.test(t || "");
   [].forEach.call(document.querySelectorAll("[data-studio-status]"), function (node) {
     node.textContent = t || "Saved locally";
     node.dataset.state = t ? (isError ? "error" : "saved") : "saved";
   });
+  if (t && typeof window.kblToast === "function") {
+    window.kblToast(t, isError ? "error" : "info");
+  }
 }
 
 function renderPng(requestedScale) {

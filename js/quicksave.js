@@ -7,11 +7,16 @@ var card = function () { return S.cards[S.sel]; };
 var plain = function (o) { return JSON.stringify(o, function (k, v) { return k.charAt(0) === "_" || k === "activeVariant" ? undefined : v; }); };
 var mark = function () { base = { id: card()._studioId, full: JSON.stringify(card()) }; };
 var dirty = function () { return base && base.id === card()._studioId && plain(card()) !== plain(JSON.parse(base.full)); };
-function toast(text) {
+function toast(text, kind) {
   var t = document.createElement("div");
-  t.className = "qs-toast"; t.setAttribute("role", "status"); t.textContent = text;
-  document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800);
+  t.className = "qs-toast";
+  if (kind) t.dataset.kind = kind;
+  t.setAttribute("role", "status");
+  t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(function () { t.remove(); }, kind === "error" ? 3500 : 1800);
 }
+window.kblToast = toast;
 function save(then) {
   if (window.kblStorageStatus) window.kblStorageStatus("Saved locally", "saving");
   KBLStorage.save(S).then(function () { mark(); toast("Saved ✓"); if (window.kblStorageStatus) window.kblStorageStatus("Saved locally", "saved"); if (then) then(); })

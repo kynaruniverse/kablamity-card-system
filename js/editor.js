@@ -85,6 +85,7 @@ function save() {
     viewMode = mode === "back" ? "back" : "front";
     renderCardViaWindow();
   };
+  window.kblGetCardView = function () { return viewMode; };
 
   /* ---------- Preferences ---------- */
 
