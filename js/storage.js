@@ -355,6 +355,62 @@
     persist();
   }
 
+  function nextCardId() {
+    let max = 0;
+    for (const id of KBL.state.cards.keys()) {
+      const m = /^c(\d+)$/.exec(id);
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    }
+    return 'c' + String(max + 1).padStart(3, '0');
+  }
+
+  function renumberAll() {
+    const total = KBL.state.order.length;
+    const totalStr = String(total).padStart(3, '0');
+    KBL.state.order.forEach(function (id, idx) {
+      const card = KBL.state.cards.get(id);
+      if (card) {
+        card.num = 'KBL-' + String(idx + 1).padStart(3, '0') + '/' + totalStr;
+      }
+    });
+  }
+
+  function createAndAddCard() {
+    if (KBL.state.cards.size >= 999) {
+      throw new Error('Maximum set size is 999 cards');
+    }
+    const id = nextCardId();
+    const card = {
+      schemaVersion: '5.0',
+      id: id,
+      num: 'KBL-000/000',
+      nam: 'New Card',
+      sub: '',
+      typ: 'Character',
+      rar: 'Common',
+      cst: 1,
+      heat: 1,
+      deckLimit: 4,
+      spk: 'NONE',
+      txt: 'No special rule.',
+      flv: '',
+      st: [5, 4, 5],
+      tags: [],
+      fx: 'none',
+      _artId: null,
+      variantName: 'Default Release',
+      variants: [],
+      cardBackId: 'back_vice_city_classic',
+      artStatus: 'pending',
+      setDecision: 'keep'
+    };
+    KBL.state.cards.set(id, card);
+    KBL.state.order.push(id);
+    renumberAll();
+    persist();
+    return card;
+  }
+
   async function loadArt(cardId, variantId) {
     try { return await idbGet(cardId, variantId); }
     catch (e) { console.warn('[KBL.storage] loadArt failed:', e); return null; }
@@ -377,6 +433,8 @@
     deleteCard: deleteCard,
     listCards: listCards,
     saveAll: saveAll,
+    renumberAll: renumberAll,
+    createAndAddCard: createAndAddCard,
     commit: commit,
     undo: undo,
     redo: redo,

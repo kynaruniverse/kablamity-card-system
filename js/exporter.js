@@ -935,6 +935,8 @@
         KBL.state.cards.set(card.id, card);
         KBL.state.order.push(card.id);
       }
+      // Renumber — positions and total from the ZIP are normalized
+      KBL.storage.renumberAll();
       if (importedMeta) {
         if (importedMeta.setName) KBL.state.meta.setName = importedMeta.setName;
         if (importedMeta.setNumber) KBL.state.meta.setNumber = importedMeta.setNumber;

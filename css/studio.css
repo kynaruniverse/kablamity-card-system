@@ -737,3 +737,9 @@
   color: #ffffff;
   border-color: var(--pink);
 }
+
+/* ---------------------- New card button ---------------------- */
+
+.gallery-new-card-row {
+  margin-bottom: 12px;
+}

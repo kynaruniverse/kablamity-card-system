@@ -96,6 +96,9 @@
       '</div>' +
       '<div class="modal-body">' +
         '<div id="studio-view-gallery">' +
+          '<div class="gallery-new-card-row">' +
+            '<button class="btn btn-primary btn-full" id="btn-new-card" type="button">+ New Card</button>' +
+          '</div>' +
           '<div class="gallery-search">' +
             '<input type="search" id="gallery-search" placeholder="Search name, number, tags…" aria-label="Search cards" autocomplete="off">' +
           '</div>' +
@@ -127,6 +130,11 @@
     modal.addEventListener('click', function (e) {
       if (e.target === modal) closeGallery();
     });
+
+    const newCardBtn = modal.querySelector('#btn-new-card');
+    if (newCardBtn) {
+      newCardBtn.addEventListener('click', createNewCard);
+    }
   }
 
   function injectUI() {
@@ -249,6 +257,20 @@
   }
   
   /* ------------------------- Gallery modal ------------------------- */
+
+  function createNewCard() {
+    try {
+      const card = KBL.storage.createAndAddCard();
+      KBL.state.currentCardId = card.id;
+      KBL.storage.clearHistory();
+      closeGallery();
+      KBL.app.setTab('info');
+      KBL.app.toast('New card created — name it in the Info tab');
+    } catch (e) {
+      console.error('[KBL.studio] createNewCard failed:', e);
+      KBL.app.toast(e.message || 'Could not create card');
+    }
+  }
 
   function openGallery() {
     const modal = document.getElementById('gallery-modal');
@@ -397,7 +419,11 @@
     }
   
     if (cards.length === 0) {
-      grid.innerHTML = '<p class="sheet-empty">No cards match the current filters.</p>';
+      if (KBL.state.cards.size === 0) {
+        grid.innerHTML = '<p class="sheet-empty">Your set is empty. Tap "+ New Card" above to start.</p>';
+      } else {
+        grid.innerHTML = '<p class="sheet-empty">No cards match the current filters.</p>';
+      }
       return;
     }
   
@@ -517,6 +543,10 @@
       KBL.storage.deleteCard(c.id);
     });
     await Promise.all(deletes);
+  
+    // Renumber remaining cards — positions and total have changed
+    KBL.storage.renumberAll();
+    KBL.storage.saveAll();
   
     if (!KBL.state.cards.has(KBL.state.currentCardId)) {
       KBL.state.currentCardId = KBL.state.order[0] || null;
