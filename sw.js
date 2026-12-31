@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_VERSION = 'v1.10';
+const CACHE_VERSION = 'v1.11';
 const CACHE_NAME = 'kbl-static-' + CACHE_VERSION;
 
 // Precache list. Missing files are skipped (tolerant install) so we can
