@@ -1,81 +1,186 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta
-    http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
-  >
-  <title>Kablamity Card Studio — The Leonida Collection</title>
-  <meta
-    name="claude:search"
-    content="Kablamity Card Studio is an artwork and card-design review tool for The Leonida Collection. Preview the supplied 50-card roster in different frames, rarity finishes, visual effects, crops and textures; compare and export designs. It is not a game runtime."
-  >
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
-  >
-  <script src="js/preinit.js"></script>
-  <meta name="theme-color" content="#0a0515">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101027">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Mobile digital card creator studio for Kablamity trading cards.">
+
+  <title>Kablamity Card Studio</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23101027'/%3E%3Ctext x='50' y='72' font-family='system-ui,sans-serif' font-weight='900' font-size='64' fill='%23FF007A' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Kablamity">
-  <link id="css" rel="stylesheet" href="css/styles.css">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- Fonts: preload so they're ready before first paint -->
+  <link rel="preload" href="assets/fonts/Anton.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/SourceSans3.ttf" as="font" type="font/ttf" crossorigin>
+
+  <!-- Styles (loaded in order; each extends the previous) -->
+  <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/effects.css">
   <link rel="stylesheet" href="css/editor.css">
   <link rel="stylesheet" href="css/studio.css">
-  <link rel="stylesheet" href="css/phone.css">
+
+  <!-- Minimal fallback styling — external CSS will override this on Drop 2 -->
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #101027;
+      color: #e8e8f0;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+    #error-banner {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 9999;
+      background: #7a0016;
+      color: #fff;
+      padding: 12px 16px;
+      font-size: 13px;
+      line-height: 1.4;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    #error-banner[hidden] { display: none; }
+    #error-banner .error-banner-title { font-weight: 700; white-space: nowrap; }
+    #error-banner .error-banner-message { flex: 1; word-break: break-word; }
+    #error-banner .error-banner-close {
+      background: transparent;
+      border: 1px solid currentColor;
+      color: inherit;
+      font-size: 18px;
+      line-height: 1;
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+  </style>
+
+  <!-- Early error handler — must run before any deferred scripts -->
+  <script>
+    (function () {
+      'use strict';
+
+      function showBanner(text) {
+        var banner = document.getElementById('error-banner');
+        var msgEl = document.querySelector('.error-banner-message');
+        if (!banner || !msgEl) return;
+        msgEl.textContent = text;
+        banner.hidden = false;
+      }
+
+      window.addEventListener('error', function (event) {
+        var msg = event.message || 'Unknown error';
+        var src = event.filename ? ' @ ' + event.filename.split('/').pop() : '';
+        var line = event.lineno ? ':' + event.lineno : '';
+        showBanner(msg + src + line);
+      });
+
+      window.addEventListener('unhandledrejection', function (event) {
+        var reason = event.reason;
+        var text = reason && reason.message ? reason.message : String(reason);
+        showBanner('Unhandled rejection: ' + text);
+      });
+
+      document.addEventListener('DOMContentLoaded', function () {
+        var closeBtn = document.querySelector('.error-banner-close');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', function () {
+            var b = document.getElementById('error-banner');
+            if (b) b.hidden = true;
+          });
+        }
+      });
+    })();
+  </script>
 </head>
 <body>
-  <header class="page-heading">
-    <h1>Kablamity Card Studio</h1>
-  </header>
 
-  <main class="layout">
-  <div id="dock">
-  <div class="cs">
-    <button id="pv" style="--b:#888" aria-label="Previous card">‹</button>
-    <select id="cardsel" aria-label="Choose card"></select>
-    <button id="nx" style="--b:#888" aria-label="Next card">›</button>
-    <button id="nw" style="--b:#ff4fa8">+ New</button>
+  <!-- Error banner (hidden until an error occurs) -->
+  <div id="error-banner" hidden role="alert" aria-live="assertive">
+    <span class="error-banner-title">Error</span>
+    <span class="error-banner-message"></span>
+    <button class="error-banner-close" type="button" aria-label="Dismiss error">×</button>
   </div>
 
-  <div id="stage"></div>
-  <div class="row" id="rar" role="group" aria-label="Rarity"></div>
+  <div id="app">
+
+    <!-- Top bar: brand, undo/redo, sync status, settings -->
+    <header id="topbar">
+      <span class="topbar-brand" aria-label="Kablamity Card Studio">KABLAMITY</span>
+      <div class="topbar-actions">
+        <button class="topbar-btn" id="btn-undo" type="button" aria-label="Undo" disabled>↶</button>
+        <button class="topbar-btn" id="btn-redo" type="button" aria-label="Redo" disabled>↷</button>
+        <span class="topbar-sync" id="sync-status" role="status" aria-live="polite">Ready</span>
+        <button class="topbar-btn" id="btn-settings" type="button" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Card preview stage -->
+    <main id="stage" aria-label="Card preview">
+      <div id="card-canvas" role="region" aria-label="Card face"></div>
+      <div id="card-back-view" hidden role="region" aria-label="Card back"></div>
+    </main>
+
+    <!-- Action strip: 6 editor tabs -->
+    <nav id="action-strip" aria-label="Editor tabs">
+      <button class="tab-chip is-active" type="button" data-tab="art" aria-pressed="true">Art</button>
+      <button class="tab-chip" type="button" data-tab="info" aria-pressed="false">Info</button>
+      <button class="tab-chip" type="button" data-tab="stats" aria-pressed="false">Stats</button>
+      <button class="tab-chip" type="button" data-tab="text" aria-pressed="false">Text</button>
+      <button class="tab-chip" type="button" data-tab="fx" aria-pressed="false">FX</button>
+      <button class="tab-chip" type="button" data-tab="export" aria-pressed="false">Export</button>
+    </nav>
+
+    <!-- Bottom sheet: inspector panel -->
+    <section id="sheet" role="dialog" aria-modal="true" aria-expanded="false" aria-labelledby="sheet-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <header class="sheet-header">
+        <h2 id="sheet-title" class="sheet-title">Art</h2>
+        <button class="sheet-close" type="button" aria-label="Close">×</button>
+      </header>
+      <div class="sheet-body" id="sheet-body">
+        <p class="sheet-empty">Editor controls will appear here.</p>
+      </div>
+    </section>
+
   </div>
-  <div id="panel">
 
-  <section id="labbar" aria-label="Editor toolbar"></section>
+  <!-- Toast notifications -->
+  <div id="toast" hidden role="status" aria-live="polite"></div>
 
-  <details class="edw" id="editor-sheet" open>
-    <summary>Edit card</summary>
-    <div class="ed" id="ed"></div>
-  </details>
-
-  <details class="edw" id="all-cards-sheet">
-    <summary>All cards</summary>
-    <div id="tbl" style="overflow-x:auto;margin-top:8px"></div>
-    <div class="acts" style="margin-top:8px">
-      <button id="b_json" style="--b:#4ff0ff">Download card data (JSON)</button>
+  <!-- No-JS fallback -->
+  <noscript>
+    <div style="padding: 24px; text-align: center; color: #FF007A; font-family: system-ui, sans-serif;">
+      Kablamity Card Studio requires JavaScript to run.
+      Please enable JavaScript in your browser settings.
     </div>
-  </details>
+  </noscript>
 
-  <p class="note">
-    Tap the card to inspect it. Tilt your phone, or drag over the card, to move the light.
-  </p>
-
-  <details class="edw" id="design-guide-sheet">
-    <summary>Design guide</summary>
-    <div class="sheet" id="sheet"></div>
-  </details>
-  </div>
-  </main>
-  <div class="md" id="md" hidden></div>
-
-  <script type="module" src="js/boot.js"></script>
-  <script src="js/register-sw.js"></script>
+  <!-- Sequential script chain (DO NOT REORDER) -->
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/image-import.js"></script>
+  <script defer src="js/set1-data.js"></script>
+  <script defer src="js/exporter.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/editor.js"></script>
+  <script defer src="js/studio.js"></script>
 </body>
 </html>

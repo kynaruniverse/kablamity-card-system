@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="mn-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a0a3a"/>
+      <stop offset="1" stop-color="#0a0a1e"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#mn-bg)"/>
+  <rect x="0" y="200" width="630" height="8" fill="#00F0FF" opacity="0.9"/>
+  <rect x="0" y="230" width="630" height="8" fill="#FF007A" opacity="0.9"/>
+  <rect x="0" y="260" width="630" height="8" fill="#FFD23F" opacity="0.9"/>
+  <rect x="0" y="600" width="630" height="8" fill="#00F0FF" opacity="0.9"/>
+  <rect x="0" y="630" width="630" height="8" fill="#FF007A" opacity="0.9"/>
+  <rect x="0" y="660" width="630" height="8" fill="#FFD23F" opacity="0.9"/>
+  <text x="315" y="450" text-anchor="middle" font-family="Anton, sans-serif"
+        font-weight="bold" font-size="88" fill="#ffffff" letter-spacing="8">MIAMI</text>
+  <text x="315" y="505" text-anchor="middle" font-family="Anton, sans-serif"
+        font-size="20" fill="#00F0FF" letter-spacing="6">NEON</text>
+</svg>

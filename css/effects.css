@@ -1,353 +1,207 @@
-/* kablamity effects v2
-   Each effect is chosen with data-fx on .wrap and draws into up to three
-   layers (.fxl.a, .b, .c) that sit inside .face. Intensity is --fi (0 to 1). */
+/* ==========================================================================
+   Kablamity Card Studio — effects.css
+   3D tilt container · shader effects · reduced-motion safeguards
+   All effects pure CSS. No WebGL, no dependencies.
+   ========================================================================== */
 
-/* Even frame thickness on the chamfered corners, for every rarity. */
-.face {
-  --ch: calc(5cqw - var(--rw, 1.2cqw) * .586);
-  clip-path: polygon(
-    var(--ch) 0,
-    calc(100% - var(--ch)) 0,
-    100% var(--ch),
-    100% calc(100% - var(--ch)),
-    calc(100% - var(--ch)) 100%,
-    var(--ch) 100%,
-    0 calc(100% - var(--ch)),
-    0 var(--ch)
-  );
+/* ------------------------------ 1. Animatables ------------------------------ */
+
+@property --tilt-deg {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
 }
 
-.fxl {
+@property --rx {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@property --ry {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+/* ------------------------------ 2. 3D Tilt Container ------------------------------ */
+
+.card-shell {
+  perspective: 1000px;
+  perspective-origin: 50% 50%;
+}
+
+.card-face {
+  --rx: 0deg;
+  --ry: 0deg;
+  --px: 0.5;
+  --py: 0.5;
+  --tilt-deg: 0deg;
+
+  transform-origin: 50% 50%;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.1s ease-out;
+  will-change: transform;
+}
+
+/* ------------------------------ 3. Effect: Neon Edge Sweep ------------------------------ */
+/* Rare default. Conic-gradient border ring that rotates with --tilt-deg.
+   JS drives --tilt-deg on tilt; without JS, ring shows static rainbow. */
+
+.card-face[data-fx="neon_edge_sweep"] .card-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0.8cqw;
+  border-radius: 1.2cqw;
+  border: 0.7cqw solid transparent;
+  background: conic-gradient(
+    from var(--tilt-deg) at 50% 50%,
+    #00F0FF 0deg,
+    #FF0055 120deg,
+    #9D00FF 240deg,
+    #00F0FF 360deg
+  ) border-box;
+  -webkit-mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  mix-blend-mode: color-dodge;
+  pointer-events: none;
+}
+
+/* ------------------------------ 4. Effect: Afterburn Aura ------------------------------ */
+/* Epic default. Pulsing thermal glow from edges inward. Self-animates. */
+
+.card-face[data-fx="afterburn_aura"] .card-fx::after {
+  content: '';
   position: absolute;
   inset: 0;
-  z-index: 2;
-  display: none;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-/* ---------- Prism foil ---------- */
-[data-fx=prism] .fxl.a,
-[data-fx=prism] .fxl.b { display: block; }
-
-[data-fx=prism] .fxl.a {
-  mix-blend-mode: color-dodge;
-  opacity: calc(var(--fi, .75) * .34);
-  background: repeating-linear-gradient(115deg, #ff4fa8 0, #ffd23f 7%, #6dffb4 14%, #4ff0ff 21%, #7a5cff 28%, #ff4fa8 35%);
-  background-size: 260% 260%;
-  background-position: calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%);
-  filter: saturate(1.3);
-}
-
-[data-fx=prism] .fxl.b {
-  mix-blend-mode: overlay;
-  opacity: calc(var(--fi, .75) * .9);
-  background: radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #fff 0, #fff0 48%);
-}
-
-/* ---------- Geometric holo ---------- */
-/* A generated facet map (assets/fx/shards.webp) tints a moving rainbow, so every shard
-   shows a different colour and they all shift as the card tilts. No radiating lines. */
-[data-fx=geometric] .fxl.a,
-[data-fx=geometric] .fxl.b,
-[data-fx=geometric] .fxl.c { display: block; }
-
-[data-fx=geometric] .fxl.a {
-  mix-blend-mode: overlay;
-  opacity: calc(var(--fi, .75) * .95);
-  background-image:
-    url("../assets/fx/shards.webp"),
-    repeating-linear-gradient(118deg, #ff4fa8 0, #ffd23f 9%, #6dffb4 18%, #4ff0ff 27%, #7a5cff 36%, #ff4fa8 45%);
-  background-size: 100% 100%, 320% 320%;
-  background-position: center, calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%);
-  background-blend-mode: hard-light;
-  filter: saturate(1.7) contrast(1.1);
-}
-
-[data-fx=geometric] .fxl.b {
-  mix-blend-mode: overlay;
-  opacity: calc(var(--fi, .75) * .22);
-  background-image: url("../assets/fx/shards.webp");
-  background-size: 135% 135%;
-  background-position: calc(20% + var(--px, .5) * 60%) calc(20% + var(--py, .5) * 60%);
-  filter: contrast(1.5);
-}
-
-[data-fx=geometric] .fxl.c {
-  mix-blend-mode: soft-light;
-  opacity: calc(var(--fi, .75) * .6);
-  background: radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #fff 0, #fff0 46%);
-}
-
-/* ---------- Ember drift ---------- */
-[data-fx=ember] .fxl.a,
-[data-fx=ember] .fxl.b,
-[data-fx=ember] .fxl.c { display: block; }
-
-[data-fx=ember] .fxl.a,
-[data-fx=ember] .fxl.b {
-  z-index: 5;
-  mix-blend-mode: screen;
-  opacity: calc(var(--fi, .75) * 1.1);
-  background-repeat: repeat;
-}
-
-[data-fx=ember] .fxl.a {
-  background-size: 46cqw 60cqw;
-  background-image:
-    radial-gradient(circle at 14% 22%, #fff3c0 0 .35cqw, #ffb347 .7cqw, #ff5a1f00 1.5cqw),
-    radial-gradient(circle at 62% 12%, #fff3c0 0 .3cqw, #ff9a3d .6cqw, #ff5a1f00 1.3cqw),
-    radial-gradient(circle at 82% 58%, #ffe9a8 0 .4cqw, #ff8a3d .8cqw, #ff5a1f00 1.7cqw),
-    radial-gradient(circle at 36% 74%, #fff3c0 0 .3cqw, #ffa040 .65cqw, #ff5a1f00 1.4cqw),
-    radial-gradient(circle at 8% 88%, #ffe9a8 0 .35cqw, #ff8a3d .7cqw, #ff5a1f00 1.5cqw);
-  animation: ember-rise-a 7s linear infinite;
-}
-
-[data-fx=ember] .fxl.b {
-  background-size: 28cqw 38cqw;
-  background-image:
-    radial-gradient(circle at 20% 30%, #ffd98a 0 .18cqw, #ff7a2f .4cqw, #ff5a1f00 .9cqw),
-    radial-gradient(circle at 70% 18%, #ffd98a 0 .15cqw, #ff7a2f .35cqw, #ff5a1f00 .8cqw),
-    radial-gradient(circle at 48% 66%, #ffd98a 0 .18cqw, #ff6a28 .4cqw, #ff5a1f00 .9cqw),
-    radial-gradient(circle at 88% 80%, #ffd98a 0 .15cqw, #ff7a2f .35cqw, #ff5a1f00 .8cqw);
-  animation: ember-rise-b 4.4s linear infinite;
-}
-
-[data-fx=ember] .fxl.c {
-  z-index: 5;
-  mix-blend-mode: screen;
-  opacity: calc(var(--fi, .75) * .4);
-  background: linear-gradient(0deg, #ff5a1fcc, #ff5a1f00 42%), radial-gradient(ellipse at 50% 100%, #ffb34788, #0000 60%);
-  animation: ember-glow 2.6s ease-in-out infinite alternate;
-}
-
-@keyframes ember-rise-a { to { background-position: 5cqw -60cqw; } }
-@keyframes ember-rise-b { to { background-position: -4cqw -38cqw; } }
-@keyframes ember-glow { from { filter: brightness(.8); } to { filter: brightness(1.25); } }
-
-/* ---------- Liquid chrome ---------- */
-[data-fx=chrome] .fxl.a,
-[data-fx=chrome] .fxl.b { display: block; }
-
-[data-fx=chrome] .fxl.a {
-  mix-blend-mode: overlay;
-  opacity: calc(var(--fi, .75) * 1.15);
-  background: linear-gradient(115deg, #000000b0 0%, #ffffffe0 10%, #00000090 22%, #ffffffd0 36%, #000000a0 50%, #fffffff0 64%, #00000090 78%, #ffffffd0 90%, #000000b0 100%);
-  background-size: 240% 100%;
-  background-position: calc(var(--px, .5) * 100%) 0;
-}
-
-[data-fx=chrome] .fxl.b {
-  mix-blend-mode: soft-light;
-  opacity: calc(var(--fi, .75) * 1);
-  background: radial-gradient(ellipse 45% 30% at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #fff, #fff0);
-}
-
-/* ---------- X-ray lens ---------- */
-[data-fx=xray] .fxl.a,
-[data-fx=xray] .fxl.b,
-[data-fx=xray] .fxl.c { display: block; }
-
-[data-fx=xray] .fxl.a {
-  -webkit-backdrop-filter: invert(1) hue-rotate(170deg) saturate(1.3) contrast(1.15);
-  backdrop-filter: invert(1) hue-rotate(170deg) saturate(1.3) contrast(1.15);
-  clip-path: circle(11cqw at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%));
-  opacity: var(--fi, .75);
-}
-
-[data-fx=xray] .fxl.b {
-  opacity: var(--fi, .75);
-  background: radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #0000 0 10.4cqw, #cffffff2 10.6cqw 11.3cqw, #4ff0ff40 11.5cqw 13cqw, #0000 13.4cqw);
-}
-
-[data-fx=xray] .fxl.c {
-  opacity: calc(var(--fi, .75) * .6);
-  background: radial-gradient(circle at calc(var(--px, .5) * 100%) calc(var(--py, .5) * 100%), #0000 0 11cqw, #021324 60cqw);
-}
-
-/* A cutout always shows, with a soft shadow so the subject lifts off the art. */
-.card.has-subj .subl { display: block; filter: drop-shadow(0 .8cqw 1.2cqw #0008); }
-
-/* ---------- 2.5D breakout ---------- */
-/* With a subject cutout the card has three planes: background art, the cutout (moves more,
-   casts a shadow), and the text panels (move a little). Without a cutout it falls back to a
-   gentle whole-image parallax. */
-[data-fx=breakout] .artl {
-  transform: translate(calc((var(--px, .5) - .5) * -8cqw), calc((var(--py, .5) - .5) * -6cqw)) scale(1.14);
-}
-
-[data-fx=breakout] .card.has-subj .artl {
-  transform: translate(calc((var(--px, .5) - .5) * -3.4cqw), calc((var(--py, .5) - .5) * -2.4cqw)) scale(1.1);
-}
-
-[data-fx=breakout] .subl {
-  display: block;
-  transform: translate(calc((var(--px, .5) - .5) * 6.2cqw), calc((var(--py, .5) - .5) * 4.4cqw)) scale(1.1);
-  filter: drop-shadow(0 1.4cqw 1.8cqw #000b) drop-shadow(0 0 .5cqw #0008);
-}
-
-[data-fx=breakout] .ht,
-[data-fx=breakout] .cost {
-  translate: calc((var(--px, .5) - .5) * 2.4cqw) calc((var(--py, .5) - .5) * 1.6cqw);
-}
-
-[data-fx=breakout] .pn > * {
-  translate: calc((var(--px, .5) - .5) * 1.4cqw) calc((var(--py, .5) - .5) * .8cqw);
-}
-
-[data-fx=breakout] .fxl.a,
-[data-fx=breakout] .fxl.b { display: block; }
-
-[data-fx=breakout] .fxl.a {
-  opacity: calc(var(--fi, .75) * 1);
-  box-shadow: inset 0 0 9cqw 1cqw #000d, inset 0 0 2cqw #000;
-}
-
-[data-fx=breakout] .fxl.b {
-  mix-blend-mode: soft-light;
-  opacity: calc(var(--fi, .75) * .9);
-  background: linear-gradient(calc(100deg + var(--px, .5) * 30deg), #fff0 30%, #ffffffaa 48%, #fff0 66%);
-}
-
-/* ---------- BUSTED ---------- */
-.wrap[data-fx=busted]::before {
-  content: "";
-  position: absolute;
-  inset: -1cqw;
-  z-index: -1;
-  border-radius: 8cqw;
-  background: #ff1744;
-  filter: blur(5cqw);
-  opacity: calc(var(--fi, .75) * .9);
-  animation: busted-glow 6s ease-in-out infinite alternate;
-}
-
-[data-fx=busted] .fxl.a,
-[data-fx=busted] .fxl.b,
-[data-fx=busted] .fxl.c { display: block; }
-
-[data-fx=busted] .fxl.a {
-  mix-blend-mode: screen;
-  opacity: calc(var(--fi, .75) * .8);
-  background: radial-gradient(ellipse 85% 50% at 0% 0%, #ff1744, #ff174400 70%);
-  animation: busted-red 6s ease-in-out infinite alternate;
-}
-
-[data-fx=busted] .fxl.b {
-  mix-blend-mode: screen;
-  opacity: calc(var(--fi, .75) * .8);
-  background: radial-gradient(ellipse 85% 50% at 100% 0%, #1e7bff, #1e7bff00 70%);
-  animation: busted-blue 6s ease-in-out infinite alternate;
-}
-
-[data-fx=busted] .fxl.c {
-  z-index: 5;
-  opacity: var(--fi, .75);
-  box-shadow: inset 0 0 0 .5cqw #ff1744, inset 0 0 4cqw #ff1744aa;
-  animation: busted-edge 6s ease-in-out infinite alternate;
-}
-
-@keyframes busted-glow { from { background: #ff1744; } to { background: #1e7bff; } }
-@keyframes busted-red { from { opacity: calc(var(--fi, .75) * .9); } to { opacity: calc(var(--fi, .75) * .12); } }
-@keyframes busted-blue { from { opacity: calc(var(--fi, .75) * .12); } to { opacity: calc(var(--fi, .75) * .9); } }
-@keyframes busted-edge {
-  from { box-shadow: inset 0 0 0 .5cqw #ff1744, inset 0 0 4cqw #ff1744aa; }
-  to { box-shadow: inset 0 0 0 .5cqw #1e7bff, inset 0 0 4cqw #1e7bffaa; }
-}
-
-/* ---------- Neon haze ---------- */
-/* a: colour grade (recolours the art toward magenta and cyan)
-   b: soft light leaks that follow the tilt
-   c: film grain plus a cool glow rising from the bottom edge */
-[data-fx=haze] .fxl.a,
-[data-fx=haze] .fxl.b,
-[data-fx=haze] .fxl.c,
-[data-fx=dust] .fxl.a,
-[data-fx=dust] .fxl.b { display: block; }
-
-[data-fx=haze] .fxl.a {
-  mix-blend-mode: color;
-  opacity: calc(var(--fi, .75) * .42);
-  background: linear-gradient(155deg, #ff2d95 0%, #8a2cff 46%, #00e5ff 100%);
-}
-
-[data-fx=haze] .fxl.b {
-  mix-blend-mode: screen;
-  opacity: calc(var(--fi, .75) * .5);
   background:
-    radial-gradient(90% 60% at calc(10% + var(--px, .5) * 55%) calc(8% + var(--py, .5) * 30%), #ff4fa8cc, #ff4fa800 70%),
-    radial-gradient(80% 55% at calc(95% - var(--px, .5) * 45%) 100%, #4ff0ffbb, #4ff0ff00 72%);
-  filter: blur(2.4cqw);
-  animation: haze-drift 9s ease-in-out infinite alternate;
-}
-
-[data-fx=haze] .fxl.c {
-  mix-blend-mode: overlay;
-  opacity: calc(var(--fi, .75) * .5);
-  background-image: linear-gradient(0deg, #00e5ff55, #00e5ff00 38%), url("../assets/fx/grain.webp");
-  background-size: 100% 100%, 34cqw 34cqw;
-  box-shadow: inset 0 0 7cqw #ff4fa866;
-}
-
-[data-fx=dust] .fxl.a {
+    radial-gradient(ellipse at center,
+      transparent 35%,
+      rgba(255, 42, 0, 0.35) 80%,
+      rgba(255, 184, 0, 0.45) 100%);
+  box-shadow:
+    inset 0 0 3cqw rgba(255, 42, 0, 0.7),
+    inset 0 0 1.5cqw rgba(255, 184, 0, 0.5);
   mix-blend-mode: screen;
-  opacity: calc(var(--fi, .75) * .8);
-  background-image: radial-gradient(circle at 12% 22%, #fff 0 .25cqw, #fff0 .5cqw), radial-gradient(circle at 62% 12%, #ffd98a 0 .2cqw, #fff0 .5cqw), radial-gradient(circle at 82% 58%, #fff 0 .3cqw, #fff0 .65cqw), radial-gradient(circle at 36% 74%, #ffd98a 0 .2cqw, #fff0 .5cqw);
-  background-size: 38cqw 46cqw;
-  animation: dust-rise 9s linear infinite;
+  pointer-events: none;
+  animation: kbl-aura-pulse 2.4s ease-in-out infinite;
 }
 
-[data-fx=dust] .fxl.b {
-  opacity: calc(var(--fi, .75) * .3);
-  background: linear-gradient(0deg, #fff2, #fff0 48%);
-  animation: dust-glow 3s ease-in-out infinite alternate;
+@keyframes kbl-aura-pulse {
+  0%, 100% { opacity: 0.7; }
+  50%      { opacity: 1; }
 }
 
-@keyframes haze-drift { to { transform: translate(3cqw, -2cqw) scale(1.06); } }
-@keyframes dust-rise { to { background-position: 4cqw -46cqw; } }
-@keyframes dust-glow { to { opacity: calc(var(--fi, .75) * .6); } }
+/* ------------------------------ 5. Effect: Refractive Prism ------------------------------ */
+/* Uncommon default. Soft linear sheen across the card. Angle driven by --tilt-deg. */
 
-/* ---------- Battery saver, reduced motion, export ---------- */
-.saver .fxl,
-.saver .wrap::before,
-.reduce-motion .fxl,
-.reduce-motion .wrap::before,
-.exporting .fxl,
-.exporting.wrap::before {
-  animation: none !important;
-  display: none;
-}
-.saver .card::before,
-.reduce-motion .card::before,
-.exporting .card::before {
-  animation: none !important;
-}
-
-.reduce-motion #stage .card,
-.saver #stage .card {
-  transform: none !important;
+.card-face[data-fx="refractive_prism"] .card-fx::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--tilt-deg),
+    transparent 0%,
+    rgba(255, 255, 255, 0.14) 18%,
+    rgba(0, 240, 255, 0.22) 38%,
+    transparent 58%,
+    rgba(255, 0, 122, 0.16) 80%,
+    transparent 100%
+  );
+  mix-blend-mode: overlay;
+  pointer-events: none;
 }
 
-.motion-paused #stage .wrap,
-.motion-paused #stage .wrap * {
-  animation-play-state: paused !important;
+/* ------------------------------ 6. Effect: Cosmic Starlight ------------------------------ */
+/* Legendary default. Layered star field with subtle twinkle. Self-animates. */
+
+.card-face[data-fx="cosmic_starlight"] .card-fx::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(2px 2px at 20% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 40% 70%, #fff, transparent),
+    radial-gradient(2px 2px at 60% 20%, #fff, transparent),
+    radial-gradient(1px 1px at 80% 60%, #fff, transparent),
+    radial-gradient(2px 2px at 30% 80%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 40%, #fff, transparent),
+    radial-gradient(2px 2px at 50% 50%, #fff, transparent),
+    radial-gradient(3px 3px at 90% 20%, #00F0FF, transparent),
+    radial-gradient(2px 2px at 10% 90%, #FF0055, transparent),
+    radial-gradient(1px 1px at 85% 85%, #fff, transparent);
+  background-size: 100% 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: kbl-stars-twinkle 3.2s ease-in-out infinite alternate;
 }
 
+@keyframes kbl-stars-twinkle {
+  0%   { opacity: 0.55; }
+  100% { opacity: 1; }
+}
 
-.saver .fxl { filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-.saver .wrap::before { filter: none; }
+/* ------------------------------ 7. Effect: Holographic Foil ------------------------------ */
+/* Legendary alternate. Full-card rainbow iris. Angle driven by --tilt-deg. */
 
-/* ---------- Foil shimmer, Rainfall, fire glow ---------- */
-[data-fx=foil] .fxl.a, [data-fx=foil] .fxl.b, [data-fx=rain] .fxl.a, [data-fx=rain] .fxl.b, [data-fx=ember] .fxl.c { display: block; }
-[data-fx=foil] .fxl.a { background: repeating-linear-gradient(100deg, rgba(255,255,255,0) 0 3px, rgba(255,240,200,.3) 4px, rgba(255,255,255,0) 6px); mix-blend-mode: overlay; opacity: var(--fi); }
-[data-fx=foil] .fxl.b { background: linear-gradient(115deg, transparent 35%, rgba(255,226,150,.55) 46%, rgba(255,255,255,.8) 50%, rgba(255,226,150,.55) 54%, transparent 65%) 0 0 / 300% 100%; mix-blend-mode: soft-light; opacity: var(--fi); animation: kbl-sweep 4s ease-in-out infinite; }
-[data-fx=rain] .fxl.a { background: linear-gradient(180deg, rgba(40,90,150,.45), rgba(10,30,60,.2)); mix-blend-mode: multiply; opacity: var(--fi); }
-[data-fx=rain] .fxl.b { inset: -20%; background: repeating-linear-gradient(105deg, transparent 0 11px, rgba(200,225,255,.45) 12px, transparent 13px 23px); -webkit-mask: repeating-linear-gradient(170deg, #000 0 22px, transparent 30px 48px); mask: repeating-linear-gradient(170deg, #000 0 22px, transparent 30px 48px); opacity: var(--fi); animation: kbl-rain .5s linear infinite; }
-[data-fx=ember] .fxl.c { background: radial-gradient(120% 55% at 50% 105%, rgba(255,120,20,.85), rgba(255,40,0,.35) 45%, transparent 75%); mix-blend-mode: screen; opacity: var(--fi); animation: kbl-flicker 2.4s ease-in-out infinite; }
-@keyframes kbl-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
-@keyframes kbl-rain { from { transform: translateY(-48px); } to { transform: translateY(0); } }
-@keyframes kbl-flicker { 50% { filter: brightness(1.35); } }
-@media (prefers-reduced-motion: reduce) { .fxl { animation: none !important; } }
-.motion-paused .fxl { animation-play-state: paused; }
-#chips:not(.all) .chip.adv:not([aria-pressed=true]) { display: none; }
-.chip[data-fx=foil] i { background: linear-gradient(115deg,#7a6230,#ffe9a8,#8d7440); } .chip[data-fx=rain] i { background: repeating-linear-gradient(105deg,#14304f 0 6px,#a9c8ee 7px,#14304f 8px 14px); }
+.card-face[data-fx="holographic_foil"] .card-fx::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from var(--tilt-deg) at 50% 50%,
+    #ff00c8 0deg,
+    #ff8000 60deg,
+    #ffff00 120deg,
+    #00ff80 180deg,
+    #00c8ff 240deg,
+    #8000ff 300deg,
+    #ff00c8 360deg
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* ------------------------------ 8. Effect: None ------------------------------ */
+/* Explicit "none" — no overlay. Common cards use this. */
+
+.card-face[data-fx="none"] .card-fx::before,
+.card-face[data-fx="none"] .card-fx::after {
+  content: none;
+}
+
+/* ------------------------------ 9. Reduced Motion ------------------------------ */
+/* Freeze every animated shader and flatten the tilt. Static glow remains visible. */
+
+@media (prefers-reduced-motion: reduce) {
+  .card-face {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .card-fx::before,
+  .card-fx::after,
+  .card-frame::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ------------------------------ 10. Print ------------------------------ */
+/* Effects shouldn't bleed into printed sheets. */
+
+@media print {
+  .card-fx::before,
+  .card-fx::after,
+  .card-frame::after {
+    animation: none !important;
+    opacity: 0.85 !important;
+  }
+}

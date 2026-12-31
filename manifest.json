@@ -1,0 +1,15 @@
+{
+  "name": "Kablamity Card Studio",
+  "short_name": "Kablamity",
+  "description": "Mobile digital card creator studio for Kablamity trading cards.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101027",
+  "theme_color": "#101027",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["productivity", "games", "graphics"]
+}

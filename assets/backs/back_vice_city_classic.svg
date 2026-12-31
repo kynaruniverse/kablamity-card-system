@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="vc-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a1a3a"/>
+      <stop offset="0.55" stop-color="#3a1a5a"/>
+      <stop offset="1" stop-color="#ff007a"/>
+    </linearGradient>
+    <linearGradient id="vc-sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd23f"/>
+      <stop offset="1" stop-color="#ff2a6a"/>
+    </linearGradient>
+  </defs>
+  <rect width="630" height="880" fill="url(#vc-sky)"/>
+  <circle cx="315" cy="440" r="170" fill="url(#vc-sun)" opacity="0.95"/>
+  <rect x="145" y="450" width="340" height="5" fill="#1a1a3a"/>
+  <rect x="145" y="485" width="340" height="7" fill="#1a1a3a"/>
+  <rect x="145" y="525" width="340" height="9" fill="#1a1a3a"/>
+  <rect x="145" y="570" width="340" height="11" fill="#1a1a3a"/>
+  <rect x="145" y="620" width="340" height="13" fill="#1a1a3a"/>
+  <g fill="#0a0a1e">
+    <rect x="20" y="560" width="40" height="320"/>
+    <rect x="70" y="500" width="60" height="380"/>
+    <rect x="140" y="580" width="30" height="300"/>
+    <rect x="180" y="530" width="50" height="350"/>
+    <rect x="240" y="600" width="35" height="280"/>
+    <rect x="285" y="560" width="60" height="320"/>
+    <rect x="355" y="620" width="45" height="260"/>
+    <rect x="410" y="540" width="55" height="340"/>
+    <rect x="475" y="590" width="40" height="290"/>
+    <rect x="525" y="550" width="50" height="330"/>
+    <rect x="585" y="600" width="30" height="280"/>
+  </g>
+  <g fill="#ffffff" opacity="0.65">
+    <circle cx="100" cy="80" r="2"/>
+    <circle cx="200" cy="120" r="1.5"/>
+    <circle cx="420" cy="70" r="2"/>
+    <circle cx="520" cy="150" r="1.5"/>
+    <circle cx="150" cy="200" r="1"/>
+    <circle cx="480" cy="230" r="1.5"/>
+    <circle cx="80" cy="290" r="2"/>
+    <circle cx="570" cy="320" r="1"/>
+  </g>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="kb-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#00F0FF" stroke-width="0.5" opacity="0.22"/>
+    </pattern>
+    <radialGradient id="kb-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FF007A" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#101027" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="630" height="880" fill="#0a0a1e"/>
+  <rect width="630" height="880" fill="url(#kb-grid)"/>
+  <rect width="630" height="880" fill="url(#kb-glow)"/>
+  <text x="315" y="450" text-anchor="middle" font-family="Anton, sans-serif"
+        font-weight="bold" font-size="96" fill="#FF007A" opacity="0.95" letter-spacing="8">KBL</text>
+  <text x="315" y="500" text-anchor="middle" font-family="Anton, sans-serif"
+        font-size="18" fill="#9a9ab8" letter-spacing="4">CARD STUDIO</text>
+</svg>

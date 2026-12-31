@@ -1,118 +1,121 @@
-/* Shared image validation and normalization for card uploads and gallery imports. */
+/* ==========================================================================
+   Kablamity Card Studio — image-import.js
+   Image validation · decode · downscale · re-encode per C6.6 spec
+   ========================================================================== */
 
-  var MAX_IMAGE_BYTES = 20 * 1024 * 1024;
-  var MAX_IMAGE_PIXELS = 40000000;
-  var SUPPORTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
+(function (KBL) {
+  'use strict';
 
-  function error(code, message) {
-    var err = new Error(message);
-    err.code = code;
-    return err;
-  }
+  const MAX_SOURCE_BYTES = 20 * 1024 * 1024;   // 20 MB
+  const MAX_SOURCE_DIM   = 8192;                // 8192 px on longest side
+  const MAX_TARGET_W     = 1890;                // 3× card at ~300 DPI
+  const MAX_TARGET_H     = 2640;
+  const JPEG_QUALITY     = 0.85;
 
-  function processImage(file) {
-    return new Promise(function (resolve, reject) {
-      if (!file || SUPPORTED_TYPES.indexOf(file.type) < 0) {
-        reject(error("not-image", "Choose a JPEG, PNG, WebP, GIF, or AVIF image."));
-        return;
-      }
-      if (file.size > MAX_IMAGE_BYTES) {
-        reject(error("too-large", "Image is too large (maximum 20 MB)."));
-        return;
-      }
+  const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp'];
 
-      var reader = new FileReader();
-      reader.onerror = function () { reject(error("unreadable", "Could not read that image.")); };
-      reader.onload = function () {
-        var image = new Image();
-        image.onerror = function () { reject(error("unreadable", "That file is not a readable image.")); };
-        image.onload = function () {
-          if (!image.naturalWidth || !image.naturalHeight) {
-            reject(error("unreadable", "That file is not a readable image."));
-            return;
-          }
-          if (image.naturalWidth * image.naturalHeight > MAX_IMAGE_PIXELS) {
-            reject(error("too-large", "Image dimensions are too large to import safely."));
-            return;
-          }
-          try {
-            var scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
-            var canvas = document.createElement("canvas");
-            canvas.width = Math.round(image.naturalWidth * scale);
-            canvas.height = Math.round(image.naturalHeight * scale);
-            var context = canvas.getContext("2d");
-            if (!context) throw error("unreadable", "Canvas is unavailable.");
-            context.drawImage(image, 0, 0, canvas.width, canvas.height);
-            var preserveTransparency = file.type === "image/png" || file.type === "image/webp";
-            var data = canvas.toDataURL(preserveTransparency ? "image/webp" : "image/jpeg", 0.82);
-            if (preserveTransparency && data.indexOf("data:image/webp") !== 0)
-              data = canvas.toDataURL("image/png");
-            resolve({
-              data: data,
-              fit: image.naturalWidth / image.naturalHeight > 0.9 ? 1 : 0
-            });
-          } catch (err) {
-            reject(err && err.code ? err : error("unreadable", "Could not process that image."));
-          }
+  /* ---------------------- Decode ---------------------- */
+
+  async function decodeImage(file) {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bmp = await createImageBitmap(file);
+        return {
+          img: bmp,
+          w: bmp.width,
+          h: bmp.height,
+          cleanup: function () { if (bmp.close) bmp.close(); }
         };
-        image.src = reader.result;
-      };
-      try { reader.readAsDataURL(file); }
-      catch (err) { reject(error("unreadable", "Could not read that image.")); }
-    });
-  }
-
-  function loadImage(src) {
-    return new Promise(function (resolve, reject) {
-      var image = new Image();
-      image.onload = function () { resolve(image); };
-      image.onerror = function () { reject(error("unreadable", "That file is not a readable image.")); };
-      image.src = src;
-    });
-  }
-
-  /* A subject cutout must be a transparent PNG/WebP drawn from the same picture as the artwork.
-     It is resampled to the stored artwork's pixel size so both layers line up exactly. */
-  function processCutout(file, artData) {
-    return new Promise(function (resolve, reject) {
-      if (!file || ["image/png", "image/webp"].indexOf(file.type) < 0) {
-        reject(error("not-cutout", "Use a transparent PNG or WebP cutout."));
-        return;
+      } catch (e) {
+        // Fall through to Image element path
       }
-      if (file.size > MAX_IMAGE_BYTES) { reject(error("too-large", "Cutout is too large (maximum 20 MB).")); return; }
-      if (!artData) { reject(error("no-art", "Add the artwork first, then add its cutout.")); return; }
-      var reader = new FileReader();
-      reader.onerror = function () { reject(error("unreadable", "Could not read that image.")); };
-      reader.onload = function () {
-        Promise.all([loadImage(artData), loadImage(reader.result)]).then(function (images) {
-          var art = images[0], cut = images[1];
-          if (!cut.naturalWidth || cut.naturalWidth * cut.naturalHeight > MAX_IMAGE_PIXELS) {
-            throw error("too-large", "Cutout dimensions are too large to import safely.");
-          }
-          var artRatio = art.naturalWidth / art.naturalHeight;
-          var cutRatio = cut.naturalWidth / cut.naturalHeight;
-          if (Math.abs(artRatio - cutRatio) / artRatio > 0.03) {
-            throw error("shape", "The cutout's shape does not match the artwork. Export it from the same picture without cropping.");
-          }
-          var canvas = document.createElement("canvas");
-          canvas.width = art.naturalWidth;
-          canvas.height = art.naturalHeight;
-          var context = canvas.getContext("2d", { willReadFrequently: true });
-          if (!context) throw error("unreadable", "Canvas is unavailable.");
-          context.drawImage(cut, 0, 0, canvas.width, canvas.height);
-          var pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-          var transparent = 0;
-          for (var i = 3; i < pixels.length; i += 16) if (pixels[i] < 250) transparent++;
-          if (transparent < 40) throw error("opaque", "That image has no transparent area. Use a cutout with the background removed.");
-          var data = canvas.toDataURL("image/webp", 0.9);
-          if (data.indexOf("data:image/webp") !== 0) data = canvas.toDataURL("image/png");
-          resolve({ data: data });
-        }).catch(function (err) { reject(err && err.code ? err : error("unreadable", "Could not process that cutout.")); });
+    }
+
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise(function (resolve, reject) {
+        const i = new Image();
+        i.onload = function () { resolve(i); };
+        i.onerror = function () { reject(new Error('Image decode failed')); };
+        i.src = url;
+      });
+      return {
+        img: img,
+        w: img.naturalWidth || img.width,
+        h: img.naturalHeight || img.height,
+        cleanup: function () { URL.revokeObjectURL(url); }
       };
-      try { reader.readAsDataURL(file); } catch (err) { reject(error("unreadable", "Could not read that image.")); }
-    });
+    } catch (e) {
+      URL.revokeObjectURL(url);
+      throw e;
+    }
   }
 
+  /* ---------------------- Import ---------------------- */
 
-export { processImage, processCutout };
-window.KBLImageImport = { process: processImage, processCutout: processCutout };
+  async function importImage(file) {
+    if (!file) throw new Error('No file provided');
+
+    if (!ACCEPTED.includes(file.type)) {
+      throw new Error('Unsupported image type: ' + (file.type || 'unknown'));
+    }
+
+    if (file.size > MAX_SOURCE_BYTES) {
+      const mb = (file.size / (1024 * 1024)).toFixed(1);
+      throw new Error('Image too large (' + mb + ' MB, max 20 MB)');
+    }
+
+    const decoded = await decodeImage(file);
+    try {
+      if (decoded.w > MAX_SOURCE_DIM || decoded.h > MAX_SOURCE_DIM) {
+        throw new Error('Image dimensions too large (max ' + MAX_SOURCE_DIM + ' px)');
+      }
+
+      // Downscale factor — never upscale
+      const ratio = Math.min(
+        MAX_TARGET_W / decoded.w,
+        MAX_TARGET_H / decoded.h,
+        1
+      );
+      const targetW = Math.max(1, Math.round(decoded.w * ratio));
+      const targetH = Math.max(1, Math.round(decoded.h * ratio));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(decoded.img, 0, 0, targetW, targetH);
+
+      // Preserve JPEG; convert PNG + WebP → PNG
+      const outputType = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+      const quality = file.type === 'image/jpeg' ? JPEG_QUALITY : undefined;
+
+      const blob = await new Promise(function (resolve, reject) {
+        canvas.toBlob(function (b) {
+          if (!b) reject(new Error('Image encoding failed'));
+          else resolve(b);
+        }, outputType, quality);
+      });
+
+      return blob;
+    } finally {
+      decoded.cleanup();
+    }
+  }
+
+  /* ---------------------- Public API ---------------------- */
+
+  KBL.imageImport = {
+    importImage: importImage,
+    ACCEPTED: ACCEPTED,
+    MAX_SOURCE_BYTES: MAX_SOURCE_BYTES,
+    MAX_SOURCE_DIM: MAX_SOURCE_DIM,
+    MAX_TARGET_W: MAX_TARGET_W,
+    MAX_TARGET_H: MAX_TARGET_H
+  };
+
+  console.log('[KBL.imageImport] loaded');
+
+})(window.KBL = window.KBL || {});

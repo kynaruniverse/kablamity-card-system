@@ -1,1678 +1,644 @@
-/* Canonical supplied roster: Set 1, The Leonida Collection (KBL 001–050). */
-export const KBL_SET1 = {
-  "code": "KBL",
-  "name": "The Leonida Collection",
-  "total": 50,
-  "version": 2,
-  "cards": [
-    {
-      "no": "001",
-      "type": "character",
-      "name": "Lucia Caminos",
-      "sub": "Protagonist",
-      "variant": "",
-      "cost": 3,
-      "heat": 2,
-      "st": [
-        [
-          "HP",
-          9
-        ],
-        [
-          "STA",
-          7
-        ],
-        [
-          "FOC",
-          9
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Relationship — Jason",
-      "spt": "Gain +2 FOC while Jason is active on your field.",
-      "fl": "We're gonna get through this. Together.",
-      "rar": "legendary",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "002",
-      "type": "character",
-      "name": "Jason Duval",
-      "sub": "Protagonist",
-      "variant": "",
-      "cost": 3,
-      "heat": 2,
-      "st": [
-        [
-          "HP",
-          8
-        ],
-        [
-          "STA",
-          9
-        ],
-        [
-          "FOC",
-          7
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Relationship — Lucia",
-      "spt": "Gain +2 STA while Lucia is active on your field.",
-      "fl": "I've got your back. Always.",
-      "rar": "legendary",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "003",
-      "type": "character",
-      "name": "Cal Hampton",
-      "sub": "Getaway Driver",
-      "variant": "",
-      "cost": 2,
-      "heat": 1,
-      "st": [
-        [
-          "HP",
-          6
-        ],
-        [
-          "STA",
-          8
-        ],
-        [
-          "FOC",
-          5
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Floor It",
-      "spt": "Your active Vehicle in this lane gains +2 Speed.",
-      "fl": "Keep your head down and let me handle the cops.",
-      "rar": "rare",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "004",
-      "type": "character",
-      "name": "President Russo",
-      "sub": "Bunker Warlord",
-      "variant": "",
-      "cost": 4,
-      "heat": 2,
-      "st": [
-        [
-          "HP",
-          8
-        ],
-        [
-          "STA",
-          5
-        ],
-        [
-          "FOC",
-          9
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Iron Enforcer",
-      "spt": "Opponents cannot lower your Heat in this lane.",
-      "fl": "Freedom isn't bought on Catalan Boulevard. It's defended underground.",
-      "rar": "epic",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "005",
-      "type": "character",
-      "name": "Andrew Node",
-      "sub": "Real Estate Tycoon",
-      "variant": "",
-      "cost": 3,
-      "heat": 1,
-      "st": [
-        [
-          "HP",
-          5
-        ],
-        [
-          "STA",
-          6
-        ],
-        [
-          "FOC",
-          8
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Capitalist Gain",
-      "spt": "Gain +1 extra Cash on Turn 4 and Turn 5.",
-      "fl": "Every square foot of Vice City has a price tag.",
-      "rar": "rare",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "006",
-      "type": "character",
-      "name": "Tequesta T-Bone",
-      "sub": "Swamp Outlaw",
-      "variant": "",
-      "cost": 2,
-      "heat": 2,
-      "st": [
-        [
-          "HP",
-          7
-        ],
-        [
-          "STA",
-          7
-        ],
-        [
-          "FOC",
-          4
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Swamp Ambush",
-      "spt": "Negates all off-road terrain penalties in this lane.",
-      "fl": "The law stops where the sawgrass starts.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "007",
-      "type": "character",
-      "name": "Vicky Vice",
-      "sub": "Underground Fixer",
-      "variant": "",
-      "cost": 2,
-      "heat": 1,
-      "st": [
-        [
-          "HP",
-          6
-        ],
-        [
-          "STA",
-          6
-        ],
-        [
-          "FOC",
-          7
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Clean Slip",
-      "spt": "Reduces your cumulative Heat in this lane by 1 Star.",
-      "fl": "Two grand and a clean vehicle, and you were never here.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "008",
-      "type": "character",
-      "name": "Bait-Shop Billy",
-      "sub": "Kelly County Local",
-      "variant": "",
-      "cost": 1,
-      "heat": 1,
-      "st": [
-        [
-          "HP",
-          5
-        ],
-        [
-          "STA",
-          6
-        ],
-        [
-          "FOC",
-          4
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Local Knowledge",
-      "spt": "Reveals the top card of your deck.",
-      "fl": "Gator's biting north of the trestle. Keep moving.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "009",
-      "type": "vehicle",
-      "name": "Andrew Node's Truffade Thrax",
-      "sub": "Supercar",
-      "variant": "",
-      "cost": 4,
-      "heat": 2,
-      "st": [
-        [
-          "SPD",
-          9
-        ],
-        [
-          "ARM",
-          5
-        ],
-        [
-          "TRK",
-          2
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Asphalt Apex",
-      "spt": "Gain +2 SPD on Urban locations; suffer -2 SPD on Off-Road terrain.",
-      "fl": "Seventy grand to register, but it outruns the Vice Beach traffic.",
-      "rar": "rare",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "010",
-      "type": "vehicle",
-      "name": "Hauners Ridgway \"Pea Shooter\"",
-      "sub": "Armored Escort",
-      "variant": "",
-      "cost": 4,
-      "heat": 2,
-      "st": [
-        [
-          "SPD",
-          4
-        ],
-        [
-          "ARM",
-          9
-        ],
-        [
-          "TRK",
-          5
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Armored Hull",
-      "spt": "Nullifies up to 2 points of stat penalties inflicted by opponent abilities.",
-      "fl": "Recovered from the Sharktooth Island vault. Bulletproof and heavy.",
-      "rar": "epic",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "011",
-      "type": "vehicle",
-      "name": "Western Malibu Zombie Bobber",
-      "sub": "Chopper",
-      "variant": "",
-      "cost": 2,
-      "heat": 1,
-      "st": [
-        [
-          "SPD",
-          7
-        ],
-        [
-          "ARM",
-          4
-        ],
-        [
-          "TRK",
-          3
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Retro Nostalgia",
-      "spt": "Gain +2 SPD if paired with a Vice City or 80s-tagged card.",
-      "fl": "Twin-cylinder rumble down Ocean Drive.",
-      "rar": "rare",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "012",
-      "type": "vehicle",
-      "name": "Vapid Wyman's Dominator Buggy",
-      "sub": "Off-Roader",
-      "variant": "",
-      "cost": 2,
-      "heat": 1,
-      "st": [
-        [
-          "SPD",
-          6
-        ],
-        [
-          "ARM",
-          6
-        ],
-        [
-          "TRK",
-          4
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Mud Slinger",
-      "spt": "Ignores all swamp and off-road terrain penalties.",
-      "fl": "Lifted suspension built for Mariana County mud.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "013",
-      "type": "vehicle",
-      "name": "Grotti Cheetah Classic",
-      "sub": "Retro Sports",
-      "variant": "",
-      "cost": 3,
-      "heat": 2,
-      "st": [
-        [
-          "SPD",
-          8
-        ],
-        [
-          "ARM",
-          4
-        ],
-        [
-          "TRK",
-          3
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Coastal Sprint",
-      "spt": "Gain +1 SPD if played into Lane 1.",
-      "fl": "Testarossa styling that defined the 1980s Vice City strip.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "014",
-      "type": "vehicle",
-      "name": "Buckingham Maverick",
-      "sub": "Helicopter",
-      "variant": "",
-      "cost": 4,
-      "heat": 2,
-      "st": [
-        [
-          "SPD",
-          8
-        ],
-        [
-          "ARM",
-          5
-        ],
-        [
-          "TRK",
-          4
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Aerial Extraction",
-      "spt": "Protects 1 crew card in this lane from location penalties.",
-      "fl": "Scouted directly from the Mile Zero Air Station helipads.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "015",
-      "type": "vehicle",
-      "name": "Nagasaki Carbon RS",
-      "sub": "Superbike",
-      "variant": "",
-      "cost": 4,
-      "heat": 3,
-      "st": [
-        [
-          "SPD",
-          10
-        ],
-        [
-          "ARM",
-          2
-        ],
-        [
-          "TRK",
-          1
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Redline Sprint",
-      "spt": "Gain +2 SPD, but add +1 Heat Star immediately upon activation.",
-      "fl": "Carbon-fiber frame built purely for high-speed coastal runs.",
-      "rar": "epic",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "016",
-      "type": "vehicle",
-      "name": "Vapid Heavy Tow Truck",
-      "sub": "Utility",
-      "variant": "",
-      "cost": 2,
-      "heat": 1,
-      "st": [
-        [
-          "SPD",
-          4
-        ],
-        [
-          "ARM",
-          7
-        ],
-        [
-          "TRK",
-          5
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Wrecker Assist",
-      "spt": "Restores -2 lost Armor to an active Vehicle in this lane.",
-      "fl": "Pulls anything out of a Bayside ditch.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "017",
-      "type": "vehicle",
-      "name": "Speeder Speedboat",
-      "sub": "Watercraft",
-      "variant": "",
-      "cost": 2,
-      "heat": 1,
-      "st": [
-        [
-          "SPD",
-          7
-        ],
-        [
-          "ARM",
-          4
-        ],
-        [
-          "TRK",
-          4
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Water Escape",
-      "spt": "Reduces active player Heat by 1 Star at water locations.",
-      "fl": "Essential for cutting through the Leonida Keys.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "018",
-      "type": "vehicle",
-      "name": "Albany Alpha Sedan",
-      "sub": "Standard Cruiser",
-      "variant": "",
-      "cost": 1,
-      "heat": 1,
-      "st": [
-        [
-          "SPD",
-          5
-        ],
-        [
-          "ARM",
-          5
-        ],
-        [
-          "TRK",
-          4
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Traffic Blend",
-      "spt": "Generates 0 Heat on Turn 1.",
-      "fl": "Blends right into the Downtown Vice City traffic grid.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "019",
-      "type": "gear",
-      "name": "Hellspawn Comshot 12",
-      "sub": "Combat Shotgun",
-      "variant": "",
-      "cost": 3,
-      "heat": 3,
-      "st": [
-        [
-          "DMG",
-          8
-        ],
-        [
-          "RNG",
-          3
-        ],
-        [
-          "AMO",
-          7
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Infernal Burst",
-      "spt": "Gain +2 DMG while your team has 3+ Heat Stars in this lane.",
-      "fl": "Engraved with demonic runes recovered from Port Gellhorn.",
-      "rar": "legendary",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "020",
-      "type": "gear",
-      "name": "Cold War 556",
-      "sub": "Tactical Rifle",
-      "variant": "",
-      "cost": 3,
-      "heat": 0,
-      "st": [
-        [
-          "DMG",
-          5
-        ],
-        [
-          "RNG",
-          7
-        ],
-        [
-          "AMO",
-          6
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Ghost Suppression",
-      "spt": "Reduces active player Heat by 1 Star during weapon checks.",
-      "fl": "Suppressed military rifle salvaged from President Russo's bunker.",
-      "rar": "epic",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "021",
-      "type": "gear",
-      "name": "Mister Mangrove Laird 350",
-      "sub": "Tranquilizer Rifle",
-      "variant": "",
-      "cost": 3,
-      "heat": 1,
-      "st": [
-        [
-          "DMG",
-          4
-        ],
-        [
-          "RNG",
-          9
-        ],
-        [
-          "AMO",
-          3
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Neuro-Stun",
-      "spt": "Subtracts -2 from opponent's primary stat this round.",
-      "fl": "Modified tranquilizer rifle used in the Kirk Skunk Ape hunt.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "022",
-      "type": "gear",
-      "name": "Crabshack VF5",
-      "sub": "Machine Gun",
-      "variant": "",
-      "cost": 2,
-      "heat": 2,
-      "st": [
-        [
-          "DMG",
-          6
-        ],
-        [
-          "RNG",
-          4
-        ],
-        [
-          "AMO",
-          7
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Swamp Spray",
-      "spt": "Your Vehicles in this Location suffer no Off-Road penalties.",
-      "fl": "Vom Feuer SMG customized for Pelican Valley swamp skirmishes.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "023",
-      "type": "gear",
-      "name": "Duke Arms 556 Assault Rifle",
-      "sub": "Standard Rifle",
-      "variant": "",
-      "cost": 2,
-      "heat": 2,
-      "st": [
-        [
-          "DMG",
-          6
-        ],
-        [
-          "RNG",
-          6
-        ],
-        [
-          "AMO",
-          5
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Cover Fire",
-      "spt": "+1 DMG if paired with a Character card.",
-      "fl": "Standard-issue Vice City tactical rifle.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "024",
-      "type": "gear",
-      "name": "BZI Vatra SMG",
-      "sub": "Micro SMG",
-      "variant": "",
-      "cost": 2,
-      "heat": 2,
-      "st": [
-        [
-          "DMG",
-          7
-        ],
-        [
-          "RNG",
-          3
-        ],
-        [
-          "AMO",
-          6
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Drive-By Spray",
-      "spt": "+2 DMG if equipped to a Vehicle card.",
-      "fl": "High rate-of-fire micro SMG favored for drive-by runs.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "025",
-      "type": "gear",
-      "name": "Heavy Kevlar Body Armor",
-      "sub": "Body Gear",
-      "variant": "",
-      "cost": 1,
-      "heat": 0,
-      "st": [
-        [
-          "DMG",
-          2
-        ],
-        [
-          "RNG",
-          1
-        ],
-        [
-          "AMO",
-          8
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Kevlar Weave",
-      "spt": "Character in this lane gains +2 HP.",
-      "fl": "Standard Ammu-Nation heavy vest that absorbs high-caliber rounds.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "026",
-      "type": "gear",
-      "name": "Coil Shocker Taser",
-      "sub": "Tactical Gear",
-      "variant": "",
-      "cost": 2,
-      "heat": 1,
-      "st": [
-        [
-          "DMG",
-          5
-        ],
-        [
-          "RNG",
-          4
-        ],
-        [
-          "AMO",
-          2
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Grid Short",
-      "spt": "Disables opponent card abilities in this lane for 1 turn.",
-      "fl": "High-voltage Coil non-lethal device that disrupts electronic systems.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "027",
-      "type": "gear",
-      "name": "Shrewsbury SMS-01 Sniper",
-      "sub": "Sniper Rifle",
-      "variant": "",
-      "cost": 4,
-      "heat": 2,
-      "st": [
-        [
-          "DMG",
-          9
-        ],
-        [
-          "RNG",
-          10
-        ],
-        [
-          "AMO",
-          2
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "One-Shot Break",
-      "spt": "Ignores 3 points of opponent Vehicle Armor.",
-      "fl": "Precision bolt-action rifle designed for long-distance anti-materiel hits.",
-      "rar": "rare",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "028",
-      "type": "gear",
-      "name": "Thermal Night Vision",
-      "sub": "Head Gear",
-      "variant": "",
-      "cost": 1,
-      "heat": 0,
-      "st": [
-        [
-          "DMG",
-          1
-        ],
-        [
-          "RNG",
-          8
-        ],
-        [
-          "AMO",
-          5
-        ]
-      ],
-      "spk": "Ongoing",
-      "spn": "Night Vision",
-      "spt": "Negates darkness and night penalties at night locations.",
-      "fl": "Deployed during tactical ops like 'Bird in the Hand'—or improvised on the fly using smartphone camera filter 17.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "029",
-      "type": "contact",
-      "name": "Dr. Merle",
-      "sub": "Stranger & Freak",
-      "variant": "",
-      "cost": 2,
-      "heat": 1,
-      "st": [
-        [
-          "INF",
-          3
-        ],
-        [
-          "TRU",
-          6
-        ],
-        [
-          "NRV",
-          4
-        ]
-      ],
-      "spk": "When played",
-      "spn": "The Final Flush",
-      "spt": "Grants +1 Stamina (STA) to your active Character.",
-      "fl": "Conspiracy theorist leading the Vice-Dale sanitation protests.",
-      "rar": "rare",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "030",
-      "type": "contact",
-      "name": "Kyle McKittrick",
-      "sub": "Mutated Farmer",
-      "variant": "",
-      "cost": 2,
-      "heat": 2,
-      "st": [
-        [
-          "INF",
-          4
-        ],
-        [
-          "TRU",
-          4
-        ],
-        [
-          "NRV",
-          8
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Chemical Frenzy",
-      "spt": "Add +2 to character primary stat; gain +1 Heat.",
-      "fl": "Kelly County crop duster exposed to experimental pesticides.",
-      "rar": "epic",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "031",
-      "type": "contact",
-      "name": "Camilo",
-      "sub": "Trunk Livestreamer",
-      "variant": "",
-      "cost": 1,
-      "heat": 3,
-      "st": [
-        [
-          "INF",
-          2
-        ],
-        [
-          "TRU",
-          3
-        ],
-        [
-          "NRV",
-          9
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Viral Viewers",
-      "spt": "Swap active card with a card from your hand; gain +1 Heat.",
-      "fl": "Climbing into car trunks live on social media for viral clout.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "032",
-      "type": "contact",
-      "name": "Hay Market Elevator Clown",
-      "sub": "Horror Spawn",
-      "variant": "",
-      "cost": 4,
-      "heat": 4,
-      "st": [
-        [
-          "INF",
-          5
-        ],
-        [
-          "TRU",
-          1
-        ],
-        [
-          "NRV",
-          10
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Elevator Ambush",
-      "spt": "If played without busting, forces opponent to discard 1 card.",
-      "fl": "The urban legend lurking in the Hay Market parking garage elevators.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "033",
-      "type": "contact",
-      "name": "Frank (Frank's Waffles)",
-      "sub": "Short-Order Cook",
-      "variant": "",
-      "cost": 1,
-      "heat": 0,
-      "st": [
-        [
-          "INF",
-          3
-        ],
-        [
-          "TRU",
-          7
-        ],
-        [
-          "NRV",
-          3
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Waffle Refuel",
-      "spt": "Restores +1 STA to a Character in this lane.",
-      "fl": "Serving midnight butter waffles to outlaws and undercover cops alike.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "034",
-      "type": "contact",
-      "name": "WAiNK Pirate Radio DJ",
-      "sub": "Hacker",
-      "variant": "",
-      "cost": 2,
-      "heat": 1,
-      "st": [
-        [
-          "INF",
-          7
-        ],
-        [
-          "TRU",
-          5
-        ],
-        [
-          "NRV",
-          5
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Frequency Jam",
-      "spt": "Reduces your total Heat in this lane by 1 Star.",
-      "fl": "Broadcasting unlicensed synthwave signals while hacking police frequencies.",
-      "rar": "rare",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "035",
-      "type": "contact",
-      "name": "Kelly County Crop Duster",
-      "sub": "Smuggler",
-      "variant": "",
-      "cost": 2,
-      "heat": 2,
-      "st": [
-        [
-          "INF",
-          4
-        ],
-        [
-          "TRU",
-          5
-        ],
-        [
-          "NRV",
-          7
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Air Drop",
-      "spt": "Draw 1 extra card next turn.",
-      "fl": "Flying low under radar towers to deliver unregistered cargo.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "036",
-      "type": "contact",
-      "name": "Black Market Arms Dealer",
-      "sub": "Fixer",
-      "variant": "",
-      "cost": 3,
-      "heat": 2,
-      "st": [
-        [
-          "INF",
-          6
-        ],
-        [
-          "TRU",
-          6
-        ],
-        [
-          "NRV",
-          6
-        ]
-      ],
-      "spk": "When played",
-      "spn": "Weapon Discount",
-      "spt": "Reduces the cost of your next Weapon card by \\$1 Cash.",
-      "fl": "Operating out of shipping containers behind Port Gellhorn.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "037",
-      "type": "location",
-      "name": "President Russo's Sharktooth Bunker",
-      "sub": "Military Safehouse",
-      "variant": "",
-      "cost": 0,
-      "heat": 7,
-      "st": [],
-      "spk": "Ongoing",
-      "spn": "Deep Storage",
-      "spt": "Protects 1 attached Weapon from being discarded if you bust.",
-      "fl": "Subterranean command post hidden deep beneath Sharktooth Island.",
-      "rar": "epic",
-      "limit": 7,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "038",
-      "type": "location",
-      "name": "The Vault Nightclub",
-      "sub": "Music Venue",
-      "variant": "",
-      "cost": 0,
-      "heat": 6,
-      "st": [],
-      "spk": "Ongoing",
-      "spn": "Secret Playlist",
-      "spt": "Reduces active Heat by 1 Star every round stationed here.",
-      "fl": "Downtown Vice City's premier techno venue where Heat melts away.",
-      "rar": "uncommon",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "039",
-      "type": "location",
-      "name": "Mile Zero Air Station",
-      "sub": "Airfield",
-      "variant": "",
-      "cost": 0,
-      "heat": 7,
-      "st": [],
-      "spk": "Ongoing",
-      "spn": "Base Lockdown",
-      "spt": "Military vehicles gain +2 Power; non-stealth cards generate +1 Heat.",
-      "fl": "High-security runway hub patrolling the Leonida Keys airspace.",
-      "rar": "common",
-      "limit": 7,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "040",
-      "type": "location",
-      "name": "Flam Art Museum",
-      "sub": "Museum",
-      "variant": "",
-      "cost": 0,
-      "heat": 5,
-      "st": [],
-      "spk": "Ongoing",
-      "spn": "Museum Vault",
-      "spt": "Event cards played here gain +2 Power.",
-      "fl": "Cultural landmark housing high-value Vice City collections.",
-      "rar": "uncommon",
-      "limit": 5,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "041",
-      "type": "location",
-      "name": "McKittrick Farm",
-      "sub": "Agricultural Farm",
-      "variant": "",
-      "cost": 0,
-      "heat": 6,
-      "st": [],
-      "spk": "Ongoing",
-      "spn": "Open Fields",
-      "spt": "Vehicle cards gain +1 Speed here.",
-      "fl": "Sprawling crop fields offering open racing stretches.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "042",
-      "type": "location",
-      "name": "Gullet Marsh Boathouse",
-      "sub": "Water Safehouse",
-      "variant": "",
-      "cost": 0,
-      "heat": 6,
-      "st": [],
-      "spk": "Ongoing",
-      "spn": "Swamp Hideout",
-      "spt": "Non-Off-Road vehicles suffer -2 Speed.",
-      "fl": "Stilt-house tucked deep inside the alligator-infested sawgrass.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "043",
-      "type": "location",
-      "name": "Port Gellhorn Hellhole",
-      "sub": "Demonic Pit",
-      "variant": "",
-      "cost": 0,
-      "heat": 5,
-      "st": [],
-      "spk": "Ongoing",
-      "spn": "Infernal Pit",
-      "spt": "Cards with 3+ Heat gain +2 Power here.",
-      "fl": "Abandoned industrial pit shrouded in occult rumor.",
-      "rar": "rare",
-      "limit": 5,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "044",
-      "type": "location",
-      "name": "Sunlite Motel Room 237",
-      "sub": "Retro Motel",
-      "variant": "",
-      "cost": 0,
-      "heat": 6,
-      "st": [],
-      "spk": "Ongoing",
-      "spn": "Movie Tribute",
-      "spt": "Drawing an Event card restores \\$1 Cash.",
-      "fl": "Neon-lit retro motel room full of vintage secrets.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "045",
-      "type": "event",
-      "name": "Scarface Motel Room 237 Raid",
-      "sub": "Movie Tribute",
-      "variant": "",
-      "cost": 2,
-      "heat": 0,
-      "st": [],
-      "spk": "When played",
-      "spn": "Chainsaw Stash",
-      "spt": "Draw 1 extra Weapon card into your hand upon completion.",
-      "fl": "Busting through neon doors for hidden contraband.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "046",
-      "type": "event",
-      "name": "UFO Abduction",
-      "sub": "Paranormal Raid",
-      "variant": "",
-      "cost": 4,
-      "heat": 0,
-      "st": [],
-      "spk": "When played",
-      "spn": "Mothership Beam",
-      "spt": "If completed without busting, upgrades all stats of active character by +1.",
-      "fl": "Strange glowing lights over the Kelly County crop fields.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "047",
-      "type": "event",
-      "name": "Demolition Raid",
-      "sub": "Explosive Raid",
-      "variant": "",
-      "cost": 3,
-      "heat": 0,
-      "st": [],
-      "spk": "When played",
-      "spn": "Bunker Breaker",
-      "spt": "Reduces the Heat Limit of this location by 1 Star for both players.",
-      "fl": "Breaching heavy concrete walls with shaped charges.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "048",
-      "type": "event",
-      "name": "WAiNK Viral Leak",
-      "sub": "Hacker Dump",
-      "variant": "",
-      "cost": 1,
-      "heat": 0,
-      "st": [],
-      "spk": "When played",
-      "spn": "Data Dump",
-      "spt": "Look at 2 random cards in your opponent's hand.",
-      "fl": "Leaking encrypted files live across Vice City networks.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "049",
-      "type": "event",
-      "name": "Police Sting Operation",
-      "sub": "Police Ambush",
-      "variant": "",
-      "cost": 2,
-      "heat": 0,
-      "st": [],
-      "spk": "When played",
-      "spn": "Roadblock",
-      "spt": "Adds +1 Heat Star to your opponent's side of this lane.",
-      "fl": "Undercover cruisers flashing red and blue down Catalan Boulevard.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
-    },
-    {
-      "no": "050",
-      "type": "event",
-      "name": "Bank Vault Blowout",
-      "sub": "Heist Gamble",
-      "variant": "",
-      "cost": 5,
-      "heat": 0,
-      "st": [],
-      "spk": "When played",
-      "spn": "Loot Stash",
-      "spt": "Gain +3 Cash on Turn 6 if you are winning this lane.",
-      "fl": "Blowing the vault doors wide open for a high-stakes getaway.",
-      "rar": "common",
-      "limit": 6,
-      "effect": "auto",
-      "intensity": 75,
-      "tags": "",
-      "img": null,
-      "fit": 0,
-      "pos": "50% 35%",
-      "zoom": 1,
-      "texture": ""
+/* ==========================================================================
+   Kablamity Card Studio — set1-data.js
+   Set 1: The Leonida Collection — 50 cards, schema v5.0
+   Cards marked [author-fill] were not detailed in the roster.
+   ========================================================================== */
+
+(function (KBL) {
+  'use strict';
+
+  const FX_DEFAULT = {
+    Common: 'none',
+    Uncommon: 'refractive_prism',
+    Rare: 'neon_edge_sweep',
+    Epic: 'afterburn_aura',
+    Legendary: 'cosmic_starlight'
+  };
+
+  const DECK_LIMIT = {
+    Common: 4, Uncommon: 3, Rare: 3, Epic: 2, Legendary: 2
+  };
+
+  function card(o) {
+    const num = String(o.num).padStart(3, '0');
+    const id = 'c' + num;
+    const isRule = o.typ === 'Location' || o.typ === 'Event';
+    const deckLimit = o.deckLimit != null
+      ? o.deckLimit
+      : o.typ === 'Location' ? 1
+      : o.typ === 'Event'    ? 3
+      : DECK_LIMIT[o.rar];
+
+    const c = {
+      schemaVersion: '5.0',
+      id: id,
+      num: 'KBL-' + num + '/050',
+      nam: o.nam,
+      sub: o.sub || '',
+      typ: o.typ,
+      rar: o.rar,
+      cst: o.cst != null ? o.cst : 0,
+      heat: o.heat != null ? o.heat : 0,
+      deckLimit: deckLimit,
+      spk: o.spk || 'NONE',
+      txt: o.txt || 'No special rule.',
+      flv: o.flv || '',
+      st: isRule ? [] : (o.st || [0, 0, 0]),
+      tags: o.tags || [],
+      fx: o.fx || FX_DEFAULT[o.rar] || 'none',
+      _artId: null,
+      variantName: 'Default Release',
+      variants: [],
+      cardBackId: 'back_vice_city_classic',
+      artStatus: 'pending',
+      setDecision: 'keep'
+    };
+
+    if (o.typ === 'Location') {
+      c.heatLimit = o.heatLimit != null ? o.heatLimit : 5;
     }
-  ]
-};
-window.KBL_SET1 = KBL_SET1;
+
+    return c;
+  }
+
+  KBL.SET1 = [
+
+    /* ---------------------------- Characters ---------------------------- */
+
+    card({
+      num: 1, nam: 'Lucia Caminos', sub: 'Protagonist',
+      typ: 'Character', rar: 'Legendary',
+      cst: 3, heat: 2,
+      spk: 'ONGOING',
+      txt: 'Relationship — Jason: Gain +2 FOC while Jason is active on your field.',
+      flv: "We're gonna get through this. Together.",
+      st: [9, 7, 9],
+      tags: ['Vice City', 'Protagonist']
+    }),
+
+    card({
+      num: 2, nam: 'Jason Duval', sub: 'Protagonist',
+      typ: 'Character', rar: 'Legendary',
+      cst: 3, heat: 2,
+      spk: 'ONGOING',
+      txt: 'Relationship — Lucia: Gain +2 STA while Lucia is active on your field.',
+      flv: "I've got your back. Always.",
+      st: [8, 9, 7],
+      tags: ['Vice City', 'Protagonist']
+    }),
+
+    card({
+      num: 3, nam: 'Cal Hampton', sub: 'Getaway Driver',
+      typ: 'Character', rar: 'Rare',
+      cst: 2, heat: 1,
+      spk: 'ONGOING',
+      txt: 'Floor It: Your active Vehicle in this lane gains +2 SPD.',
+      flv: 'Keep your head down and let me handle the cops.',
+      st: [6, 8, 5],
+      tags: ['Vice City', 'Driver']
+    }),
+
+    card({
+      num: 4, nam: 'President Russo', sub: 'Bunker Warlord',
+      typ: 'Character', rar: 'Epic',
+      cst: 4, heat: 2,
+      spk: 'ONGOING',
+      txt: 'Iron Enforcer: Opponents cannot lower your Heat in this lane.',
+      flv: "Freedom isn't bought on Catalan Boulevard. It's defended underground.",
+      st: [8, 5, 9],
+      tags: ['Vice City', 'Bunker']
+    }),
+
+    card({
+      num: 5, nam: 'Andrew Node', sub: 'Real Estate Tycoon',
+      typ: 'Character', rar: 'Rare',
+      cst: 3, heat: 1,
+      spk: 'ONGOING',
+      txt: 'Capitalist Gain: Gain +1 extra Cash on Turn 4 and Turn 5.',
+      flv: 'Every square foot of Vice City has a price tag.',
+      st: [5, 6, 8],
+      tags: ['Vice City', 'Tycoon']
+    }),
+
+    card({
+      num: 6, nam: 'Tequesta T-Bone', sub: 'Swamp Outlaw',
+      typ: 'Character', rar: 'Uncommon',
+      cst: 2, heat: 2,
+      spk: 'ONGOING',
+      txt: 'Swamp Ambush: Negates all Off-Road terrain penalties in this lane.',
+      flv: 'The law stops where the sawgrass starts.',
+      st: [7, 7, 4],
+      tags: ['Leonida', 'Swamp']
+    }),
+
+    card({
+      num: 7, nam: 'Vicky Vice', sub: 'Underground Fixer',
+      typ: 'Character', rar: 'Uncommon',
+      cst: 2, heat: 1,
+      spk: 'WHEN PLAYED',
+      txt: 'Clean Slip: Reduces your cumulative Heat in this lane by 1 Star.',
+      flv: 'Two grand and a clean vehicle, and you were never here.',
+      st: [6, 6, 7],
+      tags: ['Vice City', 'Fixer']
+    }),
+
+    card({
+      num: 8, nam: 'Bait-Shop Billy', sub: 'Kelly County Local',
+      typ: 'Character', rar: 'Common',
+      cst: 1, heat: 1,
+      spk: 'WHEN PLAYED',
+      txt: 'Wrecker Assist: Restores 2 lost ARM to an active Vehicle in this lane.',
+      flv: 'Pulls anything out of a Bayside ditch.',
+      st: [5, 6, 4],
+      tags: ['Kelly County', 'Local']
+    }),
+
+    /* ---------------------------- Vehicles ---------------------------- */
+
+    card({
+      num: 9, nam: 'Truffade Thrax', sub: 'Supercar',
+      typ: 'Vehicle', rar: 'Rare',
+      cst: 4, heat: 3,
+      spk: 'ONGOING',
+      txt: 'Asphalt Apex: +2 Power at an Urban Location, -2 Power at an Off-Road Location.',
+      flv: 'The city is a stage. The road is the spotlight.',
+      st: [9, 5, 2],
+      tags: ['Urban', 'Supercar']
+    }),
+
+    card({
+      num: 10, nam: 'Hauners Ridgway "Pea Shooter"', sub: 'Armored Escort',
+      typ: 'Vehicle', rar: 'Epic',
+      cst: 4, heat: 3,
+      spk: 'ONGOING',
+      txt: "Armored Hull: Other cards' Specials cannot lower this card's Power.",
+      flv: 'Slow. Ugly. Bulletproof.',
+      st: [4, 9, 5],
+      tags: ['Convoy', 'Armored']
+    }),
+
+    card({
+      num: 11, nam: 'Western Malibu Zombie Bobber', sub: 'Chopper',
+      typ: 'Vehicle', rar: 'Epic',
+      cst: 2, heat: 1,
+      spk: 'ONGOING',
+      txt: 'Retro Nostalgia: +2 Power if another Vice City or 80s card is in this Location.',
+      flv: 'Chrome, leather, and questionable life choices.',
+      st: [7, 4, 3],
+      tags: ['80s', 'Chopper']
+    }),
+
+    // [author-fill] Declasse Swamp Buggy 4x4 — roster name only
+    card({
+      num: 12, nam: 'Declasse Swamp Buggy 4x4', sub: 'Off-Road',
+      typ: 'Vehicle', rar: 'Common',
+      cst: 2, heat: 1,
+      spk: 'ONGOING',
+      txt: 'Swamp Runner: Unaffected by Off-Road terrain penalties.',
+      flv: 'Roof optional. Mud mandatory.',
+      st: [6, 6, 5],
+      tags: ['Leonida', 'Off-Road']
+    }),
+
+    // [author-fill] Grotti Cheetah Classic — roster name only
+    card({
+      num: 13, nam: 'Grotti Cheetah Classic', sub: 'Sports Car',
+      typ: 'Vehicle', rar: 'Uncommon',
+      cst: 3, heat: 2,
+      spk: 'ONGOING',
+      txt: 'Classic Horsepower: +2 TRK at Urban Locations.',
+      flv: 'They don\'t make them like they used to.',
+      st: [8, 5, 7],
+      tags: ['Urban', 'Classic']
+    }),
+
+    // [author-fill] Buckingham Maverick — roster name only
+    card({
+      num: 14, nam: 'Buckingham Maverick', sub: 'Helicopter',
+      typ: 'Vehicle', rar: 'Uncommon',
+      cst: 3, heat: 2,
+      spk: 'WHEN PLAYED',
+      txt: "Aerial Recon: Reveal 1 random card in opponent's hand.",
+      flv: 'See everything. Say nothing.',
+      st: [5, 6, 9],
+      tags: ['Air', 'Recon']
+    }),
+
+    // [author-fill] Pegassi Oppressor Retro — roster name only
+    card({
+      num: 15, nam: 'Pegassi Oppressor Retro', sub: 'Flying Bike',
+      typ: 'Vehicle', rar: 'Epic',
+      cst: 4, heat: 3,
+      spk: 'WHEN PLAYED',
+      txt: 'Rocket Boost: Move this card to any Location.',
+      flv: 'Parking is a suggestion.',
+      st: [9, 6, 8],
+      tags: ['Air', 'Retro']
+    }),
+
+    // [author-fill] Vapid Heavy Tow Truck — roster name only
+    card({
+      num: 16, nam: 'Vapid Heavy Tow Truck', sub: 'Utility',
+      typ: 'Vehicle', rar: 'Common',
+      cst: 2, heat: 1,
+      spk: 'WHEN PLAYED',
+      txt: 'Tow Assist: Return a Vehicle from your discard pile to your hand.',
+      flv: 'No job too small. No car too proud.',
+      st: [4, 8, 5],
+      tags: ['Utility', 'Vice City']
+    }),
+
+    card({
+      num: 17, nam: 'Speeder Speedboat', sub: 'Watercraft',
+      typ: 'Vehicle', rar: 'Uncommon',
+      cst: 2, heat: 1,
+      spk: 'ONGOING',
+      txt: 'Water Escape: Reduces active player Heat by 1 Star at Water Locations.',
+      flv: 'Essential for cutting through the Leonida Keys.',
+      st: [7, 4, 4],
+      tags: ['Water', 'Leonida']
+    }),
+
+    // [author-fill] Albany Alpha Sedan — roster name only
+    card({
+      num: 18, nam: 'Albany Alpha Sedan', sub: 'Sedan',
+      typ: 'Vehicle', rar: 'Common',
+      cst: 1, heat: 1,
+      spk: 'ONGOING',
+      txt: 'City Commuter: -1 Heat at Urban Locations.',
+      flv: 'A sensible car for unsensible people.',
+      st: [5, 4, 5],
+      tags: ['Urban', 'Sedan']
+    }),
+
+    /* ---------------------------- Weapons ---------------------------- */
+
+    card({
+      num: 19, nam: 'Hellspawn Comshot 12', sub: 'Combat Shotgun',
+      typ: 'Weapon', rar: 'Legendary',
+      cst: 3, heat: 3,
+      spk: 'ONGOING',
+      txt: 'Infernal Burst: +2 Power while you have 3 or more Heat in this Location.',
+      flv: 'Two barrels. Zero negotiation.',
+      st: [8, 3, 7],
+      tags: ['Firearm', 'Shotgun']
+    }),
+
+    card({
+      num: 20, nam: 'Cold War 556', sub: 'Tactical Rifle',
+      typ: 'Weapon', rar: 'Epic',
+      cst: 3, heat: 0,
+      spk: 'ONGOING',
+      txt: 'Ghost Suppression: Your total Heat in this Location is 1 lower.',
+      flv: 'Silence speaks louder than muzzle flash.',
+      st: [5, 7, 6],
+      tags: ['Firearm', 'Stealth']
+    }),
+
+    // [author-fill] Mister Mangrove Laird 350 — roster name only
+    card({
+      num: 21, nam: 'Mister Mangrove Laird 350', sub: 'Marksman Rifle',
+      typ: 'Weapon', rar: 'Uncommon',
+      cst: 2, heat: 2,
+      spk: 'ONGOING',
+      txt: 'Bayou Marksman: +2 RNG at Off-Road Locations.',
+      flv: 'One shot, one swamp-silenced crack.',
+      st: [5, 6, 6],
+      tags: ['Firearm', 'Swamp']
+    }),
+
+    card({
+      num: 22, nam: 'Crabshack VF5', sub: 'Machine Gun',
+      typ: 'Weapon', rar: 'Rare',
+      cst: 2, heat: 2,
+      spk: 'ONGOING',
+      txt: 'Swamp Spray: Your Vehicles in this Location take no Off-Road penalty.',
+      flv: 'Shells on the floor. Sauce on the ceiling.',
+      st: [6, 4, 7],
+      tags: ['Firearm', 'Swamp']
+    }),
+
+    // [author-fill] Heavy Carbine Rifle — roster name only
+    card({
+      num: 23, nam: 'Heavy Carbine Rifle', sub: 'Carbine',
+      typ: 'Weapon', rar: 'Common',
+      cst: 2, heat: 2,
+      spk: 'WHEN PLAYED',
+      txt: 'Suppressive Fire: Deal 1 Power to a target card in this Location.',
+      flv: 'Pew pew, professionally.',
+      st: [6, 5, 6],
+      tags: ['Firearm', 'Carbine']
+    }),
+
+    // [author-fill] Micro SMG Dual-Rig — roster name only
+    card({
+      num: 24, nam: 'Micro SMG Dual-Rig', sub: 'Submachine Gun',
+      typ: 'Weapon', rar: 'Uncommon',
+      cst: 2, heat: 2,
+      spk: 'ONGOING',
+      txt: 'Spray and Pray: +1 Power per Weapon in this Location.',
+      flv: 'Accuracy is a state of mind.',
+      st: [5, 4, 8],
+      tags: ['Firearm', 'SMG']
+    }),
+
+    // [author-fill] Tactical Body Armor Mk II — roster name only (Gear)
+    card({
+      num: 25, nam: 'Tactical Body Armor Mk II', sub: 'Body Armor',
+      typ: 'Weapon', rar: 'Common',
+      cst: 1, heat: 0,
+      spk: 'ONGOING',
+      txt: 'Ballistic Vest: Absorb 1 damage each turn.',
+      flv: 'Still heavy. Still worth it.',
+      st: [3, 8, 3],
+      tags: ['Gear', 'Armor']
+    }),
+
+    // [author-fill] EMP Tactical Grenade — roster name only (Gear)
+    card({
+      num: 26, nam: 'EMP Tactical Grenade', sub: 'EMP Grenade',
+      typ: 'Weapon', rar: 'Common',
+      cst: 1, heat: 1,
+      spk: 'WHEN PLAYED',
+      txt: 'Pulse: Disable Vehicles in this Location until end of turn.',
+      flv: 'Thrown once. Forgotten forever.',
+      st: [5, 4, 5],
+      tags: ['Gear', 'Anti-Vehicle']
+    }),
+
+    // [author-fill] Heavy Sniper .50 Cal — roster name only
+    card({
+      num: 27, nam: 'Heavy Sniper .50 Cal', sub: 'Sniper Rifle',
+      typ: 'Weapon', rar: 'Rare',
+      cst: 4, heat: 3,
+      spk: 'WHEN PLAYED',
+      txt: 'Long Shot: Deal 3 Power to a target card in another Location.',
+      flv: 'One mile, one pull, one story.',
+      st: [10, 6, 7],
+      tags: ['Firearm', 'Sniper']
+    }),
+
+    // [author-fill] Thermal Night Goggles — roster name only (Gear)
+    card({
+      num: 28, nam: 'Thermal Night Goggles', sub: 'Night Optics',
+      typ: 'Weapon', rar: 'Common',
+      cst: 1, heat: 0,
+      spk: 'ONGOING',
+      txt: 'Night Vision: Ignore Stealth abilities in this Location.',
+      flv: 'Everybody glows in the dark.',
+      st: [4, 5, 5],
+      tags: ['Gear', 'Optics']
+    }),
+
+    /* ---------------------------- Contacts ---------------------------- */
+
+    card({
+      num: 29, nam: 'Dr. Merle', sub: 'Stranger & Freak',
+      typ: 'Contact', rar: 'Rare',
+      cst: 2, heat: 1,
+      spk: 'WHEN PLAYED',
+      txt: 'The Final Flush: Give +1 Power to each Character you have in this Location.',
+      flv: 'Sanitation is a state of mind.',
+      st: [3, 6, 4],
+      tags: ['Stranger', 'Medic']
+    }),
+
+    card({
+      num: 30, nam: 'Kyle McKittrick', sub: 'Stranger & Freak',
+      typ: 'Contact', rar: 'Epic',
+      cst: 2, heat: 3,
+      spk: 'WHEN PLAYED',
+      txt: 'Chemical Frenzy: Give +2 Power to your highest-Power card here, then add 1 Heat here.',
+      flv: 'Science, in the loosest possible sense.',
+      st: [4, 4, 8],
+      tags: ['Stranger', 'Chemist']
+    }),
+
+    card({
+      num: 31, nam: 'Camilo', sub: 'Influencer',
+      typ: 'Contact', rar: 'Uncommon',
+      cst: 1, heat: 4,
+      spk: 'WHEN PLAYED',
+      txt: 'Viral Viewers: Move one of your other cards from here to another Location, then add 1 Heat here.',
+      flv: 'Going live from a very bad decision.',
+      st: [2, 3, 9],
+      tags: ['Influencer', 'Viral']
+    }),
+
+    // [author-fill] Hay Market Elevator Clown — roster name only
+    card({
+      num: 32, nam: 'Hay Market Elevator Clown', sub: 'Street Performer',
+      typ: 'Contact', rar: 'Common',
+      cst: 1, heat: 1,
+      spk: 'WHEN PLAYED',
+      txt: 'Cheap Laughs: Gain +1 Cash next turn.',
+      flv: 'The elevator is stuck. So is he.',
+      st: [5, 5, 4],
+      tags: ['Vice City', 'Performer']
+    }),
+
+    // [author-fill] Frank (Frank's Waffles) — roster name only
+    card({
+      num: 33, nam: "Frank (Frank's Waffles)", sub: 'Diner Owner',
+      typ: 'Contact', rar: 'Common',
+      cst: 1, heat: 0,
+      spk: 'WHEN PLAYED',
+      txt: 'Home Cooking: Restore 2 HP to a friendly Character in this Location.',
+      flv: 'Always open. Never ask what\'s in the syrup.',
+      st: [4, 6, 4],
+      tags: ['Diner', 'Vice City']
+    }),
+
+    // [author-fill] WAiNK Pirate Radio DJ — roster name only
+    card({
+      num: 34, nam: 'WAiNK Pirate Radio DJ', sub: 'Broadcaster',
+      typ: 'Contact', rar: 'Rare',
+      cst: 2, heat: 1,
+      spk: 'ONGOING',
+      txt: 'Pirate Broadcast: +1 Power to all your Events.',
+      flv: 'You are listening to the sound of the resistance.',
+      st: [4, 7, 6],
+      tags: ['Radio', 'Pirate']
+    }),
+
+    // [author-fill] Kelly County Crop Duster — roster name only
+    card({
+      num: 35, nam: 'Kelly County Crop Duster', sub: 'Pilot',
+      typ: 'Contact', rar: 'Uncommon',
+      cst: 2, heat: 1,
+      spk: 'WHEN PLAYED',
+      txt: 'Aerial Spray: Reduce Heat at adjacent Locations by 1 Star.',
+      flv: 'Low altitude, questionable cargo.',
+      st: [5, 5, 7],
+      tags: ['Kelly County', 'Pilot']
+    }),
+
+    // [author-fill] Black Market Arms Dealer — roster name only
+    card({
+      num: 36, nam: 'Black Market Arms Dealer', sub: 'Fixer',
+      typ: 'Contact', rar: 'Common',
+      cst: 2, heat: 2,
+      spk: 'WHEN PLAYED',
+      txt: 'Under the Table: Search your deck for a Weapon card into your hand.',
+      flv: 'No paperwork. No returns. No questions.',
+      st: [4, 7, 6],
+      tags: ['Fixer', 'Arms']
+    }),
+
+    /* ---------------------------- Locations ---------------------------- */
+
+    card({
+      num: 37, nam: "President Russo's Sharktooth Bunker", sub: 'Fortified Bunker',
+      typ: 'Location', rar: 'Epic',
+      heatLimit: 7,
+      spk: 'ONGOING',
+      txt: 'Deep Storage: Weapons in this Location have +1 Power.',
+      flv: 'Concrete teeth, steel jaw.',
+      tags: ['Bunker', 'Vice City']
+    }),
+
+    card({
+      num: 38, nam: 'The Vault Nightclub', sub: 'Nightclub',
+      typ: 'Location', rar: 'Uncommon',
+      heatLimit: 6,
+      spk: 'ONGOING',
+      txt: 'Secret Playlist: Heat counts 1 lower for both players here.',
+      flv: 'Bass so deep it hides the sirens.',
+      tags: ['Nightclub', 'Vice City']
+    }),
+
+    // [author-fill] Mile Zero Air Station — roster name only
+    card({
+      num: 39, nam: 'Mile Zero Air Station', sub: 'Airstrip',
+      typ: 'Location', rar: 'Common',
+      heatLimit: 5,
+      spk: 'ONGOING',
+      txt: 'Air Traffic: Vehicles deployed here cost 1 less.',
+      flv: 'The last airstrip before the water gets wide.',
+      tags: ['Leonida', 'Air']
+    }),
+
+    // [author-fill] Flam Art Museum — roster name only
+    card({
+      num: 40, nam: 'Flam Art Museum', sub: 'Cultural',
+      typ: 'Location', rar: 'Uncommon',
+      heatLimit: 6,
+      spk: 'ONGOING',
+      txt: 'Gala Night: Characters here get +1 FOC.',
+      flv: 'Culture, and the people who pretend to like it.',
+      tags: ['Urban', 'Museum']
+    }),
+
+    // [author-fill] McKittrick Farm — roster name only
+    card({
+      num: 41, nam: 'McKittrick Farm', sub: 'Rural',
+      typ: 'Location', rar: 'Common',
+      heatLimit: 5,
+      spk: 'ONGOING',
+      txt: 'Backfields: Off-Road terrain penalties are doubled here.',
+      flv: 'Corn, crows, and questionable chemistry.',
+      tags: ['Kelly County', 'Farm']
+    }),
+
+    // [author-fill] Gullet Marsh Boathouse — roster name only
+    card({
+      num: 42, nam: 'Gullet Marsh Boathouse', sub: 'Waterfront',
+      typ: 'Location', rar: 'Common',
+      heatLimit: 5,
+      spk: 'ONGOING',
+      txt: 'Water Access: Watercraft deployed here get +1 Power.',
+      flv: 'Half boat, half shack, half misadventure.',
+      tags: ['Water', 'Swamp']
+    }),
+
+    // [author-fill] Port Gellhorn Hellhole — roster name only
+    card({
+      num: 43, nam: 'Port Gellhorn Hellhole', sub: 'Industrial',
+      typ: 'Location', rar: 'Rare',
+      heatLimit: 7,
+      spk: 'ONGOING',
+      txt: "Smuggler's Den: When you deploy a Weapon here, gain 1 Cash.",
+      flv: 'If you can smell it, you\'re already lost.',
+      tags: ['Port', 'Industrial']
+    }),
+
+    // [author-fill] Sunlite Motel Room 237 — roster name only
+    card({
+      num: 44, nam: 'Sunlite Motel Room 237', sub: 'Motel',
+      typ: 'Location', rar: 'Common',
+      heatLimit: 5,
+      spk: 'ONGOING',
+      txt: 'No-Tell Motel: Events cost 1 less to play here.',
+      flv: 'The TV gets three channels. Two of them are static.',
+      tags: ['Urban', 'Motel']
+    }),
+
+    /* ---------------------------- Events ---------------------------- */
+
+    card({
+      num: 45, nam: 'Scarface Motel Room 237 Raid', sub: 'Movie Tribute',
+      typ: 'Event', rar: 'Common',
+      cst: 2, heat: 0,
+      spk: 'WHEN PLAYED',
+      txt: 'Chainsaw Stash: Draw 1 extra Weapon card into your hand upon completion.',
+      flv: 'Busting through neon doors for hidden contraband.',
+      tags: ['Movie', 'Raid']
+    }),
+
+    card({
+      num: 46, nam: 'UFO Abduction', sub: 'Paranormal Raid',
+      typ: 'Event', rar: 'Common',
+      cst: 4, heat: 0,
+      spk: 'WHEN PLAYED',
+      txt: 'Mothership Beam: If completed without busting, upgrade all stats of an active Character by +1.',
+      flv: 'Strange glowing lights over the Kelly County crop fields.',
+      tags: ['Paranormal', 'Kelly County']
+    }),
+
+    card({
+      num: 47, nam: 'Demolition Raid', sub: 'Explosive Raid',
+      typ: 'Event', rar: 'Common',
+      cst: 3, heat: 0,
+      spk: 'WHEN PLAYED',
+      txt: 'Bunker Breaker: Reduces the Heat Limit of this Location by 1 Star for both players.',
+      flv: 'Breaching heavy concrete walls with shaped charges.',
+      tags: ['Raid', 'Explosive']
+    }),
+
+    card({
+      num: 48, nam: 'WAiNK Viral Leak', sub: 'Hacker Dump',
+      typ: 'Event', rar: 'Common',
+      cst: 1, heat: 0,
+      spk: 'WHEN PLAYED',
+      txt: "Data Dump: Look at 2 random cards in your opponent's hand.",
+      flv: 'Leaking encrypted files live across Vice City networks.',
+      tags: ['Hacker', 'Viral']
+    }),
+
+    // [author-fill] Police Sting Operation — roster name only
+    card({
+      num: 49, nam: 'Police Sting Operation', sub: 'Law Enforcement',
+      typ: 'Event', rar: 'Common',
+      cst: 3, heat: 0,
+      spk: 'WHEN PLAYED',
+      txt: "Sting: Tap a target card in opponent's hand. It cannot be played next turn.",
+      flv: 'Every deal is bait until proven otherwise.',
+      tags: ['Police', 'Sting']
+    }),
+
+    // [author-fill] Bank Vault Blowout — roster name only
+    card({
+      num: 50, nam: 'Bank Vault Blowout', sub: 'Heist',
+      typ: 'Event', rar: 'Common',
+      cst: 4, heat: 0,
+      spk: 'WHEN PLAYED',
+      txt: 'Vault Buster: If you control a Weapon in this Location, gain 3 Cash.',
+      flv: 'The alarm is silent. The vault is not.',
+      tags: ['Heist', 'Vice City']
+    })
+
+  ];
+
+  console.log('[KBL.set1] loaded', KBL.SET1.length, 'cards');
+
+})(window.KBL = window.KBL || {});

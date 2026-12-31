@@ -1,269 +1,391 @@
-/* Persistent card artwork storage. Card metadata stays in localStorage; image data lives in IndexedDB. */
+/* ==========================================================================
+   Kablamity Card Studio — storage.js
+   Persistence engine: localStorage (metadata) + IndexedDB (art Blobs)
+   Exposes KBL.storage API per v1.4 C2.
+   ========================================================================== */
 
-  var STORAGE_KEY = "kbl_v5";
-  var DB_NAME = "kablamity-card-studio";
-  var DB_VERSION = 1;
-  var STORE_NAME = "artwork";
-  var db = null;
-  var queue = Promise.resolve();
-  var knownImages = {};
-  var api = {
-    initialState: null,
-    available: false,
-    startupWarning: "",
-    readFailed: false,
-    stale: false,
-    init: init,
-    save: save
+(function (KBL) {
+  'use strict';
+
+  const LS_KEY = 'kbl_v5';
+  const DB_NAME = 'kablamity-card-studio';
+  const DB_VERSION = 2;
+  const STORE = 'art_variants';
+  const UNDO_LIMIT = 20;
+
+  let db = null;                 // IDBDatabase | null
+  const memArt = new Map();      // fallback: key "cardId|variantId" → Blob
+  let lastCommitCardId = null;   // which card the undo stack belongs to
+
+  /* ---------------------- Validation ---------------------- */
+
+  const VALID = {
+    typ: ['Character', 'Vehicle', 'Weapon', 'Location', 'Event', 'Contact'],
+    rar: ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'],
+    spk: ['WHEN PLAYED', 'ONGOING', 'HIGH-RISK GAMBLE', 'NONE'],
+    fx: ['none', 'neon_edge_sweep', 'afterburn_aura', 'cosmic_starlight', 'refractive_prism', 'holographic_foil'],
+    cardBackId: ['back_vice_city_classic', 'back_leonida_holo', 'back_kablamity_dark', 'back_miami_neon', 'back_blank_custom'],
+    artStatus: ['pending', 'draft', 'approved'],
+    setDecision: ['keep', 'maybe', 'cut']
   };
-  window.KBLStorage = api;
 
-  window.addEventListener("storage", function (event) {
-    if (event.key === STORAGE_KEY) api.stale = true;
-  });
+  const REQUIRED = ['schemaVersion', 'id', 'num', 'nam', 'sub', 'typ', 'rar',
+    'cst', 'heat', 'deckLimit', 'spk', 'txt', 'st', 'tags', 'variants', 'cardBackId'];
 
-  function makeId() {
-    return "art-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 11);
-  }
+  function validateCard(card) {
+    const errors = [];
 
-  function parseSavedState() {
-    var raw = null;
-    try {
-      raw = localStorage.getItem(STORAGE_KEY);
-      var value = raw ? JSON.parse(raw) : null;
-      if (!value || !Array.isArray(value.cards) || !value.cards.length) {
-        if (raw) throw new Error("invalid-saved-state");
-        return null;
-      }
-      return value;
-    } catch (err) {
-      if (raw) {
-        api.readFailed = true;
-        api.startupWarning = "Saved project metadata is damaged. Import a backup or reset everything before saving.";
-        try { localStorage.setItem(STORAGE_KEY + "_recovery", raw); } catch (recoveryError) {}
+    for (const k of REQUIRED) {
+      if (!(k in card)) errors.push('missing ' + k);
+    }
+    if (card.typ && !VALID.typ.includes(card.typ)) errors.push('bad typ: ' + card.typ);
+    if (card.rar && !VALID.rar.includes(card.rar)) errors.push('bad rar: ' + card.rar);
+    if (card.spk && !VALID.spk.includes(card.spk)) errors.push('bad spk: ' + card.spk);
+    if (card.fx && !VALID.fx.includes(card.fx)) errors.push('bad fx: ' + card.fx);
+    if (card.cardBackId && !VALID.cardBackId.includes(card.cardBackId)) {
+      errors.push('bad cardBackId: ' + card.cardBackId);
+    }
+
+    if (Array.isArray(card.st)) {
+      if (card.typ === 'Location' || card.typ === 'Event') {
+        if (card.st.length !== 0) errors.push('st should be empty for ' + card.typ);
       } else {
-        api.startupWarning = "Saved project metadata could not be read.";
+        if (card.st.length !== 3) errors.push('st must have 3 items for ' + card.typ);
       }
-      return null;
+    } else {
+      errors.push('st is not an array');
     }
-  }
 
-  function openDatabase() {
-    return new Promise(function (resolve, reject) {
-      if (!window.indexedDB) return reject(new Error("IndexedDB is not available in this browser."));
-      var request;
-      try { request = indexedDB.open(DB_NAME, DB_VERSION); } catch (err) { reject(err); return; }
-      request.onupgradeneeded = function () {
-        var database = request.result;
-        if (!database.objectStoreNames.contains(STORE_NAME)) database.createObjectStore(STORE_NAME, { keyPath: "id" });
-      };
-      request.onsuccess = function () { db = request.result; resolve(db); };
-      request.onerror = function () { reject(request.error || new Error("Could not open artwork storage.")); };
-      request.onblocked = function () { reject(new Error("Artwork storage is blocked by another tab.")); };
-    });
-  }
-
-  function transactionDone(tx) {
-    return new Promise(function (resolve, reject) {
-      tx.oncomplete = function () { resolve(); };
-      tx.onerror = function () { reject(tx.error || new Error("Artwork storage transaction failed.")); };
-      tx.onabort = function () { reject(tx.error || new Error("Artwork storage transaction was cancelled.")); };
-    });
-  }
-
-  function assignIds(cards) {
-    var used = {};
-    cards.forEach(function (card) {
-      if (!card || typeof card !== "object") return;
-      var activeIndex = Array.isArray(card.artVariants)
-        ? card.artVariants.findIndex(function (variant) { return variant && variant._artId === card.activeVariant; })
-        : -1;
-      var id = card._artId;
-      if (!id || used[id]) card._artId = id = makeId();
-      used[id] = true;
-      if (!Array.isArray(card.artVariants)) card.artVariants = [];
-      card.artVariants.forEach(function (variant) {
-        if (!variant || typeof variant !== "object") return;
-        var variantId = variant._artId;
-        if (!variantId || used[variantId]) variant._artId = variantId = makeId();
-        used[variantId] = true;
-      });
-      if (activeIndex >= 0) card.activeVariant = card.artVariants[activeIndex]._artId;
-    });
-  }
-
-  function stripImages(state) {
-    var copy = JSON.parse(JSON.stringify(state));
-    assignIds(copy.cards);
-    copy.cards.forEach(function (card) {
-      delete card.img;
-      delete card.cutout;
-      delete card.backImg;
-      (card.artVariants || []).forEach(function (variant) { delete variant.img; delete variant.cutout; });
-    });
-    return copy;
-  }
-
-  function writeImages(records, removals) {
-    if ((!records.length && !removals.length)) return Promise.resolve();
-    var tx = db.transaction(STORE_NAME, "readwrite");
-    var store = tx.objectStore(STORE_NAME);
-    records.forEach(function (record) { store.put(record); });
-    removals.forEach(function (id) { store.delete(id); });
-    return transactionDone(tx);
-  }
-
-  function hydrate(state) {
-    if (!state) return Promise.resolve(null);
-    assignIds(state.cards);
-    if (!db) {
-      return Promise.resolve(state);
+    if (card.typ === 'Location' && typeof card.heatLimit !== 'number') {
+      errors.push('Location missing heatLimit');
     }
-    return new Promise(function (resolve, reject) {
-      var tx = db.transaction(STORE_NAME, "readonly");
-      var request = tx.objectStore(STORE_NAME).getAll();
-      request.onsuccess = function () {
-        var stored = {};
-        (request.result || []).forEach(function (record) { stored[record.id] = record.data; });
-        var legacyRecords = [];
-        state.cards.forEach(function (card) {
-          var cutKey = card._artId + "-cut";
-          if (card.cutout) {
-            legacyRecords.push({ id: cutKey, data: card.cutout });
-            knownImages[cutKey] = card.cutout;
-          } else if (stored[cutKey]) {
-            card.cutout = stored[cutKey];
-            knownImages[cutKey] = stored[cutKey];
-          }
-          (card.artVariants || []).forEach(function (variant) {
-            var variantCut = variant._artId + "-cut";
-            if (variant.cutout) {
-              legacyRecords.push({ id: variantCut, data: variant.cutout });
-              knownImages[variantCut] = variant.cutout;
-            } else if (stored[variantCut]) {
-              variant.cutout = stored[variantCut];
-              knownImages[variantCut] = stored[variantCut];
-            }
-          });
-          if (card.img) {
-            legacyRecords.push({ id: card._artId, data: card.img });
-            knownImages[card._artId] = card.img;
-          } else if (stored[card._artId]) {
-            card.img = stored[card._artId];
-            knownImages[card._artId] = stored[card._artId];
-          }
-          var backKey = card._artId + "-back";
-          if (card.backImg) {
-            legacyRecords.push({ id: backKey, data: card.backImg });
-            knownImages[backKey] = card.backImg;
-          } else if (stored[backKey]) {
-            card.backImg = stored[backKey];
-            knownImages[backKey] = stored[backKey];
-          }
-          (card.artVariants || []).forEach(function (variant) {
-            if (variant.img) {
-              legacyRecords.push({ id: variant._artId, data: variant.img });
-              knownImages[variant._artId] = variant.img;
-            } else if (stored[variant._artId]) {
-              variant.img = stored[variant._artId];
-              knownImages[variant._artId] = stored[variant._artId];
-            }
-          });
-        });
-        var migration = legacyRecords.length ? writeImages(legacyRecords, []) : Promise.resolve();
-        migration.then(function () {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(stripImages(state)));
-          } catch (err) {
-            api.startupWarning = "Artwork was migrated, but project metadata could not be compacted in local storage.";
-          }
-          resolve(state);
-        }, reject);
-      };
-      request.onerror = function () { reject(request.error || new Error("Could not load saved artwork.")); };
-      tx.onerror = function () { reject(tx.error || new Error("Could not read saved artwork.")); };
-    });
-  }
-
-  function init() {
-    var state = parseSavedState();
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
-    return openDatabase().then(function () {
-      api.available = true;
-      return hydrate(state);
-    }).then(function (hydrated) {
-      api.initialState = hydrated;
-      return hydrated;
-    }).catch(function (err) {
-      api.available = false;
-      api.startupWarning = api.startupWarning || "Large artwork storage is unavailable. New artwork may not be saved; export a project backup.";
-      api.initialState = state;
-      return state;
-    });
-  }
-
-  function persistSnapshot(snapshot) {
-    assignIds(snapshot.cards);
-    var records = [];
-    var live = {};
-    snapshot.cards.forEach(function (card) {
-      if (card.cutout) {
-        var cutKey = card._artId + "-cut";
-        live[cutKey] = true;
-        if (knownImages[cutKey] !== card.cutout) records.push({ id: cutKey, data: card.cutout });
-      }
-      (card.artVariants || []).forEach(function (variant) {
-        if (!variant.cutout) return;
-        var variantCut = variant._artId + "-cut";
-        live[variantCut] = true;
-        if (knownImages[variantCut] !== variant.cutout) records.push({ id: variantCut, data: variant.cutout });
-      });
-      if (card.img) {
-        live[card._artId] = true;
-        if (knownImages[card._artId] !== card.img) records.push({ id: card._artId, data: card.img });
-      }
-      if (card.backImg) {
-        var backKey = card._artId + "-back";
-        live[backKey] = true;
-        if (knownImages[backKey] !== card.backImg) records.push({ id: backKey, data: card.backImg });
-      }
-      (card.artVariants || []).forEach(function (variant) {
-        if (!variant.img) return;
-        live[variant._artId] = true;
-        if (knownImages[variant._artId] !== variant.img) records.push({ id: variant._artId, data: variant.img });
-      });
-    });
-    var removals = Object.keys(knownImages).filter(function (id) { return !live[id]; });
-    if (!api.available && records.length) {
-      var unavailable = new Error("IndexedDB is unavailable; artwork changes were not saved. Export a project backup and use a browser with IndexedDB enabled.");
-      unavailable.code = "ART_STORAGE_UNAVAILABLE";
-      return Promise.reject(unavailable);
+    if (card.typ === 'Event' && 'heatLimit' in card) {
+      errors.push('Event must not have heatLimit');
     }
-    var compact = stripImages(snapshot);
-    return writeImages(records, []).then(function () {
+
+    return errors;
+  }
+
+  function repairCard(card) {
+    // Variants: ensure exactly one primary
+    if (Array.isArray(card.variants) && card.variants.length > 0) {
+      const primaries = card.variants.filter(function (v) { return v.isPrimary; });
+      if (primaries.length === 0) card.variants[0].isPrimary = true;
+      else if (primaries.length > 1) {
+        primaries.slice(1).forEach(function (v) { v.isPrimary = false; });
+      }
+    }
+
+    // _artId must match a variant, else null
+    if (card._artId) {
+      const hasVariant = Array.isArray(card.variants) &&
+        card.variants.some(function (v) { return v.id === card._artId; });
+      if (!hasVariant) card._artId = null;
+    }
+
+    // fx default by rarity
+    if (!card.fx) {
+      const def = { Common: 'none', Uncommon: 'refractive_prism', Rare: 'neon_edge_sweep',
+                    Epic: 'afterburn_aura', Legendary: 'cosmic_starlight' }[card.rar];
+      card.fx = def || 'none';
+    }
+
+    return card;
+  }
+
+  /* ---------------------- IndexedDB ---------------------- */
+
+  function openDB() {
+    return new Promise(function (resolve, reject) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
-      } catch (err) {
-        var storageError = new Error("Project metadata could not be saved because browser storage is full. Your latest changes may not survive a reload.");
-        storageError.code = err && (err.name === "QuotaExceededError" || err.code === 22) ? "QUOTA_EXCEEDED" : "LOCAL_STORAGE_FAILED";
-        throw storageError;
-      }
-      return writeImages([], removals).then(function () {
-        records.forEach(function (record) { knownImages[record.id] = record.data; });
-        removals.forEach(function (id) { delete knownImages[id]; });
-      });
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = function (e) {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(STORE)) {
+            d.createObjectStore(STORE, { keyPath: ['cardId', 'variantId'] });
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error || new Error('IDB open failed')); };
+        req.onblocked = function () { reject(new Error('IDB blocked')); };
+      } catch (e) { reject(e); }
     });
   }
 
-  function save(state) {
-    if (api.readFailed) return Promise.reject(new Error("Saved data is damaged. Import a backup or reset everything."));
-    if (api.stale) return Promise.reject(new Error("Changed in another tab. Reload."));
-    var snapshot;
-    if (state && Array.isArray(state.cards)) assignIds(state.cards);
-    try { snapshot = JSON.parse(JSON.stringify(state)); }
-    catch (err) { return Promise.reject(new Error("Project could not be prepared for saving.")); }
-    queue = queue.catch(function () {}).then(function () { return persistSnapshot(snapshot); });
-    return queue;
+  function idbGet(cardId, variantId) {
+    if (!db) return Promise.resolve(memArt.get(cardId + '|' + variantId) || null);
+    return new Promise(function (resolve, reject) {
+      try {
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).get([cardId, variantId]);
+        req.onsuccess = function () { resolve(req.result ? req.result.blob : null); };
+        req.onerror = function () { reject(req.error); };
+      } catch (e) { reject(e); }
+    });
   }
 
-export { api as KBLStorage, init, save };
+  function idbPut(cardId, variantId, blob) {
+    if (!db) {
+      memArt.set(cardId + '|' + variantId, blob);
+      return Promise.resolve();
+    }
+    return new Promise(function (resolve, reject) {
+      try {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put({
+          cardId: cardId,
+          variantId: variantId,
+          blob: blob,
+          savedAt: Date.now()
+        });
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      } catch (e) { reject(e); }
+    });
+  }
+
+  function idbDelete(cardId, variantId) {
+    if (!db) {
+      memArt.delete(cardId + '|' + variantId);
+      return Promise.resolve();
+    }
+    return new Promise(function (resolve, reject) {
+      try {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete([cardId, variantId]);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      } catch (e) { reject(e); }
+    });
+  }
+
+  /* ---------------------- Persist ---------------------- */
+
+  function persist() {
+    try {
+      const data = {
+        schemaVersion: '5.0',
+        cards: Array.from(KBL.state.cards.values()),
+        order: KBL.state.order,
+        meta: KBL.state.meta
+      };
+      localStorage.setItem(LS_KEY, JSON.stringify(data));
+    } catch (e) {
+      console.error('[KBL.storage] persist failed:', e);
+      if (KBL.app && KBL.app.toast) KBL.app.toast('Storage full — cannot save');
+    }
+  }
+
+  /* ---------------------- Init ---------------------- */
+
+  async function init() {
+    // 1. Try to open IDB
+    try {
+      db = await openDB();
+      KBL.state.ui.idbAvailable = true;
+    } catch (e) {
+      console.warn('[KBL.storage] IDB unavailable:', e);
+      db = null;
+      KBL.state.ui.idbAvailable = false;
+    }
+
+    // 2. Load metadata
+    const raw = localStorage.getItem(LS_KEY);
+    let parsed = null;
+    if (raw) {
+      try { parsed = JSON.parse(raw); }
+      catch (e) { console.error('[KBL.storage] localStorage parse failed:', e); }
+    }
+
+    if (!parsed || !Array.isArray(parsed.cards) || parsed.cards.length === 0) {
+      seed();
+    } else {
+      hydrate(parsed);
+    }
+
+    // 3. Set default current card
+    if (KBL.state.order.length > 0 && !KBL.state.currentCardId) {
+      KBL.state.currentCardId = KBL.state.order[0];
+    }
+
+    console.log('[KBL.storage] init complete:',
+      KBL.state.cards.size, 'cards;',
+      'IDB:', KBL.state.ui.idbAvailable ? 'yes' : 'no (memory fallback)');
+  }
+
+  function seed() {
+    const arr = KBL.SET1 || [];
+    if (arr.length !== 50) {
+      console.warn('[KBL.storage] KBL.SET1 missing or wrong length:', arr.length);
+    }
+    KBL.state.cards.clear();
+    KBL.state.order = [];
+    for (const c of arr) {
+      const clone = JSON.parse(JSON.stringify(c));
+      KBL.state.cards.set(clone.id, clone);
+      KBL.state.order.push(clone.id);
+    }
+    KBL.state.meta = {
+      schemaVersion: '5.0',
+      setNumber: 'KBL-001/050',
+      setName: 'The Leonida Collection',
+      lastBackup: null
+    };
+    persist();
+    console.log('[KBL.storage] seeded', arr.length, 'cards');
+  }
+
+  function hydrate(parsed) {
+    KBL.state.cards.clear();
+    KBL.state.order = [];
+    let skipped = 0;
+    for (const rawCard of parsed.cards) {
+      const card = repairCard(rawCard);
+      const errors = validateCard(card);
+      if (errors.length > 0) {
+        console.warn('[KBL.storage] card invalid:', card && card.id, errors);
+        skipped++;
+        continue;
+      }
+      KBL.state.cards.set(card.id, card);
+    }
+
+    // Order: preserve stored order, then append any missing cards
+    if (parsed.order && Array.isArray(parsed.order)) {
+      const seen = new Set();
+      for (const id of parsed.order) {
+        if (KBL.state.cards.has(id) && !seen.has(id)) {
+          KBL.state.order.push(id);
+          seen.add(id);
+        }
+      }
+      for (const id of KBL.state.cards.keys()) {
+        if (!seen.has(id)) KBL.state.order.push(id);
+      }
+    } else {
+      KBL.state.order = Array.from(KBL.state.cards.keys());
+    }
+
+    if (parsed.meta) {
+      KBL.state.meta = Object.assign({}, KBL.state.meta, parsed.meta);
+    }
+
+    console.log('[KBL.storage] hydrated:',
+      KBL.state.cards.size, 'cards,', skipped, 'skipped');
+  }
+
+  /* ---------------------- Public API ---------------------- */
+
+  function getCard(id) { return KBL.state.cards.get(id); }
+
+  function listCards() {
+    return KBL.state.order
+      .map(function (id) { return KBL.state.cards.get(id); })
+      .filter(Boolean);
+  }
+
+  function setCard(id, card) {
+    KBL.state.cards.set(id, card);
+    persist();
+  }
+
+  function deleteCard(id) {
+    KBL.state.cards.delete(id);
+    KBL.state.order = KBL.state.order.filter(function (x) { return x !== id; });
+    persist();
+  }
+
+  function commit(label) {
+    const id = KBL.state.currentCardId;
+    if (!id) return;
+
+    if (lastCommitCardId && lastCommitCardId !== id) {
+      KBL.state.editor.undoStack = [];
+      KBL.state.editor.redoStack = [];
+    }
+    lastCommitCardId = id;
+
+    const card = KBL.state.cards.get(id);
+    if (!card) return;
+
+    const snapshot = JSON.parse(JSON.stringify(card));
+    KBL.state.editor.undoStack.push({ label: label || '', card: snapshot });
+
+    if (KBL.state.editor.undoStack.length > UNDO_LIMIT) {
+      KBL.state.editor.undoStack.shift();
+    }
+    KBL.state.editor.redoStack = [];
+  }
+
+  function undo() {
+    const id = KBL.state.currentCardId;
+    if (!id) return false;
+    const stack = KBL.state.editor.undoStack;
+    if (!stack || stack.length === 0) return false;
+
+    const current = JSON.parse(JSON.stringify(KBL.state.cards.get(id)));
+    const entry = stack.pop();
+    KBL.state.editor.redoStack.push({ label: entry.label, card: current });
+    KBL.state.cards.set(id, entry.card);
+    persist();
+    return true;
+  }
+
+  function redo() {
+    const id = KBL.state.currentCardId;
+    if (!id) return false;
+    const stack = KBL.state.editor.redoStack;
+    if (!stack || stack.length === 0) return false;
+
+    const current = JSON.parse(JSON.stringify(KBL.state.cards.get(id)));
+    const entry = stack.pop();
+    KBL.state.editor.undoStack.push({ label: entry.label, card: current });
+    KBL.state.cards.set(id, entry.card);
+    persist();
+    return true;
+  }
+
+  function clearHistory() {
+    KBL.state.editor.undoStack = [];
+    KBL.state.editor.redoStack = [];
+    lastCommitCardId = null;
+  }
+
+  function saveAll() {
+    persist();
+  }
+
+  async function loadArt(cardId, variantId) {
+    try { return await idbGet(cardId, variantId); }
+    catch (e) { console.warn('[KBL.storage] loadArt failed:', e); return null; }
+  }
+
+  async function saveArt(cardId, variantId, blob) {
+    try { await idbPut(cardId, variantId, blob); }
+    catch (e) { console.warn('[KBL.storage] saveArt failed:', e); throw e; }
+  }
+
+  async function deleteArt(cardId, variantId) {
+    try { await idbDelete(cardId, variantId); }
+    catch (e) { console.warn('[KBL.storage] deleteArt failed:', e); }
+  }
+
+  KBL.storage = {
+    init: init,
+    getCard: getCard,
+    setCard: setCard,
+    deleteCard: deleteCard,
+    listCards: listCards,
+    saveAll: saveAll,
+    commit: commit,
+    undo: undo,
+    redo: redo,
+    clearHistory: clearHistory,
+    loadArt: loadArt,
+    saveArt: saveArt,
+    deleteArt: deleteArt,
+    _validateCard: validateCard,
+    _repairCard: repairCard
+  };
+
+})(window.KBL = window.KBL || {});
