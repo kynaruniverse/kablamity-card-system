@@ -292,7 +292,29 @@
   function deleteCard(id) {
     KBL.state.cards.delete(id);
     KBL.state.order = KBL.state.order.filter(function (x) { return x !== id; });
+    if (KBL.state.editor.undoHistory) KBL.state.editor.undoHistory.delete(id);
+    if (KBL.state.editor.redoHistory) KBL.state.editor.redoHistory.delete(id);
     persist();
+  }
+
+  function switchCard(id) {
+    if (!id || id === KBL.state.currentCardId) return;
+    if (!KBL.state.cards.has(id)) return;
+  
+    const prevId = KBL.state.currentCardId;
+    if (prevId) {
+      if (!KBL.state.editor.undoHistory) KBL.state.editor.undoHistory = new Map();
+      if (!KBL.state.editor.redoHistory) KBL.state.editor.redoHistory = new Map();
+      KBL.state.editor.undoHistory.set(prevId, KBL.state.editor.undoStack.slice());
+      KBL.state.editor.redoHistory.set(prevId, KBL.state.editor.redoStack.slice());
+    }
+  
+    KBL.state.currentCardId = id;
+    const undo = KBL.state.editor.undoHistory && KBL.state.editor.undoHistory.get(id);
+    const redo = KBL.state.editor.redoHistory && KBL.state.editor.redoHistory.get(id);
+    KBL.state.editor.undoStack = undo ? undo.slice() : [];
+    KBL.state.editor.redoStack = redo ? redo.slice() : [];
+    lastCommitCardId = null;
   }
 
   function commit(label) {
@@ -348,6 +370,8 @@
   function clearHistory() {
     KBL.state.editor.undoStack = [];
     KBL.state.editor.redoStack = [];
+    if (KBL.state.editor.undoHistory) KBL.state.editor.undoHistory.clear();
+    if (KBL.state.editor.redoHistory) KBL.state.editor.redoHistory.clear();
     lastCommitCardId = null;
   }
 
@@ -439,6 +463,7 @@
     undo: undo,
     redo: redo,
     clearHistory: clearHistory,
+    switchCard: switchCard,
     loadArt: loadArt,
     saveArt: saveArt,
     deleteArt: deleteArt,

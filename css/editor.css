@@ -319,3 +319,34 @@
   color: var(--text);
   line-height: 1.35;
 }
+
+/* ---------------------- Variant thumbnails ---------------------- */
+
+.variant-thumb {
+  width: 32px;
+  height: 44px;
+  flex: 0 0 auto;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #1a1a3a 0%, #2a2a5a 100%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 1px solid var(--border);
+}
+
+.variant-thumb.no-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.variant-thumb.no-art::after {
+  content: '—';
+}
+
+.variant-row.is-active .variant-thumb {
+  border-color: var(--pink);
+  box-shadow: 0 0 8px rgba(255, 0, 122, 0.4);
+}

@@ -27,6 +27,34 @@
 
   let currentArtUrl = null;
 
+  let variantThumbCache = new Map();
+  let lastThumbCardId = null;
+
+  function clearVariantThumbCache() {
+    variantThumbCache.forEach(function (url) {
+      URL.revokeObjectURL(url);
+    });
+    variantThumbCache.clear();
+  }
+
+  async function loadVariantThumb(cardId, variantId) {
+    if (lastThumbCardId !== cardId) {
+      clearVariantThumbCache();
+      lastThumbCardId = cardId;
+    }
+    const key = cardId + '|' + variantId;
+    if (variantThumbCache.has(key)) return variantThumbCache.get(key);
+    try {
+      const blob = await KBL.storage.loadArt(cardId, variantId);
+      if (!blob) return null;
+      const url = URL.createObjectURL(blob);
+      variantThumbCache.set(key, url);
+      return url;
+    } catch (e) {
+      return null;
+    }
+  }
+
   /* ---------------------- Helpers ---------------------- */
 
   function esc(s) {
@@ -244,6 +272,7 @@
         const isActive = card._artId === v.id;
         rowsHtml +=
           '<div class="variant-row' + (isActive ? ' is-active' : '') + '" data-variant-id="' + esc(v.id) + '">' +
+          '<div class="variant-thumb" data-variant-id="' + esc(v.id) + '"></div>' +
           '<span class="variant-radio" aria-hidden="true">' + (isActive ? '●' : '○') + '</span>' +
           '<span class="variant-name">' + esc(v.name) + '</span>' +
           '<button class="variant-action" type="button" data-action="rename" data-variant-id="' + esc(v.id) + '" aria-label="Rename variant">✎</button>' +
@@ -544,6 +573,18 @@
             else if (action === 'delete') handleVariantDelete(btn.dataset.variantId);
           });
         });
+
+        // Load variant thumbnails async (cached after first load)
+        const cardForThumbs = KBL.storage.getCard(KBL.state.currentCardId);
+        if (cardForThumbs) {
+          body.querySelectorAll('.variant-thumb').forEach(function (thumb) {
+            const variantId = thumb.dataset.variantId;
+            loadVariantThumb(cardForThumbs.id, variantId).then(function (url) {
+              if (url) thumb.style.backgroundImage = 'url(' + url + ')';
+              else thumb.classList.add('no-art');
+            });
+          });
+        }
       }
     
       // Add variant button
@@ -852,6 +893,14 @@
     }
     KBL.storage.setCard(c.id, c);
     KBL.storage.deleteArt(c.id, variantId);
+
+    // Revoke cached thumb URL
+    const key = c.id + '|' + variantId;
+    if (variantThumbCache.has(key)) {
+      URL.revokeObjectURL(variantThumbCache.get(key));
+      variantThumbCache.delete(key);
+    }
+
     KBL.app.toast('Variant deleted');
     render();
   }

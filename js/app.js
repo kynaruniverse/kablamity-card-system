@@ -286,7 +286,9 @@
         sheetState: 'collapsed',
         dirty: false,
         undoStack: [],
-        redoStack: []
+        redoStack: [],
+        undoHistory: new Map(),
+        redoHistory: new Map()
       },
       filters: {
         artStatus: null,

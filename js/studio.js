@@ -196,10 +196,7 @@
   function selectCard(cardId) {
     if (!cardId) return;
     if (KBL.state.currentCardId === cardId) return;
-    KBL.state.currentCardId = cardId;
-    KBL.state.editor.undoStack = [];
-    KBL.state.editor.redoStack = [];
-    if (KBL.storage.clearHistory) KBL.storage.clearHistory();
+    KBL.storage.switchCard(cardId);
     KBL.app.refresh();
   }
 
