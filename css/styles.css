@@ -721,3 +721,98 @@ img { display: block; max-width: 100%; }
   box-shadow: none;
   pointer-events: none;
 }
+
+/* ---------------------- Type overlay decorators ---------------------- */
+
+.card-face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--type-overlay, none);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  opacity: var(--type-overlay-opacity, 0.2);
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+}
+
+.card-face[data-type="Character"] {
+  --type-overlay: url('../assets/textures/type_character.svg');
+  --type-overlay-opacity: 0.22;
+}
+
+.card-face[data-type="Vehicle"] {
+  --type-overlay: url('../assets/textures/type_vehicle.svg');
+  --type-overlay-opacity: 0.16;
+}
+
+.card-face[data-type="Weapon"] {
+  --type-overlay: url('../assets/textures/type_weapon.svg');
+  --type-overlay-opacity: 0.32;
+}
+
+.card-face[data-type="Contact"] {
+  --type-overlay: url('../assets/textures/type_contact.svg');
+  --type-overlay-opacity: 0.2;
+}
+
+.card-face[data-type="Location"] {
+  --type-overlay: url('../assets/textures/type_location.svg');
+  --type-overlay-opacity: 0.3;
+}
+
+.card-face[data-type="Event"] {
+  --type-overlay: url('../assets/textures/type_event.svg');
+  --type-overlay-opacity: 0.35;
+}
+
+/* ---------------------- Surface textures ---------------------- */
+
+.card-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  opacity: 0.2;
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: screen;
+}
+
+.card-face[data-texture="carbon_fiber"]::after    { background-image: url('../assets/textures/carbon_fiber.svg'); }
+.card-face[data-texture="ember_specks"]::after    { background-image: url('../assets/textures/ember_specks.svg'); }
+.card-face[data-texture="geometric_shards"]::after { background-image: url('../assets/textures/geometric_shards.svg'); }
+.card-face[data-texture="holo_rainbow"]::after    { background-image: url('../assets/textures/holo_rainbow.svg'); }
+.card-face[data-texture="liquid_chrome"]::after   { background-image: url('../assets/textures/liquid_chrome.svg'); }
+.card-face[data-texture="neon_grid"]::after       { background-image: url('../assets/textures/neon_grid.svg'); }
+
+.card-face[data-texture="none"]::after { display: none; }
+
+/* ---------------------- Frame style overrides ---------------------- */
+
+.card-face[data-frame="borderless"] .card-frame::before {
+  background-image: none;
+}
+
+.card-face[data-frame="common"] .card-frame::before {
+  background-image: url('../assets/frames/frame_common.svg');
+}
+
+.card-face[data-frame="uncommon"] .card-frame::before {
+  background-image: url('../assets/frames/frame_uncommon.svg');
+}
+
+.card-face[data-frame="rare"] .card-frame::before {
+  background-image: url('../assets/frames/frame_rare.svg');
+}
+
+.card-face[data-frame="epic"] .card-frame::before {
+  background-image: url('../assets/frames/frame_epic.svg');
+}
+
+.card-face[data-frame="legendary"] .card-frame::before {
+  background-image: url('../assets/frames/frame_legendary.svg');
+}

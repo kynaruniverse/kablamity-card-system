@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880" preserveAspectRatio="none">
+  <g fill="#00F0FF" opacity="0.8">
+    <polygon points="80,80 120,110 90,150"/>
+    <polygon points="380,120 430,150 400,190"/>
+    <polygon points="540,200 580,230 560,270"/>
+    <polygon points="150,280 200,310 170,350"/>
+    <polygon points="300,320 350,350 320,390"/>
+    <polygon points="460,380 510,410 480,450"/>
+    <polygon points="80,460 130,490 100,530"/>
+    <polygon points="240,520 290,550 260,590"/>
+    <polygon points="400,560 450,590 420,630"/>
+    <polygon points="520,620 570,650 540,690"/>
+    <polygon points="150,680 200,710 170,750"/>
+    <polygon points="320,720 370,750 340,790"/>
+    <polygon points="470,780 520,810 490,850"/>
+  </g>
+  <g fill="#FF007A" opacity="0.7">
+    <polygon points="220,160 250,190 230,220"/>
+    <polygon points="500,300 530,330 510,360"/>
+    <polygon points="100,600 130,630 110,660"/>
+    <polygon points="400,700 430,730 410,760"/>
+  </g>
+</svg>

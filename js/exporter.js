@@ -225,6 +225,39 @@
       ctx.drawImage(art, dx, dy, dw, dh);
     }
 
+    // === 2.5. Type overlay (decorative SVG on top of art) ===
+    try {
+      const typeOverlaySvg = await loadImage(
+        'assets/textures/type_' + card.typ.toLowerCase() + '.svg'
+      );
+      if (typeOverlaySvg) {
+        ctx.save();
+        ctx.globalAlpha = 0.2;
+        ctx.globalCompositeOperation = 'screen';
+        ctx.drawImage(typeOverlaySvg, 0, 0, W, H);
+        ctx.restore();
+      }
+    } catch (e) {
+      // Overlay SVG missing or failed to load — skip silently
+    }
+    
+    // === 2.6. Surface texture ===
+    const texture = card.texture || 'none';
+    if (texture !== 'none') {
+      try {
+        const texSvg = await loadImage('assets/textures/' + texture + '.svg');
+        if (texSvg) {
+          ctx.save();
+          ctx.globalAlpha = 0.2;
+          ctx.globalCompositeOperation = 'screen';
+          ctx.drawImage(texSvg, 0, 0, W, H);
+          ctx.restore();
+        }
+      } catch (e) {
+        // Texture SVG missing — skip silently
+      }
+    }
+
     // === 3. Type accent glow ===
     const typeColors = TYPE_COLORS[card.typ] || ['#00F0FF', '#0080FF'];
     const glowGrad = ctx.createRadialGradient(W/2, H/2, W*0.1, W/2, H/2, W*1.2);
@@ -411,21 +444,33 @@
     }
 
     // === 13. Rarity frame (SVG, with rounded-rect fallback) ===
-    const frameImg = await loadFrameSvg(card.rar);
-    if (frameImg) {
-      ctx.drawImage(frameImg, 0, 0, W, H);
-    } else {
-      // Fallback — original rounded-rect stroke
-      const rarColors = RAR_COLORS[card.rar] || RAR_COLORS.Common;
-      const inset = (W / 100) * 1.2;
-      const lineW = (W / 100) * 0.7;
-      roundRect(ctx, inset, inset, W - inset * 2, H - inset * 2, (W / 100) * 1.2);
-      const frameGrad = ctx.createLinearGradient(0, 0, W, H);
-      frameGrad.addColorStop(0, rarColors[0]);
-      frameGrad.addColorStop(1, rarColors[1]);
-      ctx.strokeStyle = frameGrad;
-      ctx.lineWidth = lineW;
-      ctx.stroke();
+    // Respect frameStyle override: auto = rarity, borderless = skip, else force that rarity frame
+    const frameStyle = card.frameStyle || 'auto';
+    let skipFrame = false;
+    let frameRarity = card.rar;
+    if (frameStyle === 'borderless') {
+      skipFrame = true;
+    } else if (frameStyle !== 'auto') {
+      frameRarity = frameStyle.charAt(0).toUpperCase() + frameStyle.slice(1);
+    }
+
+    if (!skipFrame) {
+      const frameImg = await loadFrameSvg(frameRarity);
+      if (frameImg) {
+        ctx.drawImage(frameImg, 0, 0, W, H);
+      } else {
+        // Fallback — original rounded-rect stroke
+        const rarColors = RAR_COLORS[frameRarity] || RAR_COLORS.Common;
+        const inset = (W / 100) * 1.2;
+        const lineW = (W / 100) * 0.7;
+        roundRect(ctx, inset, inset, W - inset * 2, H - inset * 2, (W / 100) * 1.2);
+        const frameGrad = ctx.createLinearGradient(0, 0, W, H);
+        frameGrad.addColorStop(0, rarColors[0]);
+        frameGrad.addColorStop(1, rarColors[1]);
+        ctx.strokeStyle = frameGrad;
+        ctx.lineWidth = lineW;
+        ctx.stroke();
+      }
     }
 
     ctx.restore();

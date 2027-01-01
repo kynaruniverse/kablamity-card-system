@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880" preserveAspectRatio="none">
+  <defs>
+    <pattern id="cf" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="12" height="12" fill="#888888"/>
+      <rect x="12" y="12" width="12" height="12" fill="#444444"/>
+      <rect x="12" y="0" width="12" height="12" fill="#cccccc"/>
+      <rect x="0" y="12" width="12" height="12" fill="#666666"/>
+    </pattern>
+  </defs>
+  <rect width="630" height="880" fill="url(#cf)"/>
+</svg>

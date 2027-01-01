@@ -25,6 +25,28 @@
   const ALL_STATUS   = ['pending', 'draft', 'approved'];
   const ALL_DECISIONS = ['keep', 'maybe', 'cut'];
 
+  const ALL_FRAME_STYLES = ['auto', 'borderless', 'common', 'uncommon', 'rare', 'epic', 'legendary'];
+  const FRAME_STYLE_LABELS = {
+    auto: 'Auto (rarity default)',
+    borderless: 'Borderless',
+    common: 'Common (Bronze)',
+    uncommon: 'Uncommon (Silver)',
+    rare: 'Rare (Gold)',
+    epic: 'Epic (Magenta)',
+    legendary: 'Legendary (Platinum)'
+  };
+
+  const ALL_TEXTURES = ['none', 'carbon_fiber', 'ember_specks', 'geometric_shards', 'holo_rainbow', 'liquid_chrome', 'neon_grid'];
+  const TEXTURE_LABELS = {
+    none: 'None',
+    carbon_fiber: 'Carbon Fiber',
+    ember_specks: 'Ember Specks',
+    geometric_shards: 'Geometric Shards',
+    holo_rainbow: 'Holo Rainbow',
+    liquid_chrome: 'Liquid Chrome',
+    neon_grid: 'Neon Grid'
+  };
+
   let currentArtUrl = null;
 
   let variantThumbCache = new Map();
@@ -148,11 +170,18 @@
       tagsHtml +
       '</footer>';
 
+    const frameStyle = card.frameStyle || 'auto';
+    const frameAttr = frameStyle !== 'auto'
+      ? ' data-frame="' + esc(frameStyle) + '"'
+      : '';
+    const texture = card.texture || 'none';
+
     return (
       '<div class="card-shell">' +
       '<article class="card-face" data-rarity="' + esc(card.rar) +
       '" data-type="' + esc(card.typ) +
-      '" data-fx="' + esc(card.fx || 'none') + '">' +
+      '" data-fx="' + esc(card.fx || 'none') +
+      '" data-texture="' + esc(texture) + '"' + frameAttr + '>' +
       artHtml +
       '<div class="card-fx" aria-hidden="true"></div>' +
       '<div class="card-frame" aria-hidden="true"></div>' +
@@ -510,7 +539,19 @@
     const fxOptions = ALL_FX.map(function (f) {
       return '<option value="' + f + '"' + (card.fx === f ? ' selected' : '') + '>' + f + '</option>';
     }).join('');
-
+  
+    const frameStyle = card.frameStyle || 'auto';
+    const frameOptions = ALL_FRAME_STYLES.map(function (f) {
+      return '<option value="' + f + '"' + (frameStyle === f ? ' selected' : '') + '>' +
+        (FRAME_STYLE_LABELS[f] || f) + '</option>';
+    }).join('');
+  
+    const texture = card.texture || 'none';
+    const textureOptions = ALL_TEXTURES.map(function (t) {
+      return '<option value="' + t + '"' + (texture === t ? ' selected' : '') + '>' +
+        (TEXTURE_LABELS[t] || t) + '</option>';
+    }).join('');
+  
     return (
       '<div class="tab-section">' +
       '<h3 class="tab-section-title">Visual Effects</h3>' +
@@ -518,6 +559,22 @@
       '<label for="f-fx">Shader Effect</label>' +
       '<select id="f-fx" data-focus-id="fx">' + fxOptions + '</select>' +
       '<p class="field-hint">Tilt device (or drag on desktop) to see motion.</p>' +
+      '</div>' +
+      '</div>' +
+      '<div class="tab-section">' +
+      '<h3 class="tab-section-title">Frame Style</h3>' +
+      '<div class="field">' +
+      '<label for="f-frameStyle">Frame</label>' +
+      '<select id="f-frameStyle" data-focus-id="frameStyle">' + frameOptions + '</select>' +
+      '<p class="field-hint">Auto uses the rarity default. Override to force a specific finish.</p>' +
+      '</div>' +
+      '</div>' +
+      '<div class="tab-section">' +
+      '<h3 class="tab-section-title">Surface Texture</h3>' +
+      '<div class="field">' +
+      '<label for="f-texture">Texture Pattern</label>' +
+      '<select id="f-texture" data-focus-id="texture">' + textureOptions + '</select>' +
+      '<p class="field-hint">Applied to card art with a subtle screen blend.</p>' +
       '</div>' +
       '</div>'
     );
@@ -785,6 +842,8 @@
 
     if (tab === 'fx') {
       wireSelect('f-fx', 'fx');
+      wireSelect('f-frameStyle', 'frameStyle');
+      wireSelect('f-texture', 'texture');
     }
 
     if (tab === 'export') {

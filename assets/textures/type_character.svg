@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880" preserveAspectRatio="none">
+  <defs>
+    <pattern id="sl" width="630" height="6" patternUnits="userSpaceOnUse">
+      <rect width="630" height="2" fill="#FF4FA8"/>
+    </pattern>
+  </defs>
+  <rect width="630" height="880" fill="url(#sl)"/>
+</svg>

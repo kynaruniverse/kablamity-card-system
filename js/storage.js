@@ -90,6 +90,16 @@
       card.fx = def || 'none';
     }
 
+    // frameStyle & texture defaults
+    const FRAME_STYLES = ['auto', 'borderless', 'common', 'uncommon', 'rare', 'epic', 'legendary'];
+    const TEXTURES = ['none', 'carbon_fiber', 'ember_specks', 'geometric_shards', 'holo_rainbow', 'liquid_chrome', 'neon_grid'];
+    if (!card.frameStyle || FRAME_STYLES.indexOf(card.frameStyle) === -1) {
+      card.frameStyle = 'auto';
+    }
+    if (!card.texture || TEXTURES.indexOf(card.texture) === -1) {
+      card.texture = 'none';
+    }
+
     return card;
   }
 
@@ -421,6 +431,8 @@
       st: [5, 4, 5],
       tags: [],
       fx: 'none',
+      frameStyle: 'auto',
+      texture: 'none',
       _artId: null,
       variantName: 'Default Release',
       variants: [],

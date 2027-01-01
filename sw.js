@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_VERSION = 'v1.14';
+const CACHE_VERSION = 'v1.16';
 const CACHE_NAME = 'kbl-static-' + CACHE_VERSION;
 
 // Precache list. Missing files are skipped (tolerant install) so we can
@@ -38,12 +38,26 @@ const ASSETS = [
     './assets/backs/back_miami_neon.svg',
     './assets/backs/back_blank_custom.svg',
 
-    './assets/frames/frame_common.svg',
-    './assets/frames/frame_uncommon.svg',
-    './assets/frames/frame_rare.svg',
-    './assets/frames/frame_epic.svg',
-    './assets/frames/frame_legendary.svg'
-  ];
+      './assets/frames/frame_common.svg',
+      './assets/frames/frame_uncommon.svg',
+      './assets/frames/frame_rare.svg',
+      './assets/frames/frame_epic.svg',
+      './assets/frames/frame_legendary.svg',
+
+      './assets/textures/type_character.svg',
+      './assets/textures/type_vehicle.svg',
+      './assets/textures/type_weapon.svg',
+      './assets/textures/type_contact.svg',
+      './assets/textures/type_location.svg',
+      './assets/textures/type_event.svg',
+      
+      './assets/textures/carbon_fiber.svg',
+      './assets/textures/ember_specks.svg',
+      './assets/textures/geometric_shards.svg',
+      './assets/textures/holo_rainbow.svg',
+      './assets/textures/liquid_chrome.svg',
+      './assets/textures/neon_grid.svg'
+    ];
 
 // --- Install: precache assets, activate immediately ---
 self.addEventListener('install', (event) => {

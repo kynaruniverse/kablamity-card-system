@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880" preserveAspectRatio="none">
+  <g stroke="#FFB400" stroke-width="2.5" fill="none">
+    <rect x="24" y="24" width="582" height="832"/>
+    <path d="M 24 24 L 100 24 L 100 60"/>
+    <path d="M 606 24 L 530 24 L 530 60"/>
+    <path d="M 24 856 L 100 856 L 100 820"/>
+    <path d="M 606 856 L 530 856 L 530 820"/>
+  </g>
+  <circle cx="70" cy="70" r="9" fill="#FF3B4A"/>
+  <text x="95" y="78" font-family="monospace" font-size="16" font-weight="bold" fill="#FF3B4A">REC</text>
+</svg>
