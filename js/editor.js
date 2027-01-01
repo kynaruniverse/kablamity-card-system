@@ -360,6 +360,13 @@
       '<label for="f-setDecision">Set Decision</label>' +
       '<select id="f-setDecision" data-focus-id="setDecision">' + decOptions + '</select>' +
       '</div>' +
+      '</div>' +
+      '<div class="tab-section">' +
+      '<h3 class="tab-section-title">Actions</h3>' +
+      '<div class="field">' +
+      '<button class="btn btn-secondary btn-full" id="btn-duplicate-card" type="button">Duplicate Card</button>' +
+      '<p class="field-hint">Creates a copy at the end of the set. Art variants are duplicated too.</p>' +
+      '</div>' +
       '</div>'
     );
   }
@@ -679,6 +686,11 @@
         });
       }
 
+      const dupBtn = document.getElementById('btn-duplicate-card');
+      if (dupBtn) {
+        dupBtn.addEventListener('click', duplicateCurrentCard);
+      }
+
       const typeSel = document.getElementById('f-typ');
       if (typeSel) {
         typeSel.addEventListener('change', function () {
@@ -893,16 +905,73 @@
     }
     KBL.storage.setCard(c.id, c);
     KBL.storage.deleteArt(c.id, variantId);
-
+  
     // Revoke cached thumb URL
     const key = c.id + '|' + variantId;
     if (variantThumbCache.has(key)) {
       URL.revokeObjectURL(variantThumbCache.get(key));
       variantThumbCache.delete(key);
     }
-
+  
     KBL.app.toast('Variant deleted');
     render();
+  }
+
+  async function duplicateCurrentCard() {
+    const sourceCard = KBL.storage.getCard(KBL.state.currentCardId);
+    if (!sourceCard) return;
+  
+    if (KBL.state.cards.size >= 999) {
+      KBL.app.toast('Maximum set size is 999 cards');
+      return;
+    }
+  
+    try {
+      KBL.app.toast('Duplicating card…', 1500);
+  
+      // New id (nextCardId increments the highest cNNN by 1)
+      const newId = KBL.storage.nextCardId();
+  
+      // Deep clone — carries all fields including variants[] and _artId
+      const clone = JSON.parse(JSON.stringify(sourceCard));
+      clone.id = newId;
+      clone.num = 'KBL-000/000'; // renumberAll will overwrite
+      clone.nam = (sourceCard.nam + ' (Copy)').substring(0, 40);
+      clone.artStatus = 'draft'; // user duplicated → needs review
+  
+      // Add to state, renumber
+      KBL.state.cards.set(newId, clone);
+      KBL.state.order.push(newId);
+      KBL.storage.renumberAll();
+  
+      // Copy each variant's art blob to the new card's IDB entries
+      if (Array.isArray(sourceCard.variants) && sourceCard.variants.length > 0) {
+        for (const v of sourceCard.variants) {
+          try {
+            const blob = await KBL.storage.loadArt(sourceCard.id, v.id);
+            if (blob) {
+              await KBL.storage.saveArt(newId, v.id, blob);
+            }
+          } catch (e) {
+            console.warn('[KBL.editor] art copy failed for variant', v.id, e);
+          }
+        }
+      }
+  
+      // Persist and switch
+      KBL.storage.saveAll();
+      KBL.storage.clearHistory();
+      KBL.storage.switchCard(newId);
+      KBL.app.setTab('info');
+      KBL.app.refresh();
+  
+      const newCard = KBL.storage.getCard(newId);
+      KBL.app.toast('Duplicated as ' + newCard.num, 3000);
+  
+    } catch (err) {
+      console.error('[KBL.editor] duplicate failed:', err);
+      KBL.app.toast('Duplicate failed: ' + err.message, 4000);
+    }
   }
 
   /* ---------------------- Tilt engine ---------------------- */

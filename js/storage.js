@@ -458,6 +458,7 @@
     listCards: listCards,
     saveAll: saveAll,
     renumberAll: renumberAll,
+    nextCardId: nextCardId,
     createAndAddCard: createAndAddCard,
     commit: commit,
     undo: undo,
