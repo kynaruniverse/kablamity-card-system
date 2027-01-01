@@ -816,3 +816,11 @@ img { display: block; max-width: 100%; }
 .card-face[data-frame="legendary"] .card-frame::before {
   background-image: url('../assets/frames/frame_legendary.svg');
 }
+
+/* ---------------------- Crop & Focus: art positioning ---------------------- */
+
+.card-art {
+  object-position: var(--art-focus-x, 50%) var(--art-focus-y, 30%);
+  transform: scale(var(--art-focus-zoom, 1));
+  transform-origin: var(--art-focus-x, 50%) var(--art-focus-y, 30%);
+}

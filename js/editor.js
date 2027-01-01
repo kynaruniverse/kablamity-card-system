@@ -104,7 +104,18 @@
     const isLocation = card.typ === 'Location';
     const isActive = !!STAT_LABELS[card.typ];
 
-    const artHtml = '<img class="card-art" alt="">';
+    let artStyleAttr = '';
+    if (card.variants && card._artId) {
+      const activeV = card.variants.find(function (v) { return v.id === card._artId; });
+      if (activeV && activeV.focus) {
+        artStyleAttr = ' style="' +
+          '--art-focus-x:' + (activeV.focus.x * 100).toFixed(2) + '%;' +
+          '--art-focus-y:' + (activeV.focus.y * 100).toFixed(2) + '%;' +
+          '--art-focus-zoom:' + activeV.focus.zoom.toFixed(3) + ';' +
+          '"';
+      }
+    }
+    const artHtml = '<img class="card-art" alt=""' + artStyleAttr + '>';
 
     let costHtml = '';
     if (!isLocation) {
@@ -313,15 +324,50 @@
         '<div class="tab-section">' +
         '<h3 class="tab-section-title">Variants (' + card.variants.length + ')</h3>' +
         '<div class="variant-list">' + rowsHtml + '</div>' +
-        '<button class="btn btn-secondary btn-full" id="btn-new-variant" type="button">+ Add Variant</button>' +
+        '<div class="field">' +
+          '<button class="btn btn-secondary btn-full" id="btn-new-variant" type="button">+ Add Variant</button>' +
+        '</div>' +
+        (card.variants.length >= 2
+          ? '<div class="field"><button class="btn btn-secondary btn-full" id="btn-compare-variants" type="button">Compare Variants</button></div>'
+          : '') +
         '<p class="field-hint">Tap a row to make it active. Active variant is used for exports.</p>' +
         '</div>';
     }
   
     const uploadLabel = hasVariants ? 'Replace Active Art' : 'Upload Artwork';
-  
+
+    // Crop & Focus section — only when an active variant exists
+    let cropHtml = '';
+    const activeVariant = card._artId && card.variants
+      ? card.variants.find(function (v) { return v.id === card._artId; })
+      : null;
+
+    if (activeVariant && activeVariant.focus) {
+      const f = activeVariant.focus;
+      cropHtml =
+        '<div class="tab-section">' +
+        '<h3 class="tab-section-title">Crop &amp; Focus</h3>' +
+        '<div class="field">' +
+        '<label for="f-focus-x" class="focus-label">X Position <span class="focus-value" id="f-focus-x-val">' + Math.round(f.x * 100) + '%</span></label>' +
+        '<input id="f-focus-x" type="range" min="0" max="100" step="1" value="' + Math.round(f.x * 100) + '" data-focus-id="focus-x">' +
+        '</div>' +
+        '<div class="field">' +
+        '<label for="f-focus-y" class="focus-label">Y Position <span class="focus-value" id="f-focus-y-val">' + Math.round(f.y * 100) + '%</span></label>' +
+        '<input id="f-focus-y" type="range" min="0" max="100" step="1" value="' + Math.round(f.y * 100) + '" data-focus-id="focus-y">' +
+        '</div>' +
+        '<div class="field">' +
+        '<label for="f-focus-zoom" class="focus-label">Zoom <span class="focus-value" id="f-focus-zoom-val">' + f.zoom.toFixed(1) + '×</span></label>' +
+        '<input id="f-focus-zoom" type="range" min="100" max="300" step="10" value="' + Math.round(f.zoom * 100) + '" data-focus-id="focus-zoom">' +
+        '</div>' +
+        '<div class="field">' +
+        '<button class="btn btn-secondary btn-full" id="btn-focus-reset" type="button">Reset to Center</button>' +
+        '</div>' +
+        '</div>';
+    }
+
     return (
       variantsHtml +
+      cropHtml +
       '<div class="tab-section">' +
       '<h3 class="tab-section-title">Artwork</h3>' +
       '<div class="field">' +
@@ -691,6 +737,68 @@
           });
         }
       }
+
+      // Crop & Focus sliders
+      const fxSlider = document.getElementById('f-focus-x');
+      const fySlider = document.getElementById('f-focus-y');
+      const fzSlider = document.getElementById('f-focus-zoom');
+      const focusReset = document.getElementById('btn-focus-reset');
+
+      if (fxSlider || fySlider || fzSlider) {
+        const sliders = [fxSlider, fySlider, fzSlider].filter(Boolean);
+      
+        sliders.forEach(function (slider) {
+          slider.addEventListener('input', function () {
+            const xLabel = document.getElementById('f-focus-x-val');
+            const yLabel = document.getElementById('f-focus-y-val');
+            const zLabel = document.getElementById('f-focus-zoom-val');
+      
+            const xv = fxSlider ? parseInt(fxSlider.value, 10) / 100 : 0.5;
+            const yv = fySlider ? parseInt(fySlider.value, 10) / 100 : 0.3;
+            const zv = fzSlider ? parseInt(fzSlider.value, 10) / 100 : 1;
+      
+            const img = document.querySelector('#card-canvas .card-art');
+            if (img) {
+              img.style.setProperty('--art-focus-x', (xv * 100) + '%');
+              img.style.setProperty('--art-focus-y', (yv * 100) + '%');
+              img.style.setProperty('--art-focus-zoom', zv.toFixed(3));
+            }
+      
+            if (xLabel && fxSlider) xLabel.textContent = fxSlider.value + '%';
+            if (yLabel && fySlider) yLabel.textContent = fySlider.value + '%';
+            if (zLabel && fzSlider) zLabel.textContent = (parseInt(fzSlider.value, 10) / 100).toFixed(1) + '×';
+          });
+      
+          slider.addEventListener('change', function () {
+            KBL.storage.commit('adjust focus');
+            const c = KBL.storage.getCard(KBL.state.currentCardId);
+            if (!c || !c._artId) return;
+            const v = c.variants.find(function (x) { return x.id === c._artId; });
+            if (!v) return;
+            if (!v.focus) v.focus = { x: 0.5, y: 0.3, zoom: 1 };
+      
+            if (fxSlider) v.focus.x = parseInt(fxSlider.value, 10) / 100;
+            if (fySlider) v.focus.y = parseInt(fySlider.value, 10) / 100;
+            if (fzSlider) v.focus.zoom = parseInt(fzSlider.value, 10) / 100;
+      
+            KBL.storage.setCard(c.id, c);
+            render();
+          });
+        });
+      
+        if (focusReset) {
+          focusReset.addEventListener('click', function () {
+            KBL.storage.commit('reset focus');
+            const c = KBL.storage.getCard(KBL.state.currentCardId);
+            if (!c || !c._artId) return;
+            const v = c.variants.find(function (x) { return x.id === c._artId; });
+            if (!v) return;
+            v.focus = { x: 0.5, y: 0.3, zoom: 1 };
+            KBL.storage.setCard(c.id, c);
+            render();
+          });
+        }
+      }
     
       // Add variant button
       const newVariantBtn = document.getElementById('btn-new-variant');
@@ -699,7 +807,7 @@
           const card = KBL.storage.getCard(KBL.state.currentCardId);
           if (!card) return;
           const nextNum = (card.variants ? card.variants.length : 0) + 1;
-    
+      
           KBL.storage.commit('add variant');
           const c = KBL.storage.getCard(KBL.state.currentCardId);
           if (!c.variants) c.variants = [];
@@ -712,11 +820,17 @@
           c._artId = variantId;
           KBL.storage.setCard(c.id, c);
           render();
-    
+      
           // Trigger file picker to upload art for the new variant
           const fileInput = document.getElementById('f-artFile');
           if (fileInput) fileInput.click();
         });
+      }
+
+      // Compare variants button
+      const compareBtn = document.getElementById('btn-compare-variants');
+      if (compareBtn) {
+        compareBtn.addEventListener('click', openCompareModal);
       }
     
       // File upload
@@ -1088,6 +1202,117 @@
     KBL.app.refresh();
     const newCard = KBL.storage.getCard(card.id);
     KBL.app.toast('Moved to ' + newCard.num);
+  }
+
+  async function openCompareModal() {
+    const card = KBL.storage.getCard(KBL.state.currentCardId);
+    if (!card) return;
+    if (!card.variants || card.variants.length < 2) {
+      KBL.app.toast('Add 2+ variants to compare');
+      return;
+    }
+    if (!KBL.exporter || typeof KBL.exporter.renderCardToCanvas !== 'function') {
+      KBL.app.toast('Compare unavailable');
+      return;
+    }
+  
+    // Remove any existing compare modal
+    const existing = document.getElementById('compare-modal');
+    if (existing) existing.remove();
+  
+    const modal = document.createElement('div');
+    modal.id = 'compare-modal';
+    modal.className = 'modal compare-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'compare-title');
+  
+    modal.innerHTML =
+      '<div class="modal-header">' +
+        '<h2 class="modal-title" id="compare-title">Compare Variants</h2>' +
+        '<button class="modal-close" type="button" aria-label="Close">×</button>' +
+      '</div>' +
+      '<div class="compare-body">' +
+        '<div class="compare-scroll" id="compare-scroll"></div>' +
+      '</div>';
+  
+    document.body.appendChild(modal);
+  
+    const removeModal = function () {
+      modal.remove();
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  
+    const onKeyDown = function (e) {
+      if (e.key === 'Escape') removeModal();
+    };
+    document.addEventListener('keydown', onKeyDown);
+  
+    modal.querySelector('.modal-close').addEventListener('click', removeModal);
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) removeModal();
+    });
+  
+    const scroll = modal.querySelector('#compare-scroll');
+  
+    // Build slots for each variant
+    const slots = [];
+    card.variants.forEach(function (variant) {
+      const slot = document.createElement('div');
+      slot.className = 'compare-slot';
+      if (variant.id === card._artId) slot.classList.add('is-active');
+  
+      slot.innerHTML =
+        '<div class="compare-card-wrap" data-variant-id="' + esc(variant.id) + '">' +
+          '<div class="compare-card-loading">Loading…</div>' +
+        '</div>' +
+        '<div class="compare-label">' +
+          '<span class="compare-name">' + esc(variant.name) + '</span>' +
+          (variant.id === card._artId ? '<span class="compare-badge">Active</span>' : '') +
+        '</div>';
+  
+      scroll.appendChild(slot);
+      slots.push({ slot: slot, variant: variant });
+    });
+  
+    // Scroll to active variant after layout
+    requestAnimationFrame(function () {
+      const activeSlot = slots.find(function (s) { return s.variant.id === card._artId; });
+      if (activeSlot && activeSlot.slot.scrollIntoView) {
+        activeSlot.slot.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    });
+  
+    // Render each variant card in parallel
+    await Promise.all(slots.map(async function (entry) {
+      const variant = entry.variant;
+      const slot = entry.slot;
+  
+      const clone = JSON.parse(JSON.stringify(card));
+      clone._artId = variant.id;
+  
+      try {
+        const canvas = await KBL.exporter.renderCardToCanvas(clone, 1);
+        const wrap = slot.querySelector('.compare-card-wrap');
+        wrap.innerHTML = '';
+        wrap.appendChild(canvas);
+  
+        wrap.addEventListener('click', function () {
+          try {
+            const currentCard = KBL.storage.getCard(KBL.state.currentCardId);
+            if (currentCard && currentCard._artId !== variant.id) {
+              handleVariantUse(variant.id);
+            }
+          } finally {
+            removeModal();
+          }
+        });
+      } catch (err) {
+        console.error('[KBL.editor] compare render failed:', err);
+        const wrap = slot.querySelector('.compare-card-wrap');
+        wrap.innerHTML = '<div class="compare-card-loading">Render failed</div>';
+      }
+    }));
   }
 
   /* ---------------------- Tilt engine ---------------------- */

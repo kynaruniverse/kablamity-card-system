@@ -67,13 +67,26 @@
   }
 
   function repairCard(card) {
-    // Variants: ensure exactly one primary
+    // Variants: ensure exactly one primary + normalize focus
     if (Array.isArray(card.variants) && card.variants.length > 0) {
       const primaries = card.variants.filter(function (v) { return v.isPrimary; });
       if (primaries.length === 0) card.variants[0].isPrimary = true;
       else if (primaries.length > 1) {
         primaries.slice(1).forEach(function (v) { v.isPrimary = false; });
       }
+    
+      card.variants.forEach(function (v) {
+        if (!v.focus || typeof v.focus !== 'object') {
+          v.focus = { x: 0.5, y: 0.3, zoom: 1 };
+        } else {
+          if (typeof v.focus.x !== 'number' || isNaN(v.focus.x)) v.focus.x = 0.5;
+          if (typeof v.focus.y !== 'number' || isNaN(v.focus.y)) v.focus.y = 0.3;
+          if (typeof v.focus.zoom !== 'number' || isNaN(v.focus.zoom)) v.focus.zoom = 1;
+          v.focus.x = Math.max(0, Math.min(1, v.focus.x));
+          v.focus.y = Math.max(0, Math.min(1, v.focus.y));
+          v.focus.zoom = Math.max(1, Math.min(3, v.focus.zoom));
+        }
+      });
     }
 
     // _artId must match a variant, else null

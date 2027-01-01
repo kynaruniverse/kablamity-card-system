@@ -208,20 +208,23 @@
     // === 2. Art ===
     const art = await loadArtImage(card);
     if (art) {
-      const ar = art.width / art.height;
-      const targetAr = W / H;
-      let dx, dy, dw, dh;
-      if (ar > targetAr) {
-        dh = H;
-        dw = H * ar;
-        dx = (W - dw) / 2;
-        dy = 0;
-      } else {
-        dw = W;
-        dh = W / ar;
-        dx = 0;
-        dy = (H - dh) * 0.3;
+      // Read focus from active variant (default 50%/30%, no zoom)
+      let focus = { x: 0.5, y: 0.3, zoom: 1 };
+      if (card.variants && card._artId) {
+        const activeV = card.variants.find(function (v) { return v.id === card._artId; });
+        if (activeV && activeV.focus) {
+          focus = activeV.focus;
+        }
       }
+    
+      const imgW = art.width;
+      const imgH = art.height;
+      const coverScale = Math.max(W / imgW, H / imgH);
+      const zoom = Math.max(1, Math.min(3, focus.zoom || 1));
+      const dw = imgW * coverScale * zoom;
+      const dh = imgH * coverScale * zoom;
+      const dx = focus.x * (W - dw);
+      const dy = focus.y * (H - dh);
       ctx.drawImage(art, dx, dy, dw, dh);
     }
 
