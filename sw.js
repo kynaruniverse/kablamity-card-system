@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_VERSION = 'v1.12';
+const CACHE_VERSION = 'v1.14';
 const CACHE_NAME = 'kbl-static-' + CACHE_VERSION;
 
 // Precache list. Missing files are skipped (tolerant install) so we can
@@ -36,7 +36,13 @@ const ASSETS = [
     './assets/backs/back_leonida_holo.svg',
     './assets/backs/back_kablamity_dark.svg',
     './assets/backs/back_miami_neon.svg',
-    './assets/backs/back_blank_custom.svg'
+    './assets/backs/back_blank_custom.svg',
+
+    './assets/frames/frame_common.svg',
+    './assets/frames/frame_uncommon.svg',
+    './assets/frames/frame_rare.svg',
+    './assets/frames/frame_epic.svg',
+    './assets/frames/frame_legendary.svg'
   ];
 
 // --- Install: precache assets, activate immediately ---

@@ -57,6 +57,22 @@
     }
   }
 
+  const frameSvgCache = new Map();
+
+  async function loadFrameSvg(rarity) {
+    const key = String(rarity || 'common').toLowerCase();
+    if (frameSvgCache.has(key)) return frameSvgCache.get(key);
+    try {
+      const img = await loadImage('assets/frames/frame_' + key + '.svg');
+      frameSvgCache.set(key, img);
+      return img;
+    } catch (e) {
+      console.warn('[KBL.exporter] frame svg load failed:', rarity, e);
+      frameSvgCache.set(key, null);
+      return null;
+    }
+  }
+
   function hexToRgba(hex, alpha) {
     const h = hex.replace('#', '');
     const r = parseInt(h.substring(0, 2), 16);
@@ -394,17 +410,23 @@
       ctx.fillText(card.tags.join(' · ').toUpperCase(), W - 24 * S, H - 20 * S);
     }
 
-    // === 13. Rarity frame ===
-    const rarColors = RAR_COLORS[card.rar] || RAR_COLORS.Common;
-    const inset = (W / 100) * 1.2;
-    const lineW = (W / 100) * 0.7;
-    roundRect(ctx, inset, inset, W - inset*2, H - inset*2, (W / 100) * 1.2);
-    const frameGrad = ctx.createLinearGradient(0, 0, W, H);
-    frameGrad.addColorStop(0, rarColors[0]);
-    frameGrad.addColorStop(1, rarColors[1]);
-    ctx.strokeStyle = frameGrad;
-    ctx.lineWidth = lineW;
-    ctx.stroke();
+    // === 13. Rarity frame (SVG, with rounded-rect fallback) ===
+    const frameImg = await loadFrameSvg(card.rar);
+    if (frameImg) {
+      ctx.drawImage(frameImg, 0, 0, W, H);
+    } else {
+      // Fallback — original rounded-rect stroke
+      const rarColors = RAR_COLORS[card.rar] || RAR_COLORS.Common;
+      const inset = (W / 100) * 1.2;
+      const lineW = (W / 100) * 0.7;
+      roundRect(ctx, inset, inset, W - inset * 2, H - inset * 2, (W / 100) * 1.2);
+      const frameGrad = ctx.createLinearGradient(0, 0, W, H);
+      frameGrad.addColorStop(0, rarColors[0]);
+      frameGrad.addColorStop(1, rarColors[1]);
+      ctx.strokeStyle = frameGrad;
+      ctx.lineWidth = lineW;
+      ctx.stroke();
+    }
 
     ctx.restore();
     return canvas;
@@ -695,6 +717,7 @@
     const cols = opts.cols || 3;
     const rows = opts.rows || 3;
     const guides = opts.guides !== false;
+    const marginMm = opts.margin != null ? opts.margin : 3;
 
     KBL.app.toast('Building print sheet…', 2000);
 
@@ -724,7 +747,7 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        const margin = 40;
+        const margin = Math.round((marginMm * 300) / 25.4);
         const usableW = canvas.width - margin * 2;
         const usableH = canvas.height - margin * 2;
 

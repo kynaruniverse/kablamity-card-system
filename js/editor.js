@@ -310,6 +310,22 @@
   
   /* ---------------------- Tab: Info ---------------------- */
 
+  const BACK_LABELS = {
+    back_vice_city_classic: 'Classic',
+    back_leonida_holo: 'Holo',
+    back_kablamity_dark: 'Dark',
+    back_miami_neon: 'Neon',
+    back_blank_custom: 'Custom'
+  };
+
+  const BACK_FULL_NAMES = {
+    back_vice_city_classic: 'Vice City Classic',
+    back_leonida_holo: 'Leonida Holo',
+    back_kablamity_dark: 'Kablamity Dark',
+    back_miami_neon: 'Miami Neon',
+    back_blank_custom: 'Blank Custom'
+  };
+
   function tabInfo(card) {
     const typeOptions = ALL_TYPES.map(function (t) {
       return '<option value="' + t + '"' + (card.typ === t ? ' selected' : '') + '>' + t + '</option>';
@@ -317,14 +333,33 @@
     const rarOptions = ALL_RARS.map(function (r) {
       return '<option value="' + r + '"' + (card.rar === r ? ' selected' : '') + '>' + r + '</option>';
     }).join('');
-    const backOptions = ALL_BACKS.map(function (b) {
-      return '<option value="' + b + '"' + (card.cardBackId === b ? ' selected' : '') + '>' + b + '</option>';
-    }).join('');
     const decOptions = ALL_DECISIONS.map(function (d) {
       return '<option value="' + d + '"' + (card.setDecision === d ? ' selected' : '') + '>' +
         d.charAt(0).toUpperCase() + d.slice(1) + '</option>';
     }).join('');
-
+  
+    // Card back visual picker
+    let pickerHtml = '<div class="back-picker" id="back-picker" role="radiogroup" aria-label="Card back selection">';
+    ALL_BACKS.forEach(function (b) {
+      const isSelected = card.cardBackId === b;
+      const shortLabel = BACK_LABELS[b] || b;
+      const fullName = BACK_FULL_NAMES[b] || b;
+      pickerHtml +=
+        '<button type="button" class="back-option' + (isSelected ? ' is-selected' : '') + '"' +
+        ' data-back="' + esc(b) + '"' +
+        ' role="radio" aria-checked="' + (isSelected ? 'true' : 'false') + '"' +
+        ' title="' + esc(fullName) + '">' +
+        '<img src="assets/backs/' + esc(b) + '.svg" alt="' + esc(fullName) + '">' +
+        '<span>' + esc(shortLabel) + '</span>' +
+        '</button>';
+    });
+    pickerHtml += '</div>';
+  
+    // Move up/down availability
+    const idx = KBL.state.order.indexOf(card.id);
+    const canUp = idx > 0;
+    const canDown = idx < KBL.state.order.length - 1;
+  
     return (
       '<div class="tab-section">' +
       '<h3 class="tab-section-title">Identity</h3>' +
@@ -353,8 +388,8 @@
       '<input id="f-tags" type="text" value="' + esc((card.tags || []).join(', ')) + '" data-focus-id="tags">' +
       '</div>' +
       '<div class="field">' +
-      '<label for="f-cardBackId">Card Back</label>' +
-      '<select id="f-cardBackId" data-focus-id="cardBackId">' + backOptions + '</select>' +
+      '<label>Card Back</label>' +
+      pickerHtml +
       '</div>' +
       '<div class="field">' +
       '<label for="f-setDecision">Set Decision</label>' +
@@ -363,6 +398,12 @@
       '</div>' +
       '<div class="tab-section">' +
       '<h3 class="tab-section-title">Actions</h3>' +
+      '<div class="field">' +
+      '<div class="action-grid">' +
+      '<button class="btn btn-secondary" id="btn-move-up" type="button"' + (canUp ? '' : ' disabled') + '>↑ Move Up</button>' +
+      '<button class="btn btn-secondary" id="btn-move-down" type="button"' + (canDown ? '' : ' disabled') + '>↓ Move Down</button>' +
+      '</div>' +
+      '</div>' +
       '<div class="field">' +
       '<button class="btn btn-secondary btn-full" id="btn-duplicate-card" type="button">Duplicate Card</button>' +
       '<p class="field-hint">Creates a copy at the end of the set. Art variants are duplicated too.</p>' +
@@ -674,23 +715,28 @@
         return v.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
       });
       wireSelect('f-rar', 'rar');
-      wireSelect('f-cardBackId', 'cardBackId');
       wireSelect('f-setDecision', 'setDecision');
-
-      const backPreviewImg = document.getElementById('back-preview-img');
-      if (backPreviewImg) {
-        backPreviewImg.addEventListener('error', function () {
-          backPreviewImg.hidden = true;
-          const fb = document.getElementById('back-preview-fallback');
-          if (fb) fb.hidden = false;
+    
+      // Card back visual picker
+      const picker = document.getElementById('back-picker');
+      if (picker) {
+        picker.querySelectorAll('.back-option').forEach(function (opt) {
+          opt.addEventListener('click', function () {
+            setCardField('cardBackId', opt.dataset.back);
+          });
         });
       }
-
+    
+      // Duplicate + move
       const dupBtn = document.getElementById('btn-duplicate-card');
-      if (dupBtn) {
-        dupBtn.addEventListener('click', duplicateCurrentCard);
-      }
-
+      if (dupBtn) dupBtn.addEventListener('click', duplicateCurrentCard);
+    
+      const upBtn = document.getElementById('btn-move-up');
+      if (upBtn) upBtn.addEventListener('click', function () { moveCurrentCard(-1); });
+    
+      const downBtn = document.getElementById('btn-move-down');
+      if (downBtn) downBtn.addEventListener('click', function () { moveCurrentCard(1); });
+    
       const typeSel = document.getElementById('f-typ');
       if (typeSel) {
         typeSel.addEventListener('change', function () {
@@ -972,6 +1018,17 @@
       console.error('[KBL.editor] duplicate failed:', err);
       KBL.app.toast('Duplicate failed: ' + err.message, 4000);
     }
+}
+
+  function moveCurrentCard(direction) {
+    const card = KBL.storage.getCard(KBL.state.currentCardId);
+    if (!card) return;
+    const moved = KBL.storage.moveCard(card.id, direction);
+    if (!moved) return;
+    KBL.storage.clearHistory();
+    KBL.app.refresh();
+    const newCard = KBL.storage.getCard(card.id);
+    KBL.app.toast('Moved to ' + newCard.num);
   }
 
   /* ---------------------- Tilt engine ---------------------- */

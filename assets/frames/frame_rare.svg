@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880" width="630" height="880" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g-rare" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd23f"/>
+      <stop offset="0.5" stop-color="#ffb800"/>
+      <stop offset="1" stop-color="#b8860b"/>
+    </linearGradient>
+  </defs>
+  <path d="M 31.5,3 L 598.5,3 L 627,31.5 L 627,848.5 L 598.5,877 L 31.5,877 L 3,848.5 L 3,31.5 Z"
+        fill="none" stroke="url(#g-rare)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M 18,18 L 42,10 L 18,10 Z" fill="#ffffff" opacity="0.85"/>
+  <path d="M 612,18 L 588,10 L 612,10 Z" fill="#ffffff" opacity="0.85"/>
+  <path d="M 18,862 L 42,870 L 18,870 Z" fill="#ffffff" opacity="0.85"/>
+  <path d="M 612,862 L 588,870 L 612,870 Z" fill="#ffffff" opacity="0.85"/>
+</svg>

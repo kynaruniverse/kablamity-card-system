@@ -700,3 +700,24 @@ img { display: block; max-width: 100%; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------------------- Rarity SVG frames ---------------------- */
+
+.card-face[data-rarity="Common"]    { --frame-svg: url('../assets/frames/frame_common.svg'); }
+.card-face[data-rarity="Uncommon"]  { --frame-svg: url('../assets/frames/frame_uncommon.svg'); }
+.card-face[data-rarity="Rare"]      { --frame-svg: url('../assets/frames/frame_rare.svg'); }
+.card-face[data-rarity="Epic"]      { --frame-svg: url('../assets/frames/frame_epic.svg'); }
+.card-face[data-rarity="Legendary"] { --frame-svg: url('../assets/frames/frame_legendary.svg'); }
+
+.card-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: none;
+  border-radius: 0;
+  background-image: var(--frame-svg, none);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: none;
+  pointer-events: none;
+}

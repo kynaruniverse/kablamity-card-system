@@ -435,6 +435,22 @@
     return card;
   }
 
+  function moveCard(id, direction) {
+    if (direction !== -1 && direction !== 1) return false;
+    const idx = KBL.state.order.indexOf(id);
+    if (idx === -1) return false;
+    const newIdx = idx + direction;
+    if (newIdx < 0 || newIdx >= KBL.state.order.length) return false;
+  
+    const tmp = KBL.state.order[idx];
+    KBL.state.order[idx] = KBL.state.order[newIdx];
+    KBL.state.order[newIdx] = tmp;
+  
+    renumberAll();
+    persist();
+    return true;
+  }
+
   async function loadArt(cardId, variantId) {
     try { return await idbGet(cardId, variantId); }
     catch (e) { console.warn('[KBL.storage] loadArt failed:', e); return null; }
@@ -460,6 +476,7 @@
     renumberAll: renumberAll,
     nextCardId: nextCardId,
     createAndAddCard: createAndAddCard,
+    moveCard: moveCard,
     commit: commit,
     undo: undo,
     redo: redo,

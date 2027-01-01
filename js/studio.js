@@ -176,6 +176,17 @@
 
     let currentChip = null;
     strip.querySelectorAll('.card-chip').forEach(function (chip) {
+      // Refresh label from latest card data (handles renumber after move/delete)
+      const card = KBL.state.cards.get(chip.dataset.cardId);
+      if (card) {
+        const num = numShort(card.num);
+        if (chip.textContent !== num) chip.textContent = num;
+        if (chip.title !== card.nam) chip.title = card.nam;
+        chip.setAttribute('aria-label', num + ' — ' + card.nam);
+        const st = card.artStatus || 'pending';
+        if (chip.dataset.status !== st) chip.dataset.status = st;
+      }
+    
       const isCurrent = chip.dataset.cardId === currentId;
       chip.classList.toggle('is-current', isCurrent);
       if (isCurrent) {
@@ -603,6 +614,40 @@
     const setName = meta.setName || 'Untitled Set';
     const setNumber = meta.setNumber || '';
   
+    // Card type breakdown
+    const byType = {};
+    const byRarity = {};
+    KBL.state.cards.forEach(function (c) {
+      byType[c.typ] = (byType[c.typ] || 0) + 1;
+      byRarity[c.rar] = (byRarity[c.rar] || 0) + 1;
+    });
+  
+    const typeOrder = ['Character', 'Vehicle', 'Weapon', 'Contact', 'Location', 'Event'];
+    const rarityOrder = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
+  
+    let typeRowsHtml = '';
+    typeOrder.forEach(function (t) {
+      const n = byType[t] || 0;
+      typeRowsHtml +=
+        '<div class="stat-row">' +
+        '<span class="stat-row-label">' + t + '</span>' +
+        '<span class="stat-row-value">' + n + '</span>' +
+        '</div>';
+    });
+  
+    let rarityRowsHtml = '';
+    rarityOrder.forEach(function (r) {
+      const n = byRarity[r] || 0;
+      rarityRowsHtml +=
+        '<div class="stat-row stat-row-rarity" data-rarity="' + esc(r) + '">' +
+        '<span class="stat-row-label">' + r + '</span>' +
+        '<span class="stat-row-value">' + n + '</span>' +
+        '</div>';
+    });
+  
+    // Balance summary from computeBalance()
+    const balance = computeBalance();
+  
     body.innerHTML =
       '<div class="tab-section">' +
         '<h3 class="tab-section-title">Set Information</h3>' +
@@ -620,6 +665,24 @@
           '<label>Cards in Set</label>' +
           '<div class="info-value">' + cardCount + '</div>' +
         '</div>' +
+      '</div>' +
+      '<div class="tab-section">' +
+        '<h3 class="tab-section-title">Card Types</h3>' +
+        '<div class="stats-grid">' + typeRowsHtml + '</div>' +
+      '</div>' +
+      '<div class="tab-section">' +
+        '<h3 class="tab-section-title">Rarity Distribution</h3>' +
+        '<div class="stats-grid">' + rarityRowsHtml + '</div>' +
+      '</div>' +
+      '<div class="tab-section">' +
+        '<h3 class="tab-section-title">Balance Overview</h3>' +
+        '<div class="balance-summary">' +
+          '<div class="balance-stat"><span class="balance-stat-num">' + balance.total + '</span><span class="balance-stat-label">Active Cards</span></div>' +
+          '<div class="balance-stat balance-stat-balanced"><span class="balance-stat-num">' + balance.balanced.length + '</span><span class="balance-stat-label">Balanced</span></div>' +
+          '<div class="balance-stat balance-stat-over"><span class="balance-stat-num">' + balance.overpowered.length + '</span><span class="balance-stat-label">Overpowered</span></div>' +
+          '<div class="balance-stat balance-stat-under"><span class="balance-stat-num">' + balance.underpowered.length + '</span><span class="balance-stat-label">Underpowered</span></div>' +
+        '</div>' +
+        '<p class="field-hint">Rule-based cards (Location/Event) excluded from balance check.</p>' +
       '</div>';
   
     const setNameInput = document.getElementById('f-setName');
