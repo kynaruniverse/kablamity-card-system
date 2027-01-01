@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 880"><rect x="45" y="45" width="540" height="790" fill="none" stroke="#19d3a2" stroke-width="3" stroke-dasharray="12 8"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210" height="297">
+  <!-- A4 page with safe-area reference -->
+  <rect x="0" y="0" width="210" height="297" fill="#ffffff" stroke="#cccccc" stroke-width="0.3"/>
+  <!-- Trim boundary -->
+  <rect x="6" y="6" width="198" height="285" fill="none" stroke="#00F0FF" stroke-width="0.4"/>
+  <!-- Safe area — 3mm inside trim -->
+  <rect x="9" y="9" width="192" height="279" fill="none" stroke="#FFD23F" stroke-width="0.4"
+        stroke-dasharray="3 2"/>
+  <text x="105" y="10" text-anchor="middle" font-family="monospace" font-size="3"
+        fill="#00F0FF">TRIM LINE</text>
+  <text x="105" y="20" text-anchor="middle" font-family="monospace" font-size="3"
+        fill="#FFD23F">SAFE AREA — keep critical content inside</text>
+  <text x="105" y="150" text-anchor="middle" font-family="monospace" font-size="3"
+        fill="#000000">Safe zone = 3 mm inside trim</text>
+  <text x="105" y="156" text-anchor="middle" font-family="monospace" font-size="2.5"
+        fill="#666666">Text and key art should stay within the yellow boundary</text>
+  <text x="105" y="286" text-anchor="middle" font-family="monospace" font-size="2.5"
+        fill="#666666">A4 · 210 × 297 mm · 300 DPI reference</text>
+</svg>

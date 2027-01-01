@@ -7,7 +7,7 @@
 
 'use strict';
 
-const CACHE_VERSION = 'v1.18';
+const CACHE_VERSION = 'v1.19';
 const CACHE_NAME = 'kbl-static-' + CACHE_VERSION;
 
 // Precache list. Missing files are skipped (tolerant install) so we can
@@ -51,13 +51,17 @@ const ASSETS = [
       './assets/textures/type_location.svg',
       './assets/textures/type_event.svg',
       
-      './assets/textures/carbon_fiber.svg',
-      './assets/textures/ember_specks.svg',
-      './assets/textures/geometric_shards.svg',
-      './assets/textures/holo_rainbow.svg',
-      './assets/textures/liquid_chrome.svg',
-      './assets/textures/neon_grid.svg'
-    ];
+        './assets/textures/carbon_fiber.svg',
+        './assets/textures/ember_specks.svg',
+        './assets/textures/geometric_shards.svg',
+        './assets/textures/holo_rainbow.svg',
+        './assets/textures/liquid_chrome.svg',
+        './assets/textures/neon_grid.svg',
+      
+        './assets/print/bleed-guide.svg',
+        './assets/print/crop-marks.svg',
+        './assets/print/safe-area.svg'
+      ];
 
 // --- Install: precache assets, activate immediately ---
 self.addEventListener('install', (event) => {

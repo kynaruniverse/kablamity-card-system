@@ -824,3 +824,53 @@ img { display: block; max-width: 100%; }
   transform: scale(var(--art-focus-zoom, 1));
   transform-origin: var(--art-focus-x, 50%) var(--art-focus-y, 30%);
 }
+
+/* ---------------------- Epic/Legendary 3D pop-out (drop-shadow lift) ---------------------- */
+/* Content and art get shadow separation for Epic/Legendary cards, creating
+   a "floating layers" impression on top of the art. Legendary adds a gold
+   accent glow in the shadows. */
+
+/* Epic — art lift + elevated content */
+.card-face[data-rarity="Epic"] .card-art {
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55))
+          drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+}
+
+.card-face[data-rarity="Epic"] .card-stats li {
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5),
+              0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.card-face[data-rarity="Epic"] .card-header {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.card-face[data-rarity="Epic"] .card-footer {
+  box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Legendary — stronger lift + gold accent glow */
+.card-face[data-rarity="Legendary"] .card-art {
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65))
+          drop-shadow(0 0 14px rgba(255, 210, 63, 0.22));
+}
+
+.card-face[data-rarity="Legendary"] .card-stats li {
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6),
+              0 0 0 1px rgba(255, 255, 255, 0.12),
+              0 0 16px rgba(255, 210, 63, 0.22);
+}
+
+.card-face[data-rarity="Legendary"] .card-header {
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+}
+
+.card-face[data-rarity="Legendary"] .card-footer {
+  box-shadow: 0 -6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.card-face[data-rarity="Legendary"] .card-rules {
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55),
+              0 0 0 1px rgba(255, 255, 255, 0.08),
+              0 0 20px rgba(255, 210, 63, 0.15);
+}
